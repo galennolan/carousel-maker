@@ -1,0 +1,259 @@
+{
+  "id": "student-achievement",
+  "name": "Student Achievement",
+  "category": "Prestasi",
+  "version": "1.0.0",
+  "description": "Template apresiasi prestasi mahasiswa di tingkat nasional maupun internasional.",
+  "aspectRatioLabel": "4:5 Portrait",
+  "dimensions": {
+    "width": 1080,
+    "height": 1350
+  },
+  "typography": {
+    "headingScale": 1.02,
+    "bodyScale": 1,
+    "lineHeight": 1.46
+  },
+  "lockedComponents": [
+    "brand-header",
+    "brand-footer"
+  ],
+  "backgroundPresets": [
+    {
+      "id": "ubsi-primary",
+      "name": "Visionary Navy",
+      "backgroundColor": "#0B023E",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.86)",
+      "useBrandPrimary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "clean-white",
+      "name": "Putih Bersih",
+      "backgroundColor": "#FFFFFF",
+      "surfaceColor": "#F8FAFC",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#E2E8F0"
+    },
+    {
+      "id": "dark-navy",
+      "name": "Dark Charcoal",
+      "backgroundColor": "#1A1A1A",
+      "surfaceColor": "rgba(255,255,255,0.08)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.82)",
+      "useBrandSecondary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "progressive-red",
+      "name": "Progressive Red",
+      "backgroundColor": "#DF0B2B",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.88)"
+    }
+  ],
+  "slideLayouts": [
+    {
+      "id": "cover",
+      "name": "Prestasi PNG Cutout (Overlap Teks)",
+      "layout": "profile-cutout",
+      "description": "Ucapan selamat & foto pemenang kompetisi.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Tingkat / Gelar",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Judul Prestasi",
+          "type": "text",
+          "maxLength": 70,
+          "required": true
+        },
+        {
+          "key": "subtitle",
+          "label": "Nama Mahasiswa & Ajang",
+          "type": "textarea",
+          "maxLength": 140
+        },
+        {
+          "key": "image",
+          "label": "Foto Mahasiswa / Tim PNG Transparan",
+          "type": "image"
+        },
+        {
+          "key": "cta",
+          "label": "Ajakan Geser",
+          "type": "cta",
+          "maxLength": 24
+        }
+      ]
+    },
+    {
+      "id": "moment-photo",
+      "name": "Dokumentasi Karya",
+      "layout": "split-image",
+      "description": "Menampilkan foto penyerahan piala atau karya unggulan.",
+      "defaultBackgroundId": "clean-white",
+      "slots": [
+        {
+          "key": "image",
+          "label": "Foto Dokumentasi",
+          "type": "image"
+        },
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Dokumentasi",
+          "type": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Cerita Singkat Karya",
+          "type": "textarea",
+          "maxLength": 220
+        }
+      ]
+    },
+    {
+      "id": "quote",
+      "name": "Kesan Pemenang",
+      "layout": "quote-highlight",
+      "description": "Kutipan singkat dari mahasiswa berprestasi.",
+      "defaultBackgroundId": "dark-navy",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Kutipan Pemenang",
+          "type": "text",
+          "maxLength": 110,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Detail Singkat",
+          "type": "textarea",
+          "maxLength": 160
+        },
+        {
+          "key": "author",
+          "label": "Nama Mahasiswa / Tim",
+          "type": "text",
+          "maxLength": 45
+        },
+        {
+          "key": "role",
+          "label": "Program Studi",
+          "type": "text",
+          "maxLength": 60
+        }
+      ]
+    },
+    {
+      "id": "closing-cta",
+      "name": "Penutup Apresiasi",
+      "layout": "cta-closing",
+      "description": "Ucapan selamat & dorongan bagi mahasiswa lain.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Badge",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Judul Apresiasi",
+          "type": "text",
+          "maxLength": 68,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Pesan Motivasi",
+          "type": "textarea",
+          "maxLength": 180
+        },
+        {
+          "key": "cta",
+          "label": "Tombol CTA",
+          "type": "cta",
+          "maxLength": 36
+        }
+      ]
+    }
+  ],
+  "initialSlides": [
+    {
+      "layoutId": "cover",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "JUARA 1 NASIONAL",
+        "headline": "Selamat atas Prestasi Gemilang di Kompetisi Inovasi Digital 2026!",
+        "subtitle": "Tim Garuda Tech — Mahasiswa Ilmu Komputer berhasil meraih Juara 1 dari 120 tim se-Indonesia.",
+        "cta": "Lihat kisah mereka →"
+      }
+    },
+    {
+      "layoutId": "moment-photo",
+      "backgroundId": "clean-white",
+      "values": {
+        "badge": "KARYA UNGGULAN",
+        "headline": "Aplikasi Smart Campus Berbasis AI",
+        "body": "Tim merancang solusi pemantauan energi ruang kelas otomatis yang hemat listrik hingga 30% dan mudah diterapkan di lingkungan kampus."
+      }
+    },
+    {
+      "layoutId": "moment-photo",
+      "backgroundId": "clean-white",
+      "values": {
+        "badge": "TAHAP KOMPETISI",
+        "headline": "Lolos Seleksi dari 120 Tim Nasional",
+        "body": "Setelah melewati babak proposal, prototipe, dan presentasi final di hadapan dewan juri industri, tim dinobatkan sebagai Juara 1 kategori Inovasi Digital."
+      }
+    },
+    {
+      "layoutId": "quote",
+      "backgroundId": "dark-navy",
+      "values": {
+        "badge": "KESAN PEMENANG",
+        "headline": "Kunci kemenangan kami adalah latihan konsisten dan dukungan penuh dosen pembimbing.",
+        "body": "Terima kasih kepada seluruh civitas akademika atas dukungan sejak tahap seleksi.",
+        "author": "Tim Garuda Tech",
+        "role": "Program Studi Ilmu Komputer"
+      }
+    },
+    {
+      "layoutId": "closing-cta",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "BANGGA KAMPUS",
+        "headline": "Saatnya Kamu Jadi Juara Berikutnya!",
+        "body": "Berikan ucapan selamat di kolom komentar dan ikuti info kompetisi mahasiswa terbaru.",
+        "cta": "Ucapkan Selamat di Komentar"
+      }
+    }
+  ]
+}

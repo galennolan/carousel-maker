@@ -1,0 +1,49 @@
+{
+  "title": "Demo Auto Video Ringan",
+  "format": "landscape",
+  "fps": 30,
+  "lightweightResolution": true,
+  "watermark": "Remotion Auto Editor",
+  "showProgressBar": true,
+  "theme": {
+    "background": "#0f172a",
+    "surface": "#1e293b",
+    "text": "#f8fafc",
+    "muted": "#94a3b8",
+    "accent": "#38bdf8"
+  },
+  "scenes": [
+    {
+      "type": "intro",
+      "badge": "Auto Video Editor",
+      "heading": "Edit Video Otomatis & Hemat Resource",
+      "body": "Cukup ubah file JSON, lalu render MP4 tanpa membuka editor berat.",
+      "durationSec": 2.5,
+      "transition": "zoom"
+    },
+    {
+      "type": "content",
+      "badge": "Ringan",
+      "heading": "Optimasi RAM 8 GB & CPU 4 Core",
+      "body": "• Default 720p 30fps & frame JPEG\n• Concurrency dibatasi agar PC tidak lag\n• Preset x264 veryfast untuk render cepat",
+      "durationSec": 3.0,
+      "transition": "slide"
+    },
+    {
+      "type": "highlight",
+      "badge": "Multi-Format",
+      "heading": "Siap YouTube, Reels, TikTok & Shorts",
+      "body": "Ganti format ke landscape, shorts, atau square secara instan.",
+      "durationSec": 2.5,
+      "transition": "fade"
+    },
+    {
+      "type": "outro",
+      "badge": "Selesai",
+      "heading": "Mulai Buat Videomu Sekarang!",
+      "body": "Edit projects/demo.json lalu jalankan npm run render",
+      "durationSec": 2.0,
+      "transition": "zoom"
+    }
+  ]
+}

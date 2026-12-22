@@ -1,0 +1,261 @@
+{
+  "id": "prodi-intro",
+  "name": "Program Study Introduction",
+  "category": "Program Studi",
+  "version": "1.0.0",
+  "description": "Template pengenalan Program Studi: profil singkat, mata kuliah unggulan, prospek karier lulusan.",
+  "aspectRatioLabel": "4:5 Portrait",
+  "dimensions": {
+    "width": 1080,
+    "height": 1350
+  },
+  "typography": {
+    "headingScale": 1,
+    "bodyScale": 1,
+    "lineHeight": 1.46
+  },
+  "lockedComponents": [
+    "brand-header",
+    "brand-footer"
+  ],
+  "backgroundPresets": [
+    {
+      "id": "ubsi-primary",
+      "name": "Visionary Navy",
+      "backgroundColor": "#0B023E",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.85)",
+      "useBrandPrimary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "clean-white",
+      "name": "Putih Bersih",
+      "backgroundColor": "#FFFFFF",
+      "surfaceColor": "#F8FAFC",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#E2E8F0"
+    },
+    {
+      "id": "soft-blue",
+      "name": "Light Grey",
+      "backgroundColor": "#F2F2F2",
+      "surfaceColor": "#FFFFFF",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#BFD3FE"
+    },
+    {
+      "id": "progressive-red",
+      "name": "Progressive Red",
+      "backgroundColor": "#DF0B2B",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.88)"
+    }
+  ],
+  "slideLayouts": [
+    {
+      "id": "cover",
+      "name": "Cover Prodi Showcase Grid",
+      "layout": "tech-editorial",
+      "description": "Pengenalan nama program studi, jenjang, dan akreditasi.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Jenjang & Fakultas",
+          "type": "badge",
+          "maxLength": 30
+        },
+        {
+          "key": "headline",
+          "label": "Nama Program Studi",
+          "type": "text",
+          "maxLength": 65,
+          "required": true
+        },
+        {
+          "key": "subtitle",
+          "label": "Ringkasan Profil Prodi",
+          "type": "textarea",
+          "maxLength": 140
+        },
+        {
+          "key": "image",
+          "label": "Foto Aktivitas Prodi (Opsional)",
+          "type": "image"
+        },
+        {
+          "key": "cta",
+          "label": "Ajakan Geser",
+          "type": "cta",
+          "maxLength": 24
+        }
+      ]
+    },
+    {
+      "id": "curriculum",
+      "name": "Yang Dipelajari / Karier",
+      "layout": "content-list",
+      "description": "Menjabarkan kompetensi, mata kuliah inti, atau prospek kerja lulusan.",
+      "defaultBackgroundId": "clean-white",
+      "slots": [
+        {
+          "key": "numbering",
+          "label": "Nomor",
+          "type": "number",
+          "maxLength": 4
+        },
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Bagian",
+          "type": "text",
+          "maxLength": 64,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Poin Materi / Prospek",
+          "type": "textarea",
+          "maxLength": 340,
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "Highlight Prodi",
+          "type": "text",
+          "maxLength": 100
+        }
+      ]
+    },
+    {
+      "id": "facility-photo",
+      "name": "Foto Lab & Fasilitas",
+      "layout": "split-image",
+      "description": "Menampilkan foto laboratorium atau kegiatan praktik mahasiswa.",
+      "defaultBackgroundId": "soft-blue",
+      "slots": [
+        {
+          "key": "image",
+          "label": "Foto Laboratorium / Praktik",
+          "type": "image"
+        },
+        {
+          "key": "badge",
+          "label": "Label Fasilitas",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Fasilitas",
+          "type": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Deskripsi Singkat",
+          "type": "textarea",
+          "maxLength": 220
+        }
+      ]
+    },
+    {
+      "id": "closing-cta",
+      "name": "CTA Pilih Prodi",
+      "layout": "cta-closing",
+      "description": "Ajakan bergabung ke program studi ini.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Badge",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Judul Penutup",
+          "type": "text",
+          "maxLength": 68,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Pesan Ajakan",
+          "type": "textarea",
+          "maxLength": 180
+        },
+        {
+          "key": "cta",
+          "label": "Tombol CTA",
+          "type": "cta",
+          "maxLength": 36
+        }
+      ]
+    }
+  ],
+  "initialSlides": [
+    {
+      "layoutId": "cover",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "KENAL PRODI • S1",
+        "headline": "Program Studi Teknologi Informasi (S1)",
+        "subtitle": "Mencetak talenta digital siap kerja di bidang rekayasa perangkat lunak, cloud, dan AI.",
+        "cta": "Kenali lebih dekat →"
+      }
+    },
+    {
+      "layoutId": "curriculum",
+      "backgroundId": "clean-white",
+      "values": {
+        "numbering": "01",
+        "badge": "KURIKULUM INTI",
+        "headline": "Apa Saja yang Dipelajari?",
+        "body": "- Pemrograman Web, Mobile, dan Cloud Architecture\n- Data Science & Kecerdasan Buatan (AI)\n- Keamanan Siber & Manajemen Infrastruktur TI",
+        "note": "Didukung proyek kolaboratif berbasis studi kasus industri."
+      }
+    },
+    {
+      "layoutId": "facility-photo",
+      "backgroundId": "soft-blue",
+      "values": {
+        "badge": "FASILITAS PRAKTIK",
+        "headline": "Laboratorium Komputer & Riset Modern",
+        "body": "Mahasiswa dibimbing langsung melalui praktikum intensif dan sertifikasi kompetensi bertaraf nasional maupun internasional."
+      }
+    },
+    {
+      "layoutId": "curriculum",
+      "backgroundId": "clean-white",
+      "values": {
+        "numbering": "02",
+        "badge": "PROSPEK KARIER",
+        "headline": "Peluang Karier Lulusan Sangat Luas",
+        "body": "- Software Engineer / Full-Stack Developer\n- Cloud & DevOps Engineer\n- AI / Machine Learning Specialist\n- IT Consultant & Tech Entrepreneur",
+        "note": "Permintaan talenta TI terus tumbuh di berbagai sektor industri."
+      }
+    },
+    {
+      "layoutId": "closing-cta",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "GABUNG SEKARANG",
+        "headline": "Tertarik Masuk Prodi Teknologi Informasi?",
+        "body": "Konsultasikan pilihan program studi terbaikmu bersama tim PMB resmi kampus.",
+        "cta": "Lihat Info Prodi & PMB"
+      }
+    }
+  ]
+}

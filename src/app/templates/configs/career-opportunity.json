@@ -1,0 +1,272 @@
+{
+  "id": "career-opportunity",
+  "name": "Career & Job Opportunity",
+  "category": "Karier",
+  "version": "1.0.0",
+  "description": "Template info lowongan kerja, magang industri, dan peluang karier dari Career Center kampus.",
+  "aspectRatioLabel": "4:5 Portrait",
+  "dimensions": {
+    "width": 1080,
+    "height": 1350
+  },
+  "typography": {
+    "headingScale": 1,
+    "bodyScale": 1,
+    "lineHeight": 1.46
+  },
+  "lockedComponents": [
+    "brand-header",
+    "brand-footer"
+  ],
+  "backgroundPresets": [
+    {
+      "id": "ubsi-primary",
+      "name": "Visionary Navy",
+      "backgroundColor": "#0B023E",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.86)",
+      "useBrandPrimary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "clean-white",
+      "name": "Putih Bersih",
+      "backgroundColor": "#FFFFFF",
+      "surfaceColor": "#F8FAFC",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#CBD5E1"
+    },
+    {
+      "id": "dark-navy",
+      "name": "Dark Charcoal",
+      "backgroundColor": "#1A1A1A",
+      "surfaceColor": "rgba(255,255,255,0.08)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.82)",
+      "useBrandSecondary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "progressive-red",
+      "name": "Progressive Red",
+      "backgroundColor": "#DF0B2B",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.88)"
+    }
+  ],
+  "slideLayouts": [
+    {
+      "id": "cover",
+      "name": "Banner Lowongan Hero (PNG)",
+      "layout": "promo-hero",
+      "description": "Posisi yang dibuka, nama perusahaan mitra, dan status lowongan.",
+      "defaultBackgroundId": "dark-navy",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Tipe Lowongan",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Posisi / Judul Peluang",
+          "type": "text",
+          "maxLength": 70,
+          "required": true
+        },
+        {
+          "key": "subtitle",
+          "label": "Perusahaan & Penempatan",
+          "type": "textarea",
+          "maxLength": 140
+        },
+        {
+          "key": "image",
+          "label": "Foto / Visual PNG Transparan (Opsional)",
+          "type": "image"
+        },
+        {
+          "key": "cta",
+          "label": "Ajakan Geser",
+          "type": "cta",
+          "maxLength": 24
+        }
+      ]
+    },
+    {
+      "id": "job-summary",
+      "name": "Ringkasan & Deadline",
+      "layout": "info-card",
+      "description": "Batas lamaran, lokasi kerja, dan kualifikasi utama.",
+      "defaultBackgroundId": "clean-white",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Detail",
+          "type": "text",
+          "maxLength": 64,
+          "required": true
+        },
+        {
+          "key": "meta1",
+          "label": "Batas Pendaftaran",
+          "type": "text",
+          "maxLength": 45
+        },
+        {
+          "key": "meta2",
+          "label": "Lokasi / Sistem Kerja",
+          "type": "text",
+          "maxLength": 45
+        },
+        {
+          "key": "body",
+          "label": "Kualifikasi Utama",
+          "type": "textarea",
+          "maxLength": 340,
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "requirements",
+      "name": "Tanggung Jawab & Benefit",
+      "layout": "content-list",
+      "description": "Rincian pekerjaan dan fasilitas yang ditawarkan perusahaan.",
+      "defaultBackgroundId": "clean-white",
+      "slots": [
+        {
+          "key": "numbering",
+          "label": "Nomor",
+          "type": "number",
+          "maxLength": 4
+        },
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Bagian",
+          "type": "text",
+          "maxLength": 64,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Daftar Rincian",
+          "type": "textarea",
+          "maxLength": 340,
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "Catatan HR / Career Center",
+          "type": "text",
+          "maxLength": 100
+        }
+      ]
+    },
+    {
+      "id": "closing-cta",
+      "name": "CTA Kirim Lamaran",
+      "layout": "cta-closing",
+      "description": "Instruksi pengiriman CV melalui Career Center kampus.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Badge",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Judul Ajakan",
+          "type": "text",
+          "maxLength": 68,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Cara Melamar",
+          "type": "textarea",
+          "maxLength": 180
+        },
+        {
+          "key": "cta",
+          "label": "Tombol CTA",
+          "type": "cta",
+          "maxLength": 36
+        }
+      ]
+    }
+  ],
+  "initialSlides": [
+    {
+      "layoutId": "cover",
+      "backgroundId": "dark-navy",
+      "values": {
+        "badge": "CAREER CENTER • HIRING",
+        "headline": "Junior Frontend Developer & UI/UX Intern",
+        "subtitle": "Terbuka untuk mahasiswa tingkat akhir dan fresh graduate semua program studi terkait.",
+        "cta": "Cek kualifikasi →"
+      }
+    },
+    {
+      "layoutId": "job-summary",
+      "backgroundId": "clean-white",
+      "values": {
+        "badge": "KUALIFIKASI",
+        "headline": "Detail Posisi & Persyaratan",
+        "meta1": "Deadline: 30 Nov 2026",
+        "meta2": "Jakarta Selatan (Hybrid)",
+        "body": "- Mahasiswa semester 6+ atau lulusan baru D3/S1 bidang TI/SI\n- Menguasai dasar HTML, CSS, JavaScript, atau Figma\n- Memiliki portofolio proyek kuliah atau pribadi"
+      }
+    },
+    {
+      "layoutId": "requirements",
+      "backgroundId": "clean-white",
+      "values": {
+        "numbering": "01",
+        "badge": "TANGGUNG JAWAB",
+        "headline": "Ruang Lingkup Pekerjaan",
+        "body": "- Membangun komponen antarmuka web responsif sesuai desain Figma\n- Berkolaborasi dengan tim produk dan backend engineer\n- Melakukan uji coba tampilan di perangkat desktop & mobile",
+        "note": "Cocok untuk mahasiswa yang ingin mengasah pengalaman proyek nyata."
+      }
+    },
+    {
+      "layoutId": "requirements",
+      "backgroundId": "clean-white",
+      "values": {
+        "numbering": "02",
+        "badge": "BENEFIT",
+        "headline": "Yang Akan Kamu Dapatkan",
+        "body": "- Uang saku / gaji kompetitif sesuai posisi\n- Mentoring langsung dari Senior Engineer\n- Peluang diangkat menjadi karyawan tetap",
+        "note": "Seluruh proses rekrutmen tidak dipungut biaya apa pun."
+      }
+    },
+    {
+      "layoutId": "closing-cta",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "LAMAR SEKARANG",
+        "headline": "Siapkan CV Terbaikmu Hari Ini!",
+        "body": "Kirim lamaran resmi melalui portal Career Center kampus sebelum batas waktu berakhir.",
+        "cta": "Apply di Career Center"
+      }
+    }
+  ]
+}

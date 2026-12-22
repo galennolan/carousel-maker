@@ -1,0 +1,269 @@
+{
+  "id": "technology-ai",
+  "name": "Technology & AI",
+  "category": "Teknologi",
+  "version": "1.0.0",
+  "description": "Template modern bertema teknologi, AI, coding, dan literasi digital mahasiswa.",
+  "aspectRatioLabel": "4:5 Portrait",
+  "dimensions": {
+    "width": 1080,
+    "height": 1350
+  },
+  "typography": {
+    "headingScale": 1,
+    "bodyScale": 1,
+    "lineHeight": 1.45
+  },
+  "lockedComponents": [
+    "brand-header",
+    "brand-footer"
+  ],
+  "backgroundPresets": [
+    {
+      "id": "tech-dark",
+      "name": "Dark Charcoal",
+      "backgroundColor": "#1A1A1A",
+      "surfaceColor": "rgba(255,255,255,0.08)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.82)",
+      "useBrandSecondary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "ubsi-blue",
+      "name": "Visionary Navy",
+      "backgroundColor": "#0B023E",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.85)",
+      "useBrandPrimary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "clean-light",
+      "name": "Light Grey",
+      "backgroundColor": "#F2F2F2",
+      "surfaceColor": "#FFFFFF",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#CBD5E1"
+    },
+    {
+      "id": "progressive-red",
+      "name": "Progressive Red",
+      "backgroundColor": "#DF0B2B",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.88)"
+    }
+  ],
+  "slideLayouts": [
+    {
+      "id": "cover",
+      "name": "Cover Tech & AI Grid",
+      "layout": "tech-editorial",
+      "description": "Cover tegas bertema teknologi dan kecerdasan buatan.",
+      "defaultBackgroundId": "tech-dark",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Tag Teknologi",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Judul Utama",
+          "type": "text",
+          "maxLength": 70,
+          "required": true
+        },
+        {
+          "key": "subtitle",
+          "label": "Subjudul",
+          "type": "textarea",
+          "maxLength": 140
+        },
+        {
+          "key": "image",
+          "label": "Gambar Visual (Opsional)",
+          "type": "image"
+        },
+        {
+          "key": "cta",
+          "label": "Petunjuk Geser",
+          "type": "cta",
+          "maxLength": 24
+        }
+      ]
+    },
+    {
+      "id": "insight-list",
+      "name": "Insight Teknologi",
+      "layout": "content-list",
+      "description": "Menjabarkan tools, tren, atau panduan teknis secara ringkas.",
+      "defaultBackgroundId": "clean-light",
+      "slots": [
+        {
+          "key": "numbering",
+          "label": "Nomor",
+          "type": "number",
+          "maxLength": 4
+        },
+        {
+          "key": "badge",
+          "label": "Kategori",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Topik",
+          "type": "text",
+          "maxLength": 64,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Detail / Poin Utama",
+          "type": "textarea",
+          "maxLength": 340,
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "Pro Tip",
+          "type": "text",
+          "maxLength": 100
+        }
+      ]
+    },
+    {
+      "id": "visual-demo",
+      "name": "Showcase / Screenshot",
+      "layout": "split-image",
+      "description": "Menampilkan screenshot tool, proyek mahasiswa, atau infografis.",
+      "defaultBackgroundId": "tech-dark",
+      "slots": [
+        {
+          "key": "image",
+          "label": "Gambar / Screenshot",
+          "type": "image"
+        },
+        {
+          "key": "numbering",
+          "label": "Nomor",
+          "type": "number",
+          "maxLength": 4
+        },
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Showcase",
+          "type": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Penjelasan",
+          "type": "textarea",
+          "maxLength": 220
+        }
+      ]
+    },
+    {
+      "id": "closing-cta",
+      "name": "Penutup & Diskusi",
+      "layout": "cta-closing",
+      "description": "Slide ajakan berdiskusi di kolom komentar atau mengikuti konten teknologi kampus.",
+      "defaultBackgroundId": "ubsi-blue",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Badge",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Pertanyaan / Ajakan",
+          "type": "text",
+          "maxLength": 68,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Deskripsi",
+          "type": "textarea",
+          "maxLength": 180
+        },
+        {
+          "key": "cta",
+          "label": "Tombol CTA",
+          "type": "cta",
+          "maxLength": 36
+        }
+      ]
+    }
+  ],
+  "initialSlides": [
+    {
+      "layoutId": "cover",
+      "backgroundId": "tech-dark",
+      "values": {
+        "badge": "TECH & AI SERIES",
+        "headline": "Cara Cerdas Mahasiswa Menggunakan AI untuk Riset & Coding",
+        "subtitle": "Manfaatkan AI secara etis sebagai asisten belajar agar produktivitas kuliah meningkat pesat.",
+        "cta": "Swipe untuk pelajari →"
+      }
+    },
+    {
+      "layoutId": "insight-list",
+      "backgroundId": "clean-light",
+      "values": {
+        "numbering": "01",
+        "badge": "RISET CEPAT",
+        "headline": "Gunakan AI untuk Brainstorming & Kerangka Materi",
+        "body": "- Minta penjelasan konsep sulit dengan analogi sederhana\n- Susun kerangka presentasi atau outline makalah\n- Tetap verifikasi fakta dari jurnal dan sumber akademik resmi",
+        "note": "Ingat: AI adalah asisten, bukan pengganti proses berpikir kritis."
+      }
+    },
+    {
+      "layoutId": "insight-list",
+      "backgroundId": "tech-dark",
+      "values": {
+        "numbering": "02",
+        "badge": "DEBUGGING CODE",
+        "headline": "Pahami Error Program Lebih Cepat",
+        "body": "- Tempel pesan error dan minta penjelasan akar masalahnya\n- Bandingkan alternatif solusi yang lebih efisien\n- Pelajari pola perbaikan agar tidak mengulang bug yang sama",
+        "note": "Selalu baca dan uji ulang kode sebelum dikumpulkan."
+      }
+    },
+    {
+      "layoutId": "visual-demo",
+      "backgroundId": "clean-light",
+      "values": {
+        "numbering": "03",
+        "badge": "ETIKA AKADEMIK",
+        "headline": "Jaga Orisinalitas & Integritas Karya",
+        "body": "Gunakan teknologi secara bertanggung jawab, cantumkan referensi yang valid, dan hindari plagiarisme dalam tugas maupun skripsi."
+      }
+    },
+    {
+      "layoutId": "closing-cta",
+      "backgroundId": "ubsi-blue",
+      "values": {
+        "badge": "FOLLOW TECH UPDATE",
+        "headline": "Tools AI Apa yang Paling Membantu Kuliahmu?",
+        "body": "Tulis rekomendasimu di kolom komentar dan bagikan ke teman satu jurusan!",
+        "cta": "Komen & Follow Sekarang"
+      }
+    }
+  ]
+}

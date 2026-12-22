@@ -1,0 +1,270 @@
+{
+  "id": "lecturer-profile",
+  "name": "Lecturer Profile",
+  "category": "Profil Dosen",
+  "version": "1.0.0",
+  "description": "Template profil dosen: bidang keahlian, riset, publikasi, dan kutipan akademik.",
+  "aspectRatioLabel": "4:5 Portrait",
+  "dimensions": {
+    "width": 1080,
+    "height": 1350
+  },
+  "typography": {
+    "headingScale": 1,
+    "bodyScale": 1,
+    "lineHeight": 1.48
+  },
+  "lockedComponents": [
+    "brand-header",
+    "brand-footer"
+  ],
+  "backgroundPresets": [
+    {
+      "id": "clean-white",
+      "name": "Akademik Putih",
+      "backgroundColor": "#FFFFFF",
+      "surfaceColor": "#F8FAFC",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#CBD5E1"
+    },
+    {
+      "id": "ubsi-primary",
+      "name": "Visionary Navy",
+      "backgroundColor": "#0B023E",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.85)",
+      "useBrandPrimary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "soft-blue",
+      "name": "Light Grey",
+      "backgroundColor": "#F2F2F2",
+      "surfaceColor": "#FFFFFF",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#BFD3FE"
+    },
+    {
+      "id": "progressive-red",
+      "name": "Progressive Red",
+      "backgroundColor": "#DF0B2B",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.88)"
+    }
+  ],
+  "slideLayouts": [
+    {
+      "id": "cover",
+      "name": "Profil PNG Cutout (Overlap Teks)",
+      "layout": "profile-cutout",
+      "description": "Foto resmi dosen, nama lengkap + gelar, dan fakultas.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Label Profil",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Nama Lengkap & Gelar",
+          "type": "text",
+          "maxLength": 70,
+          "required": true
+        },
+        {
+          "key": "subtitle",
+          "label": "Jabatan / Program Studi",
+          "type": "textarea",
+          "maxLength": 140
+        },
+        {
+          "key": "image",
+          "label": "Foto Dosen PNG Transparan (Tanpa Background)",
+          "type": "image"
+        },
+        {
+          "key": "cta",
+          "label": "Ajakan Geser",
+          "type": "cta",
+          "maxLength": 24
+        }
+      ]
+    },
+    {
+      "id": "expertise",
+      "name": "Keahlian & Riset",
+      "layout": "content-list",
+      "description": "Menjabarkan kepakaran, mata kuliah diampu, dan fokus penelitian.",
+      "defaultBackgroundId": "clean-white",
+      "slots": [
+        {
+          "key": "numbering",
+          "label": "Bagian",
+          "type": "number",
+          "maxLength": 4
+        },
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Bagian",
+          "type": "text",
+          "maxLength": 64,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Daftar Keahlian / Publikasi",
+          "type": "textarea",
+          "maxLength": 340,
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "Catatan Riset",
+          "type": "text",
+          "maxLength": 100
+        }
+      ]
+    },
+    {
+      "id": "quote",
+      "name": "Pesan Akademik",
+      "layout": "quote-highlight",
+      "description": "Kutipan inspiratif dosen bagi mahasiswa.",
+      "defaultBackgroundId": "soft-blue",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Pesan Dosen",
+          "type": "text",
+          "maxLength": 110,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Keterangan",
+          "type": "textarea",
+          "maxLength": 160
+        },
+        {
+          "key": "author",
+          "label": "Nama Dosen",
+          "type": "text",
+          "maxLength": 45
+        },
+        {
+          "key": "role",
+          "label": "Fakultas / Prodi",
+          "type": "text",
+          "maxLength": 60
+        }
+      ]
+    },
+    {
+      "id": "closing-cta",
+      "name": "Penutup Profil",
+      "layout": "cta-closing",
+      "description": "Ajakan mengenal civitas akademika lainnya.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Badge",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Judul Penutup",
+          "type": "text",
+          "maxLength": 68,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Deskripsi",
+          "type": "textarea",
+          "maxLength": 180
+        },
+        {
+          "key": "cta",
+          "label": "Tombol CTA",
+          "type": "cta",
+          "maxLength": 36
+        }
+      ]
+    }
+  ],
+  "initialSlides": [
+    {
+      "layoutId": "cover",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "PROFIL DOSEN",
+        "headline": "Dr. Hendra Wijaya, M.Kom",
+        "subtitle": "Dosen Tetap Fakultas Teknik & Informatika — Spesialis Data Science dan Machine Learning.",
+        "cta": "Kenali kepakarannya →"
+      }
+    },
+    {
+      "layoutId": "expertise",
+      "backgroundId": "clean-white",
+      "values": {
+        "numbering": "01",
+        "badge": "KEPAKARAN",
+        "headline": "Bidang Keahlian & Mata Kuliah",
+        "body": "- Data Mining & Predictive Analytics\n- Kecerdasan Buatan & Natural Language Processing\n- Metodologi Penelitian & Pembimbingan Skripsi",
+        "note": "Aktif menulis di jurnal nasional SINTA & prosiding internasional."
+      }
+    },
+    {
+      "layoutId": "expertise",
+      "backgroundId": "clean-white",
+      "values": {
+        "numbering": "02",
+        "badge": "RISET & KONTRIBUSI",
+        "headline": "Publikasi & Pengabdian Masyarakat",
+        "body": "- Penulis lebih dari 25 artikel ilmiah terindeks nasional & global\n- Pembimbing tim mahasiswa peraih hibah PKM & lomba data science\n- Narasumber pelatihan literasi digital bagi guru dan UMKM",
+        "note": "Terbuka untuk kolaborasi riset tugas akhir mahasiswa."
+      }
+    },
+    {
+      "layoutId": "quote",
+      "backgroundId": "soft-blue",
+      "values": {
+        "badge": "PESAN AKADEMIK",
+        "headline": "Ilmu teknologi berkembang cepat, namun rasa ingin tahu yang tulus akan selalu membuatmu relevan.",
+        "body": "Teruslah berdiskusi, meneliti, dan memecahkan masalah nyata di sekitar kita.",
+        "author": "Dr. Hendra Wijaya, M.Kom",
+        "role": "Fakultas Teknik & Informatika"
+      }
+    },
+    {
+      "layoutId": "closing-cta",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "BELAJAR BERSAMA AHLINYA",
+        "headline": "Siap Dibimbing Dosen Berpengalaman?",
+        "body": "Simak profil dosen inspiratif lainnya di kanal resmi media sosial kampus.",
+        "cta": "Follow Info Akademik"
+      }
+    }
+  ]
+}

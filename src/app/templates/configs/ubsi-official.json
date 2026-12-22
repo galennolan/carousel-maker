@@ -1,0 +1,255 @@
+{
+  "id": "ubsi-official",
+  "name": "Template Utama UBSI 2026",
+  "category": "Utama UBSI",
+  "version": "2.0.0",
+  "description": "Template utama resmi UBSI Social Media Guideline 2026 — Visionary Navy (#0B023E), Progressive Red (#DF0B2B), Dark Charcoal (#1A1A1A), Light Grey (#F2F2F2), dan font Inter.",
+  "aspectRatioLabel": "4:5 Portrait",
+  "dimensions": { "width": 1080, "height": 1350 },
+  "typography": { "headingScale": 1.0, "bodyScale": 1.0, "lineHeight": 1.46 },
+  "lockedComponents": ["brand-header", "brand-footer"],
+  "backgroundPresets": [
+    {
+      "id": "visionary-navy",
+      "name": "Visionary Navy",
+      "backgroundColor": "#0B023E",
+      "surfaceColor": "rgba(255,255,255,0.08)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.82)",
+      "useBrandPrimary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "light-grey",
+      "name": "Light Grey",
+      "backgroundColor": "#F2F2F2",
+      "surfaceColor": "#FFFFFF",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#D4D4D8"
+    },
+    {
+      "id": "pure-white",
+      "name": "Putih Bersih",
+      "backgroundColor": "#FFFFFF",
+      "surfaceColor": "#F2F2F2",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#E4E4E7"
+    },
+    {
+      "id": "dark-charcoal",
+      "name": "Dark Charcoal",
+      "backgroundColor": "#1A1A1A",
+      "surfaceColor": "rgba(255,255,255,0.07)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.8)",
+      "useBrandSecondary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "progressive-red",
+      "name": "Progressive Red",
+      "backgroundColor": "#DF0B2B",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.88)"
+    }
+  ],
+  "slideLayouts": [
+    {
+      "id": "cover",
+      "name": "Cover Utama UBSI (Card)",
+      "layout": "cover",
+      "description": "Slide pembuka resmi UBSI dengan judul bold Inter, panel presentasi putih, dan subjudul.",
+      "defaultBackgroundId": "visionary-navy",
+      "slots": [
+        { "key": "badge", "label": "Kicker / Kategori", "type": "badge", "maxLength": 30, "placeholder": "KAMPUS DIGITAL KREATIF" },
+        { "key": "headline", "label": "Judul Utama", "type": "text", "maxLength": 72, "required": true, "placeholder": "Judul Konten Resmi Universitas BSI" },
+        { "key": "subtitle", "label": "Subjudul / Keterangan", "type": "textarea", "maxLength": 140, "placeholder": "Deskripsi singkat untuk menarik perhatian pembaca." },
+        { "key": "image", "label": "Foto / Visual Utama (Opsional)", "type": "image" },
+        { "key": "cta", "label": "Teks Geser / Label Bawah", "type": "cta", "maxLength": 28, "placeholder": "Geser untuk info lengkap" }
+      ]
+    },
+    {
+      "id": "profile-cutout",
+      "name": "Profil PNG Cutout (Overlap Teks)",
+      "layout": "profile-cutout",
+      "description": "Khusus profil dosen, mahasiswa berprestasi, atau alumni — foto PNG transparan tampil menimpa teks judul di belakangnya.",
+      "defaultBackgroundId": "visionary-navy",
+      "slots": [
+        { "key": "badge", "label": "Label Profil / Prestasi", "type": "badge", "maxLength": 30, "placeholder": "PROFIL DOSEN" },
+        { "key": "headline", "label": "Nama / Judul Besar (Di Belakang PNG)", "type": "text", "maxLength": 64, "required": true, "placeholder": "Dr. Hendra Wijaya, M.Kom" },
+        { "key": "image", "label": "Foto PNG Transparan (Tanpa Background)", "type": "image" },
+        { "key": "subtitle", "label": "Jabatan / Prodi / Keterangan Singkat", "type": "textarea", "maxLength": 130 },
+        { "key": "cta", "label": "Label Bawah / Ajakan", "type": "cta", "maxLength": 28 }
+      ]
+    },
+    {
+      "id": "promo-hero",
+      "name": "Promo Hero (PMB / Karier + PNG)",
+      "layout": "promo-hero",
+      "description": "Komposisi promosi asimetris dengan blok Progressive Red dan foto PNG transparan di kanan bawah.",
+      "defaultBackgroundId": "visionary-navy",
+      "slots": [
+        { "key": "badge", "label": "Badge Promo / Gelombang", "type": "badge", "maxLength": 28 },
+        { "key": "headline", "label": "Headline Promosi", "type": "text", "maxLength": 68, "required": true },
+        { "key": "subtitle", "label": "Deskripsi Penawaran", "type": "textarea", "maxLength": 140 },
+        { "key": "image", "label": "Foto Model / Mahasiswa PNG (Tanpa Background)", "type": "image" },
+        { "key": "cta", "label": "Tombol Aksi / CTA", "type": "cta", "maxLength": 28 }
+      ]
+    },
+    {
+      "id": "announcement-poster",
+      "name": "Poster Pengumuman / Event",
+      "layout": "announcement-poster",
+      "description": "Tata letak poster siaran resmi dengan pita merah atas penuh dan kotak ringkasan tegas.",
+      "defaultBackgroundId": "visionary-navy",
+      "slots": [
+        { "key": "badge", "label": "Jenis Pengumuman / Event", "type": "badge", "maxLength": 30 },
+        { "key": "headline", "label": "Judul Pengumuman / Acara", "type": "text", "maxLength": 70, "required": true },
+        { "key": "subtitle", "label": "Ringkasan / Info Utama", "type": "textarea", "maxLength": 150 },
+        { "key": "image", "label": "Banner / Foto (Opsional)", "type": "image" },
+        { "key": "cta", "label": "Label Aksi", "type": "cta", "maxLength": 28 }
+      ]
+    },
+    {
+      "id": "tech-editorial",
+      "name": "Tech & Prodi Grid",
+      "layout": "tech-editorial",
+      "description": "Gaya modern berpola grid halus dengan header indeks teknis, cocok untuk konten AI, coding, dan pengenalan Prodi.",
+      "defaultBackgroundId": "visionary-navy",
+      "slots": [
+        { "key": "badge", "label": "Tag Seri / Prodi", "type": "badge", "maxLength": 30 },
+        { "key": "headline", "label": "Judul Utama", "type": "text", "maxLength": 68, "required": true },
+        { "key": "subtitle", "label": "Ringkasan Materi / Prodi", "type": "textarea", "maxLength": 150 },
+        { "key": "image", "label": "Gambar / Visual (Opsional)", "type": "image" },
+        { "key": "cta", "label": "Petunjuk Geser", "type": "cta", "maxLength": 28 }
+      ]
+    },
+    {
+      "id": "content-list",
+      "name": "Poin Informasi",
+      "layout": "content-list",
+      "description": "Menyajikan poin materi, tips, atau pengumuman dengan garis editorial bersih.",
+      "defaultBackgroundId": "light-grey",
+      "slots": [
+        { "key": "numbering", "label": "Nomor Slide / Poin", "type": "number", "maxLength": 4, "placeholder": "01" },
+        { "key": "badge", "label": "Label Bagian", "type": "badge", "maxLength": 28 },
+        { "key": "headline", "label": "Judul Poin", "type": "text", "maxLength": 68, "required": true },
+        { "key": "body", "label": "Isi / Daftar Poin (awali baris dengan - untuk daftar bernomor)", "type": "textarea", "maxLength": 360, "required": true },
+        { "key": "note", "label": "Catatan Tambahan", "type": "text", "maxLength": 110 }
+      ]
+    },
+    {
+      "id": "split-image",
+      "name": "Visual + Narasi",
+      "layout": "split-image",
+      "description": "Foto kegiatan, dokumentasi, atau poster diikuti judul & penjelasan ringkas.",
+      "defaultBackgroundId": "pure-white",
+      "slots": [
+        { "key": "image", "label": "Foto / Visual", "type": "image" },
+        { "key": "numbering", "label": "Nomor (Opsional)", "type": "number", "maxLength": 4 },
+        { "key": "badge", "label": "Label Kategori", "type": "badge", "maxLength": 28 },
+        { "key": "headline", "label": "Judul Visual", "type": "text", "maxLength": 64, "required": true },
+        { "key": "body", "label": "Penjelasan Singkat", "type": "textarea", "maxLength": 230 }
+      ]
+    },
+    {
+      "id": "info-card",
+      "name": "Jadwal & Info Penting",
+      "layout": "info-card",
+      "description": "Format resmi pengumuman tanggal, lokasi, dan rincian ketentuan.",
+      "defaultBackgroundId": "light-grey",
+      "slots": [
+        { "key": "badge", "label": "Label Info", "type": "badge", "maxLength": 28 },
+        { "key": "headline", "label": "Judul Informasi", "type": "text", "maxLength": 66, "required": true },
+        { "key": "meta1", "label": "Waktu / Periode", "type": "text", "maxLength": 46 },
+        { "key": "meta2", "label": "Lokasi / Portal", "type": "text", "maxLength": 46 },
+        { "key": "body", "label": "Rincian / Ketentuan", "type": "textarea", "maxLength": 340, "required": true }
+      ]
+    },
+    {
+      "id": "quote-highlight",
+      "name": "Kutipan / Highlight",
+      "layout": "quote-highlight",
+      "description": "Sorotan kutipan pimpinan, dosen, mahasiswa berprestasi, atau alumni.",
+      "defaultBackgroundId": "dark-charcoal",
+      "slots": [
+        { "key": "badge", "label": "Label Kutipan", "type": "badge", "maxLength": 28 },
+        { "key": "headline", "label": "Isi Kutipan", "type": "text", "maxLength": 115, "required": true },
+        { "key": "body", "label": "Keterangan Tambahan", "type": "textarea", "maxLength": 160 },
+        { "key": "image", "label": "Foto Narasumber (Opsional)", "type": "image" },
+        { "key": "author", "label": "Nama Narasumber", "type": "text", "maxLength": 48 },
+        { "key": "role", "label": "Jabatan / Prodi", "type": "text", "maxLength": 64 }
+      ]
+    },
+    {
+      "id": "closing-cta",
+      "name": "Penutup & CTA",
+      "layout": "cta-closing",
+      "description": "Slide penutup dengan ajakan aksi yang tegas.",
+      "defaultBackgroundId": "visionary-navy",
+      "slots": [
+        { "key": "badge", "label": "Label Penutup", "type": "badge", "maxLength": 28 },
+        { "key": "headline", "label": "Judul Penutup", "type": "text", "maxLength": 68, "required": true },
+        { "key": "body", "label": "Pesan Penutup", "type": "textarea", "maxLength": 180 },
+        { "key": "cta", "label": "Tombol Aksi (CTA)", "type": "cta", "maxLength": 36 }
+      ]
+    }
+  ],
+  "initialSlides": [
+    {
+      "layoutId": "cover",
+      "backgroundId": "visionary-navy",
+      "values": {
+        "badge": "UNIVERSITAS BSI • 2026",
+        "headline": "Kampus Digital Kreatif, Siap Melangkah ke Masa Depan",
+        "subtitle": "Gunakan template resmi ini untuk konten pengumuman, edukasi, event, maupun promosi PMB.",
+        "cta": "Geser untuk detail lengkap"
+      }
+    },
+    {
+      "layoutId": "content-list",
+      "backgroundId": "light-grey",
+      "values": {
+        "numbering": "01",
+        "badge": "POIN UTAMA",
+        "headline": "Pesan Jelas dengan Identitas Visual Konsisten",
+        "body": "- Menggunakan palet resmi Visionary Navy, Progressive Red, Dark Charcoal, dan Light Grey\n- Tipografi bersih berbasis font Inter yang mudah dibaca di layar ponsel\n- Background dan teks footer dapat disesuaikan sesuai kebutuhan tiap kampus cabang",
+        "note": "Tips: Ubah warna, foto background, atau nama akun cabang di panel kanan."
+      }
+    },
+    {
+      "layoutId": "split-image",
+      "backgroundId": "pure-white",
+      "values": {
+        "numbering": "02",
+        "badge": "DOKUMENTASI",
+        "headline": "Tambahkan Foto Kegiatan atau Visual Kampus",
+        "body": "Unggah foto langsung dari komputer Anda. Aplikasi otomatis menyimpan foto asli untuk hasil export PNG/JPG 1080×1350 yang tajam."
+      }
+    },
+    {
+      "layoutId": "info-card",
+      "backgroundId": "light-grey",
+      "values": {
+        "badge": "INFORMASI PENTING",
+        "headline": "Jadwal & Kanal Layanan Resmi",
+        "meta1": "Senin – Sabtu • 08.00–17.00",
+        "meta2": "Kampus UBSI & Portal Online",
+        "body": "- Informasi akademik dan PMB dapat diakses melalui situs resmi kampus\n- Ikuti akun media sosial cabang untuk pembaruan kegiatan terbaru\n- Hubungi layanan mahasiswa apabila memerlukan bantuan"
+      }
+    },
+    {
+      "layoutId": "closing-cta",
+      "backgroundId": "visionary-navy",
+      "values": {
+        "badge": "KULIAH...? BSI AJA !!",
+        "headline": "Siap Bergabung Bersama Universitas BSI?",
+        "body": "Simpan dan bagikan informasi ini kepada teman atau keluarga yang membutuhkan.",
+        "cta": "Info Lengkap di www.bsi.ac.id"
+      }
+    }
+  ]
+}

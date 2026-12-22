@@ -1,0 +1,339 @@
+export type SlotType = 'text' | 'textarea' | 'image' | 'badge' | 'cta' | 'number';
+
+export interface SlotDefinition {
+  key: string;
+  label: string;
+  type: SlotType;
+  maxLength?: number;
+  required?: boolean;
+  placeholder?: string;
+  defaultValue?: string;
+  helperText?: string;
+}
+
+export interface BackgroundPreset {
+  id: string;
+  name: string;
+  backgroundColor: string;
+  surfaceColor: string;
+  textColor: string;
+  mutedColor: string;
+  borderColor?: string;
+  useBrandPrimary?: boolean;
+  useBrandSecondary?: boolean;
+  useBrandAccent?: boolean;
+}
+
+export type SlideLayoutType =
+  | 'cover'
+  | 'profile-cutout'
+  | 'promo-hero'
+  | 'announcement-poster'
+  | 'tech-editorial'
+  | 'content-list'
+  | 'split-image'
+  | 'quote-highlight'
+  | 'info-card'
+  | 'cta-closing';
+
+export interface SlideLayoutDefinition {
+  id: string;
+  name: string;
+  layout: SlideLayoutType;
+  description: string;
+  defaultBackgroundId: string;
+  slots: SlotDefinition[];
+}
+
+export type LockedComponentType = 'brand-header' | 'brand-footer' | 'campus-badge';
+
+export interface TemplateInitialSlide {
+  layoutId: string;
+  backgroundId?: string;
+  values: Record<string, string>;
+}
+
+export interface TemplateConfig {
+  id: string;
+  name: string;
+  category: string;
+  version: string;
+  description: string;
+  aspectRatioLabel: string;
+  dimensions: {
+    width: number;
+    height: number;
+  };
+  typography: {
+    headingScale: number;
+    bodyScale: number;
+    lineHeight: number;
+  };
+  backgroundPresets: BackgroundPreset[];
+  lockedComponents: LockedComponentType[];
+  slideLayouts: SlideLayoutDefinition[];
+  initialSlides: TemplateInitialSlide[];
+}
+
+export type BackgroundPattern = 'none' | 'grid' | 'dots' | 'lines' | 'corner-frame';
+
+export type VisualStyleVariant = 'ubsi-card' | 'bold-poster' | 'editorial';
+
+export interface SlideBackgroundOverride {
+  mode?: 'preset' | 'custom-color' | 'image';
+  customColor?: string;
+  textTone?: 'auto' | 'light' | 'dark';
+  pattern?: BackgroundPattern;
+  imageAssetRef?: string;
+  overlayColor?: string;
+  overlayOpacity?: number;
+}
+
+export interface SlideFooterOverride {
+  visible?: boolean;
+  websiteText?: string;
+  socialHandle?: string;
+  whatsappText?: string;
+  facebookText?: string;
+  leftText?: string;
+  rightText?: string;
+  showSocials?: boolean;
+}
+
+export interface SlideImagePosition {
+  x: number;
+  y: number;
+  scale: number;
+  layer?: 'front' | 'back';
+}
+
+export interface SlideData {
+  id: string;
+  layoutId: string;
+  backgroundId: string;
+  visualStyle?: VisualStyleVariant;
+  /** Fine-tune PNG cutout overlap (in px, 0-180) for profile-cutout / promo-hero */
+  cutoutOverlapPx?: number;
+  /** Fine-tune PNG cutout scale (0.75 - 1.35) */
+  cutoutScale?: number;
+  /** Free-flow image drag position, scale, and layer order */
+  imagePosition?: SlideImagePosition;
+  values: Record<string, string>;
+  backgroundOverride?: SlideBackgroundOverride;
+  footerOverride?: SlideFooterOverride;
+}
+
+export interface ProjectRecord {
+  id: string;
+  title: string;
+  templateId: string;
+  templateVersion: string;
+  dimensions: {
+    width: number;
+    height: number;
+  };
+  slides: SlideData[];
+  createdAt: number;
+  updatedAt: number;
+  autosaveState?: 'saved' | 'dirty';
+}
+
+export interface BrandBackgroundItem {
+  id: string;
+  name: string;
+  kind: 'builtin' | 'uploaded';
+  color?: string;
+  pattern?: BackgroundPattern;
+  textTone?: 'auto' | 'light' | 'dark';
+  assetId?: string;
+  overlayColor?: string;
+  overlayOpacity?: number;
+}
+
+export const BUILTIN_BRAND_BACKGROUNDS: BrandBackgroundItem[] = [
+  {
+    id: 'brand-bg-navy-solid',
+    name: 'Visionary Navy',
+    kind: 'builtin',
+    color: '#0B023E',
+    pattern: 'none',
+    textTone: 'light',
+  },
+  {
+    id: 'brand-bg-navy-grid',
+    name: 'Navy Grid',
+    kind: 'builtin',
+    color: '#0B023E',
+    pattern: 'grid',
+    textTone: 'light',
+  },
+  {
+    id: 'brand-bg-navy-frame',
+    name: 'Navy Bingkai',
+    kind: 'builtin',
+    color: '#0B023E',
+    pattern: 'corner-frame',
+    textTone: 'light',
+  },
+  {
+    id: 'brand-bg-light-grey',
+    name: 'Light Grey',
+    kind: 'builtin',
+    color: '#F2F2F2',
+    pattern: 'none',
+    textTone: 'dark',
+  },
+  {
+    id: 'brand-bg-light-dots',
+    name: 'Light Grey Titik',
+    kind: 'builtin',
+    color: '#F2F2F2',
+    pattern: 'dots',
+    textTone: 'dark',
+  },
+  {
+    id: 'brand-bg-charcoal',
+    name: 'Dark Charcoal',
+    kind: 'builtin',
+    color: '#1A1A1A',
+    pattern: 'lines',
+    textTone: 'light',
+  },
+  {
+    id: 'brand-bg-red',
+    name: 'Progressive Red',
+    kind: 'builtin',
+    color: '#DF0B2B',
+    pattern: 'none',
+    textTone: 'light',
+  },
+  {
+    id: 'brand-bg-white',
+    name: 'Putih Bersih',
+    kind: 'builtin',
+    color: '#FFFFFF',
+    pattern: 'none',
+    textTone: 'dark',
+  },
+];
+
+export interface BrandConfig {
+  id: 'default';
+  guidelineVersion?: number;
+  institutionName: string;
+  shortName: string;
+  tagline: string;
+  logoAssetId: string | null;
+  accreditationLogoAssetId: string | null;
+  taglineLogoAssetId: string | null;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  fontHeading: string;
+  fontBody: string;
+  website: string;
+  instagram: string;
+  tiktok: string;
+  facebook: string;
+  whatsapp: string;
+  /** Optional default global background ID (builtin or uploaded customBackground) */
+  defaultBackgroundId?: string | null;
+  /** User-uploaded reusable brand backgrounds stored in IndexedDB */
+  customBackgrounds?: BrandBackgroundItem[];
+  updatedAt: number;
+}
+
+export interface AssetRecord {
+  id: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  width: number;
+  height: number;
+  blob: Blob;
+  thumbnailBlob: Blob;
+  createdAt: number;
+}
+
+export const CURRENT_BRAND_GUIDELINE_VERSION = 3;
+
+export const DEFAULT_BRAND_CONFIG: BrandConfig = {
+  id: 'default',
+  guidelineVersion: CURRENT_BRAND_GUIDELINE_VERSION,
+  institutionName: 'Universitas Bina Sarana Informatika',
+  shortName: 'UBSI',
+  tagline: 'Kuliah...? BSI Aja !!',
+  logoAssetId: null,
+  accreditationLogoAssetId: null,
+  taglineLogoAssetId: null,
+  primaryColor: '#0B023E', // Visionary Navy
+  secondaryColor: '#1A1A1A', // Dark Charcoal
+  accentColor: '#DF0B2B', // Progressive Red
+  fontHeading: '"Inter", system-ui, -apple-system, sans-serif',
+  fontBody: '"Inter", system-ui, -apple-system, sans-serif',
+  website: 'www.bsi.ac.id',
+  instagram: '@bsi_surakarta',
+  tiktok: '@bsi_surakarta',
+  facebook: '',
+  whatsapp: '0813-8555-0851',
+  defaultBackgroundId: null,
+  customBackgrounds: [],
+  updatedAt: Date.now(),
+};
+
+export const FONT_OPTIONS = [
+  {
+    label: 'Inter (Resmi UBSI Guideline 2026 — Offline)',
+    value: '"Inter", system-ui, -apple-system, sans-serif',
+  },
+  {
+    label: 'Segoe UI (Windows Native Sans)',
+    value: '"Segoe UI", system-ui, -apple-system, sans-serif',
+  },
+  {
+    label: 'Georgia (Editorial Serif)',
+    value: 'Georgia, Cambria, "Times New Roman", serif',
+  },
+  {
+    label: 'Consolas / Monospace (Tech & AI)',
+    value: 'Consolas, "Courier New", monospace',
+  },
+];
+
+export function getAllBrandBackgrounds(brand: BrandConfig): BrandBackgroundItem[] {
+  return [...BUILTIN_BRAND_BACKGROUNDS, ...(brand.customBackgrounds ?? [])];
+}
+
+export function findBrandBackground(
+  brand: BrandConfig,
+  id?: string | null
+): BrandBackgroundItem | undefined {
+  if (!id) return undefined;
+  return getAllBrandBackgrounds(brand).find((bg) => bg.id === id);
+}
+
+export function brandBackgroundToOverride(
+  item: BrandBackgroundItem
+): SlideBackgroundOverride {
+  if (item.kind === 'uploaded' && item.assetId) {
+    return {
+      mode: 'image',
+      imageAssetRef: `asset:${item.assetId}`,
+      overlayColor: item.overlayColor ?? '#0B023E',
+      overlayOpacity: item.overlayOpacity ?? 0.45,
+      textTone: item.textTone ?? 'auto',
+      pattern: item.pattern ?? 'none',
+    };
+  }
+  return {
+    mode: 'custom-color',
+    customColor: item.color ?? '#0B023E',
+    pattern: item.pattern ?? 'none',
+    textTone: item.textTone ?? 'auto',
+  };
+}
+
+export const MIN_SLIDES = 1;
+export const MAX_SLIDES = 15;
+export const DEFAULT_CANVAS_WIDTH = 1080;
+export const DEFAULT_CANVAS_HEIGHT = 1350;

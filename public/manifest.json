@@ -1,0 +1,9 @@
+{
+  "name": "Campus Content Studio",
+  "short_name": "Campus Studio",
+  "description": "Lightweight template-based Instagram carousel editor for campus content teams",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0038a8"
+}

@@ -1,0 +1,271 @@
+{
+  "id": "event-workshop",
+  "name": "Event & Workshop",
+  "category": "Event",
+  "version": "1.0.0",
+  "description": "Template promosi seminar, webinar, workshop, dan kegiatan kemahasiswaan.",
+  "aspectRatioLabel": "4:5 Portrait",
+  "dimensions": {
+    "width": 1080,
+    "height": 1350
+  },
+  "typography": {
+    "headingScale": 1,
+    "bodyScale": 1,
+    "lineHeight": 1.46
+  },
+  "lockedComponents": [
+    "brand-header",
+    "brand-footer"
+  ],
+  "backgroundPresets": [
+    {
+      "id": "ubsi-primary",
+      "name": "Visionary Navy",
+      "backgroundColor": "#0B023E",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.86)",
+      "useBrandPrimary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "clean-white",
+      "name": "Putih Bersih",
+      "backgroundColor": "#FFFFFF",
+      "surfaceColor": "#F8FAFC",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#CBD5E1"
+    },
+    {
+      "id": "soft-blue",
+      "name": "Light Grey",
+      "backgroundColor": "#F2F2F2",
+      "surfaceColor": "#FFFFFF",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#BFD3FE"
+    },
+    {
+      "id": "progressive-red",
+      "name": "Progressive Red",
+      "backgroundColor": "#DF0B2B",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.88)"
+    }
+  ],
+  "slideLayouts": [
+    {
+      "id": "cover",
+      "name": "Poster Event & Workshop",
+      "layout": "announcement-poster",
+      "description": "Judul acara, jenis kegiatan, dan poster/foto pembicara.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Jenis Acara",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Nama Event / Workshop",
+          "type": "text",
+          "maxLength": 70,
+          "required": true
+        },
+        {
+          "key": "subtitle",
+          "label": "Tema & Ringkasan",
+          "type": "textarea",
+          "maxLength": 140
+        },
+        {
+          "key": "image",
+          "label": "Foto Pembicara / Banner (Opsional)",
+          "type": "image"
+        },
+        {
+          "key": "cta",
+          "label": "Ajakan Geser",
+          "type": "cta",
+          "maxLength": 24
+        }
+      ]
+    },
+    {
+      "id": "event-detail",
+      "name": "Waktu & Lokasi Acara",
+      "layout": "info-card",
+      "description": "Jadwal pelaksanaan, lokasi/Zoom, dan benefit peserta.",
+      "defaultBackgroundId": "clean-white",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Detail",
+          "type": "text",
+          "maxLength": 64,
+          "required": true
+        },
+        {
+          "key": "meta1",
+          "label": "Hari, Tanggal & Jam",
+          "type": "text",
+          "maxLength": 45
+        },
+        {
+          "key": "meta2",
+          "label": "Lokasi / Platform",
+          "type": "text",
+          "maxLength": 45
+        },
+        {
+          "key": "body",
+          "label": "Benefit & Fasilitas Peserta",
+          "type": "textarea",
+          "maxLength": 340,
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "agenda",
+      "name": "Materi & Pembicara",
+      "layout": "content-list",
+      "description": "Rangkaian materi yang akan dipelajari peserta.",
+      "defaultBackgroundId": "soft-blue",
+      "slots": [
+        {
+          "key": "numbering",
+          "label": "Sesi",
+          "type": "number",
+          "maxLength": 4
+        },
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Materi",
+          "type": "text",
+          "maxLength": 64,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Topik Pembahasan",
+          "type": "textarea",
+          "maxLength": 340,
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "Info Narasumber",
+          "type": "text",
+          "maxLength": 100
+        }
+      ]
+    },
+    {
+      "id": "closing-cta",
+      "name": "CTA Pendaftaran",
+      "layout": "cta-closing",
+      "description": "Ajakan mendaftar sebelum kuota habis.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Badge",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Judul Pendaftaran",
+          "type": "text",
+          "maxLength": 68,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Cara Daftar",
+          "type": "textarea",
+          "maxLength": 180
+        },
+        {
+          "key": "cta",
+          "label": "Tombol CTA",
+          "type": "cta",
+          "maxLength": 36
+        }
+      ]
+    }
+  ],
+  "initialSlides": [
+    {
+      "layoutId": "cover",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "WORKSHOP GRATIS",
+        "headline": "Membangun Portofolio Web Modern dari Nol dalam 2 Jam",
+        "subtitle": "Pelatihan praktik langsung bersama praktisi industri untuk mahasiswa dan umum.",
+        "cta": "Lihat jadwal & benefit →"
+      }
+    },
+    {
+      "layoutId": "event-detail",
+      "backgroundId": "clean-white",
+      "values": {
+        "badge": "INFO PELAKSANAAN",
+        "headline": "Catat Tanggal & Lokasinya!",
+        "meta1": "Sabtu, 14 Nov 2026 • 09.00 WIB",
+        "meta2": "Aula Kampus & Live Zoom",
+        "body": "- E-Sertifikat resmi untuk seluruh peserta terdaftar\n- Modul praktik & starter kit proyek siap pakai\n- Sesi tanya jawab langsung dengan mentor industri"
+      }
+    },
+    {
+      "layoutId": "agenda",
+      "backgroundId": "soft-blue",
+      "values": {
+        "numbering": "01",
+        "badge": "MATERI PRAKTIK",
+        "headline": "Apa yang Akan Kamu Bangun?",
+        "body": "- Struktur landing page profesional dan responsif\n- Tips menampilkan studi kasus proyek agar dilirik HRD\n- Publikasi website portofolio secara gratis",
+        "note": "Pemateri: Senior Frontend Engineer & Dosen Praktisi."
+      }
+    },
+    {
+      "layoutId": "agenda",
+      "backgroundId": "clean-white",
+      "values": {
+        "numbering": "02",
+        "badge": "PERSIAPAN PESERTA",
+        "headline": "Hal yang Perlu Disiapkan Sebelum Acara",
+        "body": "- Membawa laptop pribadi yang sudah terpasang browser modern\n- Menyiapkan 1-2 contoh proyek kuliah atau CV singkat\n- Bergabung ke grup peserta 30 menit sebelum acara dimulai",
+        "note": "Terbuka untuk pemula, tidak wajib pengalaman coding sebelumnya."
+      }
+    },
+    {
+      "layoutId": "closing-cta",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "KUOTA TERBATAS",
+        "headline": "Amankan Kursimu Sekarang Juga!",
+        "body": "Klik tautan pendaftaran di bio Instagram resmi kami sebelum pendaftaran ditutup.",
+        "cta": "Daftar via Link di Bio"
+      }
+    }
+  ]
+}

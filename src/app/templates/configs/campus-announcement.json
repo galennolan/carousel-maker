@@ -1,0 +1,266 @@
+{
+  "id": "campus-announcement",
+  "name": "Campus Announcement",
+  "category": "Pengumuman",
+  "version": "1.0.0",
+  "description": "Template pengumuman resmi kampus untuk jadwal akademik, KRS, ujian, dan informasi penting.",
+  "aspectRatioLabel": "4:5 Portrait",
+  "dimensions": {
+    "width": 1080,
+    "height": 1350
+  },
+  "typography": {
+    "headingScale": 1,
+    "bodyScale": 1,
+    "lineHeight": 1.46
+  },
+  "lockedComponents": [
+    "brand-header",
+    "brand-footer"
+  ],
+  "backgroundPresets": [
+    {
+      "id": "official-white",
+      "name": "Resmi Putih",
+      "backgroundColor": "#FFFFFF",
+      "surfaceColor": "#F8FAFC",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#CBD5E1"
+    },
+    {
+      "id": "official-blue",
+      "name": "Visionary Navy",
+      "backgroundColor": "#0B023E",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.86)",
+      "useBrandPrimary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "soft-slate",
+      "name": "Light Grey",
+      "backgroundColor": "#F2F2F2",
+      "surfaceColor": "#FFFFFF",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#CBD5E1"
+    },
+    {
+      "id": "progressive-red",
+      "name": "Progressive Red",
+      "backgroundColor": "#DF0B2B",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.88)"
+    }
+  ],
+  "slideLayouts": [
+    {
+      "id": "cover",
+      "name": "Poster Pengumuman Resmi",
+      "layout": "announcement-poster",
+      "description": "Header resmi pengumuman kampus dengan informasi judul utama.",
+      "defaultBackgroundId": "official-blue",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Jenis Pengumuman",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Judul Pengumuman",
+          "type": "text",
+          "maxLength": 70,
+          "required": true
+        },
+        {
+          "key": "subtitle",
+          "label": "Ringkasan Singkat",
+          "type": "textarea",
+          "maxLength": 140
+        },
+        {
+          "key": "cta",
+          "label": "Keterangan Geser",
+          "type": "cta",
+          "maxLength": 24
+        }
+      ]
+    },
+    {
+      "id": "schedule-info",
+      "name": "Jadwal & Detail",
+      "layout": "info-card",
+      "description": "Menampilkan periode waktu, lokasi/kanal, dan ketentuan penting.",
+      "defaultBackgroundId": "official-white",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Label Bagian",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Judul Informasi",
+          "type": "text",
+          "maxLength": 64,
+          "required": true
+        },
+        {
+          "key": "meta1",
+          "label": "Tanggal / Periode",
+          "type": "text",
+          "maxLength": 45
+        },
+        {
+          "key": "meta2",
+          "label": "Lokasi / Portal",
+          "type": "text",
+          "maxLength": 45
+        },
+        {
+          "key": "body",
+          "label": "Ketentuan / Poin Penting",
+          "type": "textarea",
+          "maxLength": 340,
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "steps-list",
+      "name": "Alur / Prosedur",
+      "layout": "content-list",
+      "description": "Langkah-langkah yang harus dilakukan mahasiswa.",
+      "defaultBackgroundId": "soft-slate",
+      "slots": [
+        {
+          "key": "numbering",
+          "label": "Tahap",
+          "type": "number",
+          "maxLength": 4
+        },
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Prosedur",
+          "type": "text",
+          "maxLength": 64,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Langkah-langkah",
+          "type": "textarea",
+          "maxLength": 340,
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "Catatan Penting",
+          "type": "text",
+          "maxLength": 100
+        }
+      ]
+    },
+    {
+      "id": "closing-cta",
+      "name": "Penutup & Bantuan",
+      "layout": "cta-closing",
+      "description": "Kontak layanan akademik dan ajakan cek portal mahasiswa.",
+      "defaultBackgroundId": "official-blue",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Layanan Akademik",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Judul Penutup",
+          "type": "text",
+          "maxLength": 68,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Informasi Bantuan",
+          "type": "textarea",
+          "maxLength": 180
+        },
+        {
+          "key": "cta",
+          "label": "Tombol Aksi",
+          "type": "cta",
+          "maxLength": 36
+        }
+      ]
+    }
+  ],
+  "initialSlides": [
+    {
+      "layoutId": "cover",
+      "backgroundId": "official-blue",
+      "values": {
+        "badge": "PENGUMUMAN AKADEMIK",
+        "headline": "Jadwal Pengisian KRS Semester Ganjil 2026/2027",
+        "subtitle": "Perhatikan tanggal penting dan alur pengisian Kartu Rencana Studi bagi seluruh mahasiswa aktif.",
+        "cta": "Baca detail lengkap →"
+      }
+    },
+    {
+      "layoutId": "schedule-info",
+      "backgroundId": "official-white",
+      "values": {
+        "badge": "JADWAL RESMI",
+        "headline": "Periode Pengisian & Validasi KRS",
+        "meta1": "10 – 20 Agustus 2026",
+        "meta2": "Portal Mahasiswa MyBest",
+        "body": "- Pastikan status registrasi semester sudah aktif\n- Konsultasikan pilihan mata kuliah dengan Dosen PA\n- Cetak dan simpan bukti KRS yang telah divalidasi"
+      }
+    },
+    {
+      "layoutId": "steps-list",
+      "backgroundId": "soft-slate",
+      "values": {
+        "numbering": "01",
+        "badge": "ALUR PENGISIAN",
+        "headline": "Cara Mengisi KRS Melalui Portal",
+        "body": "- Login ke akun mahasiswa menggunakan NIM dan password\n- Pilih menu Akademik > Pengisian KRS\n- Centang mata kuliah sesuai semester & jadwal kelas\n- Klik Simpan dan tunggu persetujuan Dosen PA",
+        "note": "Jangan menunda hingga hari terakhir untuk menghindari antrean sistem."
+      }
+    },
+    {
+      "layoutId": "schedule-info",
+      "backgroundId": "official-white",
+      "values": {
+        "badge": "PERHATIAN",
+        "headline": "Masa Revisi & Pembatalan Mata Kuliah",
+        "meta1": "24 – 28 Agustus 2026",
+        "meta2": "Menu Revisi KRS",
+        "body": "- Revisi hanya berlaku untuk penyesuaian jadwal bentrok\n- Perubahan di luar jadwal resmi tidak dapat diproses\n- Hubungi BAAK kampus jika mengalami kendala teknis"
+      }
+    },
+    {
+      "layoutId": "closing-cta",
+      "backgroundId": "official-blue",
+      "values": {
+        "badge": "LAYANAN MAHASISWA",
+        "headline": "Butuh Bantuan Terkait KRS?",
+        "body": "Hubungi bagian Administrasi Akademik atau cek panduan lengkap melalui laman resmi kampus.",
+        "cta": "Akses Portal Mahasiswa"
+      }
+    }
+  ]
+}

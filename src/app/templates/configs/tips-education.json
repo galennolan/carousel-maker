@@ -1,0 +1,284 @@
+{
+  "id": "tips-education",
+  "name": "Tips & Education",
+  "category": "Edukasi",
+  "version": "1.0.0",
+  "description": "Template edukasi terstruktur untuk tips kuliah, belajar efektif, dan panduan praktis mahasiswa.",
+  "aspectRatioLabel": "4:5 Portrait",
+  "dimensions": {
+    "width": 1080,
+    "height": 1350
+  },
+  "typography": {
+    "headingScale": 1,
+    "bodyScale": 1,
+    "lineHeight": 1.48
+  },
+  "lockedComponents": [
+    "brand-header",
+    "brand-footer"
+  ],
+  "backgroundPresets": [
+    {
+      "id": "ubsi-primary",
+      "name": "Visionary Navy",
+      "backgroundColor": "#0B023E",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.85)",
+      "useBrandPrimary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "clean-white",
+      "name": "Putih Bersih",
+      "backgroundColor": "#FFFFFF",
+      "surfaceColor": "#F8FAFC",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#E2E8F0"
+    },
+    {
+      "id": "soft-blue",
+      "name": "Light Grey",
+      "backgroundColor": "#F2F2F2",
+      "surfaceColor": "#FFFFFF",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#BFD3FE"
+    },
+    {
+      "id": "dark-navy",
+      "name": "Dark Charcoal",
+      "backgroundColor": "#1A1A1A",
+      "surfaceColor": "rgba(255,255,255,0.08)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.8)",
+      "useBrandSecondary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "progressive-red",
+      "name": "Progressive Red",
+      "backgroundColor": "#DF0B2B",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.88)"
+    }
+  ],
+  "slideLayouts": [
+    {
+      "id": "cover",
+      "name": "Cover Judul",
+      "layout": "cover",
+      "description": "Slide pembuka dengan badge kategori, judul utama, subjudul, dan gambar opsional.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Badge Kategori",
+          "type": "badge",
+          "maxLength": 28,
+          "placeholder": "TIPS KULIAH"
+        },
+        {
+          "key": "headline",
+          "label": "Headline Utama",
+          "type": "text",
+          "maxLength": 70,
+          "required": true,
+          "placeholder": "5 Cara Mengatur Waktu Kuliah & Organisasi"
+        },
+        {
+          "key": "subtitle",
+          "label": "Subjudul",
+          "type": "textarea",
+          "maxLength": 140,
+          "placeholder": "Panduan praktis agar nilai tetap maksimal tanpa burnout."
+        },
+        {
+          "key": "image",
+          "label": "Gambar Cover (Opsional)",
+          "type": "image"
+        },
+        {
+          "key": "cta",
+          "label": "Teks Geser / Ajakan",
+          "type": "cta",
+          "maxLength": 24,
+          "placeholder": "Geser untuk baca →"
+        }
+      ]
+    },
+    {
+      "id": "tip-point",
+      "name": "Poin Tips Bernomor",
+      "layout": "content-list",
+      "description": "Slide poin edukasi dengan nomor urut, judul poin, isi bullet, dan catatan singkat.",
+      "defaultBackgroundId": "clean-white",
+      "slots": [
+        {
+          "key": "numbering",
+          "label": "Nomor Poin",
+          "type": "number",
+          "maxLength": 4,
+          "placeholder": "01"
+        },
+        {
+          "key": "badge",
+          "label": "Label Topik",
+          "type": "badge",
+          "maxLength": 26,
+          "placeholder": "LANGKAH AWAL"
+        },
+        {
+          "key": "headline",
+          "label": "Judul Poin",
+          "type": "text",
+          "maxLength": 65,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Penjelasan / Poin (gunakan - di awal baris untuk list)",
+          "type": "textarea",
+          "maxLength": 340,
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "Highlight / Catatan Singkat",
+          "type": "text",
+          "maxLength": 100
+        }
+      ]
+    },
+    {
+      "id": "visual-tip",
+      "name": "Visual + Penjelasan",
+      "layout": "split-image",
+      "description": "Slide kombinasi gambar besar di atas dengan poin penjelasan di bawah.",
+      "defaultBackgroundId": "soft-blue",
+      "slots": [
+        {
+          "key": "image",
+          "label": "Foto / Ilustrasi",
+          "type": "image"
+        },
+        {
+          "key": "numbering",
+          "label": "Nomor",
+          "type": "number",
+          "maxLength": 4
+        },
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Slide",
+          "type": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Deskripsi Singkat",
+          "type": "textarea",
+          "maxLength": 220
+        }
+      ]
+    },
+    {
+      "id": "closing-cta",
+      "name": "Penutup & CTA",
+      "layout": "cta-closing",
+      "description": "Slide penutup dengan ajakan simpan, bagikan, atau daftar.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Badge Penutup",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Judul Ajakan",
+          "type": "text",
+          "maxLength": 68,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Pesan Penutup",
+          "type": "textarea",
+          "maxLength": 180
+        },
+        {
+          "key": "cta",
+          "label": "Tombol CTA",
+          "type": "cta",
+          "maxLength": 36
+        }
+      ]
+    }
+  ],
+  "initialSlides": [
+    {
+      "layoutId": "cover",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "TIPS KULIAH",
+        "headline": "5 Strategi Belajar Efektif Jelang Ujian Kampus",
+        "subtitle": "Terapkan metode belajar terstruktur agar materi lebih cepat dipahami dan nilai makin optimal.",
+        "cta": "Geser untuk baca →"
+      }
+    },
+    {
+      "layoutId": "tip-point",
+      "backgroundId": "clean-white",
+      "values": {
+        "numbering": "01",
+        "badge": "FOKUS WAKTU",
+        "headline": "Gunakan Teknik Pomodoro 25/5 Menit",
+        "body": "- Belajar fokus penuh selama 25 menit tanpa notifikasi HP\n- Istirahat 5 menit untuk menyegarkan otak\n- Setelah 4 sesi, ambil jeda panjang 15-20 menit",
+        "note": "Tips: Matikan mode notifikasi media sosial selama sesi berlangsung."
+      }
+    },
+    {
+      "layoutId": "tip-point",
+      "backgroundId": "soft-blue",
+      "values": {
+        "numbering": "02",
+        "badge": "RINGKASAN AKTIF",
+        "headline": "Buat Catatan dengan Bahasa Sendiri",
+        "body": "- Hindari hanya menyalin slide dosen kata per kata\n- Tulis ulang konsep inti dalam bentuk poin pendek\n- Uji pemahaman dengan menjelaskan ulang ke teman",
+        "note": "Active recall terbukti meningkatkan daya ingat jangka panjang."
+      }
+    },
+    {
+      "layoutId": "visual-tip",
+      "backgroundId": "clean-white",
+      "values": {
+        "numbering": "03",
+        "badge": "SIMULASI SOAL",
+        "headline": "Latihan Soal Sebelum Hari-H",
+        "body": "Kerjakan latihan soal dari semester sebelumnya agar terbiasa dengan pola pertanyaan dan batas waktu pengerjaan."
+      }
+    },
+    {
+      "layoutId": "closing-cta",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "SIMPAN & BAGIKAN",
+        "headline": "Siap Raih IPK Maksimal Semester Ini?",
+        "body": "Simpan postingan ini sebagai pengingat belajar dan bagikan ke teman satu kelasmu!",
+        "cta": "Save & Share Sekarang"
+      }
+    }
+  ]
+}

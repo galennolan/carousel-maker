@@ -1,0 +1,197 @@
+{
+  "id": "student-final-project",
+  "name": "Tugas Kuliah Mahasiswa",
+  "category": "Karya Mahasiswa",
+  "version": "1.0.0",
+  "description": "Template khusus menampilkan hasil karya tugas kuliah & Final Project mahasiswa (identitas mata kuliah, screenshot karya, fitur unggulan, dan profil pembuat).",
+  "aspectRatioLabel": "4:5 Portrait",
+  "dimensions": { "width": 1080, "height": 1350 },
+  "typography": { "headingScale": 1.0, "bodyScale": 1.0, "lineHeight": 1.46 },
+  "lockedComponents": ["brand-header", "brand-footer"],
+  "backgroundPresets": [
+    {
+      "id": "visionary-navy",
+      "name": "Visionary Navy",
+      "backgroundColor": "#0B023E",
+      "surfaceColor": "rgba(255,255,255,0.08)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.84)",
+      "useBrandPrimary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "light-grey",
+      "name": "Light Grey",
+      "backgroundColor": "#F2F2F2",
+      "surfaceColor": "#FFFFFF",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#D4D4D8"
+    },
+    {
+      "id": "pure-white",
+      "name": "Putih Bersih",
+      "backgroundColor": "#FFFFFF",
+      "surfaceColor": "#F2F2F2",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#E4E4E7"
+    },
+    {
+      "id": "dark-charcoal",
+      "name": "Dark Charcoal",
+      "backgroundColor": "#1A1A1A",
+      "surfaceColor": "rgba(255,255,255,0.08)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.82)",
+      "useBrandSecondary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "progressive-red",
+      "name": "Progressive Red",
+      "backgroundColor": "#DF0B2B",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.88)"
+    }
+  ],
+  "slideLayouts": [
+    {
+      "id": "cover",
+      "name": "Cover Final Project (Tech Grid)",
+      "layout": "tech-editorial",
+      "description": "Slide pembuka pameran karya Final Project dengan judul proyek, ringkasan, dan screenshot utama.",
+      "defaultBackgroundId": "visionary-navy",
+      "slots": [
+        { "key": "badge", "label": "Label Karya / Jenis Tugas", "type": "badge", "maxLength": 30, "placeholder": "FINAL PROJECT MAHASISWA" },
+        { "key": "headline", "label": "Judul Karya / Final Project", "type": "text", "maxLength": 70, "required": true },
+        { "key": "subtitle", "label": "Ringkasan Singkat & Mata Kuliah", "type": "textarea", "maxLength": 145 },
+        { "key": "image", "label": "Screenshot / Mockup Utama Karya", "type": "image" },
+        { "key": "cta", "label": "Petunjuk Geser", "type": "cta", "maxLength": 28 }
+      ]
+    },
+    {
+      "id": "project-info",
+      "name": "Identitas Mata Kuliah & Tim",
+      "layout": "info-card",
+      "description": "Menampilkan mata kuliah, nama tim/mahasiswa, teknologi yang dipakai, dan tujuan proyek.",
+      "defaultBackgroundId": "light-grey",
+      "slots": [
+        { "key": "badge", "label": "Label Bagian", "type": "badge", "maxLength": 28 },
+        { "key": "headline", "label": "Judul Informasi Karya", "type": "text", "maxLength": 64, "required": true },
+        { "key": "meta1", "label": "Mata Kuliah & Semester", "type": "text", "maxLength": 46 },
+        { "key": "meta2", "label": "Nama Mahasiswa / Tim & Prodi", "type": "text", "maxLength": 46 },
+        { "key": "body", "label": "Latar Belakang, Teknologi & Tujuan Karya", "type": "textarea", "maxLength": 340, "required": true }
+      ]
+    },
+    {
+      "id": "showcase-visual",
+      "name": "Screenshot / Hasil Karya",
+      "layout": "split-image",
+      "description": "Menampilkan foto prototipe, screenshot UI, poster, atau dokumentasi hasil tugas kuliah.",
+      "defaultBackgroundId": "pure-white",
+      "slots": [
+        { "key": "image", "label": "Screenshot Aplikasi / Foto Hasil Karya", "type": "image" },
+        { "key": "numbering", "label": "Nomor Fitur / Tahap", "type": "number", "maxLength": 4 },
+        { "key": "badge", "label": "Label Showcase", "type": "badge", "maxLength": 26 },
+        { "key": "headline", "label": "Judul Fitur / Hasil Karya", "type": "text", "maxLength": 62, "required": true },
+        { "key": "body", "label": "Penjelasan Cara Kerja / Keunggulan", "type": "textarea", "maxLength": 230 }
+      ]
+    },
+    {
+      "id": "feature-list",
+      "name": "Daftar Fitur / Tools Digunakan",
+      "layout": "content-list",
+      "description": "Menjabarkan fitur utama, alur kerja, atau tools/bahasa pemrograman yang digunakan.",
+      "defaultBackgroundId": "light-grey",
+      "slots": [
+        { "key": "numbering", "label": "Nomor", "type": "number", "maxLength": 4 },
+        { "key": "badge", "label": "Label", "type": "badge", "maxLength": 26 },
+        { "key": "headline", "label": "Judul Daftar", "type": "text", "maxLength": 64, "required": true },
+        { "key": "body", "label": "Poin Fitur / Tech Stack", "type": "textarea", "maxLength": 340, "required": true },
+        { "key": "note", "label": "Catatan Dosen / Nilai Tambah", "type": "text", "maxLength": 100 }
+      ]
+    },
+    {
+      "id": "creator-profile",
+      "name": "Profil Mahasiswa Pembuat (PNG Cutout)",
+      "layout": "profile-cutout",
+      "description": "Menampilkan foto PNG mahasiswa/tim pembuat karya dengan efek overlap di depan teks judul.",
+      "defaultBackgroundId": "visionary-navy",
+      "slots": [
+        { "key": "badge", "label": "Label Kreator", "type": "badge", "maxLength": 28 },
+        { "key": "headline", "label": "Nama Mahasiswa / Tim Pembuat", "type": "text", "maxLength": 64, "required": true },
+        { "key": "image", "label": "Foto Mahasiswa / Tim PNG Transparan", "type": "image" },
+        { "key": "subtitle", "label": "NIM / Prodi / Peran dalam Proyek", "type": "textarea", "maxLength": 130 },
+        { "key": "cta", "label": "Keterangan Dosen Pembimbing / Kelas", "type": "cta", "maxLength": 32 }
+      ]
+    },
+    {
+      "id": "closing-cta",
+      "name": "Penutup & Apresiasi Karya",
+      "layout": "cta-closing",
+      "description": "Ajakan mengapresiasi karya mahasiswa atau mengirim Final Project berikutnya.",
+      "defaultBackgroundId": "visionary-navy",
+      "slots": [
+        { "key": "badge", "label": "Badge Penutup", "type": "badge", "maxLength": 28 },
+        { "key": "headline", "label": "Judul Apresiasi", "type": "text", "maxLength": 68, "required": true },
+        { "key": "body", "label": "Pesan Penutup", "type": "textarea", "maxLength": 180 },
+        { "key": "cta", "label": "Tombol CTA", "type": "cta", "maxLength": 36 }
+      ]
+    }
+  ],
+  "initialSlides": [
+    {
+      "layoutId": "cover",
+      "backgroundId": "visionary-navy",
+      "values": {
+        "badge": "FINAL PROJECT MAHASISWA",
+        "headline": "Aplikasi Smart Presensi & Monitoring Kelas Berbasis Web",
+        "subtitle": "Hasil karya Final Project mata kuliah Pemrograman Web — wujud nyata kreativitas mahasiswa Universitas BSI.",
+        "cta": "Lihat detail karyanya →"
+      }
+    },
+    {
+      "layoutId": "project-info",
+      "backgroundId": "light-grey",
+      "values": {
+        "badge": "IDENTITAS FINAL PROJECT",
+        "headline": "Detail Tugas Kuliah & Ruang Lingkup",
+        "meta1": "Pemrograman Web • Semester 5",
+        "meta2": "Kelompok 03 • Sistem Informasi",
+        "body": "- Mempermudah rekap kehadiran dan laporan perkuliahan secara digital\n- Dibangun dengan antarmuka modern yang ringan di laptop maupun smartphone\n- Diuji langsung pada skenario kelas nyata sebagai proyek akhir semester"
+      }
+    },
+    {
+      "layoutId": "showcase-visual",
+      "backgroundId": "pure-white",
+      "values": {
+        "numbering": "01",
+        "badge": "HASIL KARYA",
+        "headline": "Tampilan Dashboard & Fitur Utama",
+        "body": "Dilengkapi pemindaian QR cepat, rekap statistik otomatis, serta ekspor laporan PDF/Excel yang siap digunakan oleh dosen dan mahasiswa."
+      }
+    },
+    {
+      "layoutId": "creator-profile",
+      "backgroundId": "visionary-navy",
+      "values": {
+        "badge": "KREATOR KARYA",
+        "headline": "Tim Pengembang Final Project",
+        "subtitle": "Raka Pratama, Aulia Zahra & Dimas Saputra — Mahasiswa Program Studi Sistem Informasi UBSI Surakarta.",
+        "cta": "Kelas 19.5A • Kampus Surakarta"
+      }
+    },
+    {
+      "layoutId": "closing-cta",
+      "backgroundId": "visionary-navy",
+      "values": {
+        "badge": "KARYA MAHASISWA UBSI",
+        "headline": "Bangga dengan Inovasi Mahasiswa Kampus Digital Kreatif!",
+        "body": "Berikan apresiasi di kolom komentar atau kirimkan hasil Final Project terbaikmu agar tampil di showcase berikutnya.",
+        "cta": "Apresiasi & Bagikan Karya Ini"
+      }
+    }
+  ]
+}

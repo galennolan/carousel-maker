@@ -1,0 +1,271 @@
+{
+  "id": "pmb-promotion",
+  "name": "PMB Promotion",
+  "category": "PMB",
+  "version": "1.0.0",
+  "description": "Template promosi Penerimaan Mahasiswa Baru (PMB): gelombang pendaftaran, keunggulan, beasiswa, dan cara daftar.",
+  "aspectRatioLabel": "4:5 Portrait",
+  "dimensions": {
+    "width": 1080,
+    "height": 1350
+  },
+  "typography": {
+    "headingScale": 1.02,
+    "bodyScale": 1,
+    "lineHeight": 1.46
+  },
+  "lockedComponents": [
+    "brand-header",
+    "brand-footer"
+  ],
+  "backgroundPresets": [
+    {
+      "id": "ubsi-primary",
+      "name": "Visionary Navy",
+      "backgroundColor": "#0B023E",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.86)",
+      "useBrandPrimary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "clean-white",
+      "name": "Putih Bersih",
+      "backgroundColor": "#FFFFFF",
+      "surfaceColor": "#F8FAFC",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#CBD5E1"
+    },
+    {
+      "id": "soft-blue",
+      "name": "Light Grey",
+      "backgroundColor": "#F2F2F2",
+      "surfaceColor": "#FFFFFF",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#BFD3FE"
+    },
+    {
+      "id": "progressive-red",
+      "name": "Progressive Red",
+      "backgroundColor": "#DF0B2B",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.88)"
+    }
+  ],
+  "slideLayouts": [
+    {
+      "id": "cover",
+      "name": "Promo Hero PMB (PNG Cutout)",
+      "layout": "promo-hero",
+      "description": "Slide pembuka promosi pendaftaran mahasiswa baru.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Gelombang / Tahun",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Headline Promosi",
+          "type": "text",
+          "maxLength": 70,
+          "required": true
+        },
+        {
+          "key": "subtitle",
+          "label": "Subjudul",
+          "type": "textarea",
+          "maxLength": 140
+        },
+        {
+          "key": "image",
+          "label": "Foto Mahasiswa PNG Transparan (Opsional)",
+          "type": "image"
+        },
+        {
+          "key": "cta",
+          "label": "Ajakan Geser",
+          "type": "cta",
+          "maxLength": 24
+        }
+      ]
+    },
+    {
+      "id": "benefits",
+      "name": "Keunggulan & Fasilitas",
+      "layout": "content-list",
+      "description": "Menyorot alasan memilih kampus dan fasilitas unggulan.",
+      "defaultBackgroundId": "clean-white",
+      "slots": [
+        {
+          "key": "numbering",
+          "label": "Nomor",
+          "type": "number",
+          "maxLength": 4
+        },
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Keunggulan",
+          "type": "text",
+          "maxLength": 64,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Daftar Keunggulan",
+          "type": "textarea",
+          "maxLength": 340,
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "Catatan Beasiswa / Promo",
+          "type": "text",
+          "maxLength": 100
+        }
+      ]
+    },
+    {
+      "id": "schedule",
+      "name": "Jadwal & Jalur Masuk",
+      "layout": "info-card",
+      "description": "Jadwal gelombang pendaftaran dan kanal pendaftaran online.",
+      "defaultBackgroundId": "soft-blue",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Jadwal",
+          "type": "text",
+          "maxLength": 64,
+          "required": true
+        },
+        {
+          "key": "meta1",
+          "label": "Periode Gelombang",
+          "type": "text",
+          "maxLength": 45
+        },
+        {
+          "key": "meta2",
+          "label": "Kanal Pendaftaran",
+          "type": "text",
+          "maxLength": 45
+        },
+        {
+          "key": "body",
+          "label": "Syarat / Info Pendaftaran",
+          "type": "textarea",
+          "maxLength": 340,
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "closing-cta",
+      "name": "CTA Daftar Sekarang",
+      "layout": "cta-closing",
+      "description": "Ajakan mendaftar segera melalui website resmi PMB.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Badge",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Judul Ajakan",
+          "type": "text",
+          "maxLength": 68,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Deskripsi",
+          "type": "textarea",
+          "maxLength": 180
+        },
+        {
+          "key": "cta",
+          "label": "Tombol CTA",
+          "type": "cta",
+          "maxLength": 36
+        }
+      ]
+    }
+  ],
+  "initialSlides": [
+    {
+      "layoutId": "cover",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "PMB 2026/2027 DIBUKA",
+        "headline": "Wujudkan Masa Depan Digitalmu Bersama Kampus Unggul!",
+        "subtitle": "Pendaftaran Mahasiswa Baru Gelombang 1 resmi dibuka dengan beragam pilihan program studi terakreditasi.",
+        "cta": "Cek info lengkap →"
+      }
+    },
+    {
+      "layoutId": "benefits",
+      "backgroundId": "clean-white",
+      "values": {
+        "numbering": "01",
+        "badge": "KENAPA KAMI?",
+        "headline": "Kurikulum Adaptif & Siap Industri",
+        "body": "- Terakreditasi Unggul dengan dosen praktisi berpengalaman\n- Pilihan kelas reguler pagi dan kelas karyawan malam\n- Sertifikasi kompetensi & dukungan karier sejak masa kuliah",
+        "note": "Tersedia program Beasiswa Prestasi & KIP Kuliah."
+      }
+    },
+    {
+      "layoutId": "schedule",
+      "backgroundId": "soft-blue",
+      "values": {
+        "badge": "JADWAL PENDAFTARAN",
+        "headline": "Periode Pendaftaran Gelombang 1",
+        "meta1": "1 Jan – 31 Mar 2026",
+        "meta2": "Aplikasi PMB UBSI",
+        "body": "- Daftar 100% online dari rumah tanpa ribet\n- Potongan biaya kuliah khusus pendaftar Gelombang 1\n- Pilihan pembayaran fleksibel dan transparan"
+      }
+    },
+    {
+      "layoutId": "benefits",
+      "backgroundId": "clean-white",
+      "values": {
+        "numbering": "02",
+        "badge": "ALUR DAFTAR",
+        "headline": "3 Langkah Mudah Jadi Mahasiswa Baru",
+        "body": "- Unduh aplikasi PMB atau kunjungi website resmi\n- Lengkapi data diri dan pilih program studi favoritmu\n- Ikuti seleksi online dan lakukan daftar ulang",
+        "note": "Proses pendaftaran selesai kurang dari 15 menit!"
+      }
+    },
+    {
+      "layoutId": "closing-cta",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "KUOTA TERBATAS",
+        "headline": "Jangan Tunda Langkah Awal Suksesmu!",
+        "body": "Daftar Gelombang 1 sekarang dan dapatkan kemudahan biaya kuliah terbaik.",
+        "cta": "Daftar PMB Sekarang"
+      }
+    }
+  ]
+}

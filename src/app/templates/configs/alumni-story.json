@@ -1,0 +1,276 @@
+{
+  "id": "alumni-story",
+  "name": "Alumni Story",
+  "category": "Alumni",
+  "version": "1.0.0",
+  "description": "Template cerita inspiratif alumni: perjalanan karier, kutipan motivasi, dan pesan untuk mahasiswa.",
+  "aspectRatioLabel": "4:5 Portrait",
+  "dimensions": {
+    "width": 1080,
+    "height": 1350
+  },
+  "typography": {
+    "headingScale": 1,
+    "bodyScale": 1,
+    "lineHeight": 1.48
+  },
+  "lockedComponents": [
+    "brand-header",
+    "brand-footer"
+  ],
+  "backgroundPresets": [
+    {
+      "id": "clean-white",
+      "name": "Editorial Putih",
+      "backgroundColor": "#FFFFFF",
+      "surfaceColor": "#F8FAFC",
+      "textColor": "#0B023E",
+      "mutedColor": "#1A1A1A",
+      "borderColor": "#E2E8F0"
+    },
+    {
+      "id": "ubsi-primary",
+      "name": "Visionary Navy",
+      "backgroundColor": "#0B023E",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.85)",
+      "useBrandPrimary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "dark-navy",
+      "name": "Dark Charcoal",
+      "backgroundColor": "#1A1A1A",
+      "surfaceColor": "rgba(255,255,255,0.08)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.82)",
+      "useBrandSecondary": true,
+      "useBrandAccent": true
+    },
+    {
+      "id": "progressive-red",
+      "name": "Progressive Red",
+      "backgroundColor": "#DF0B2B",
+      "surfaceColor": "rgba(255,255,255,0.12)",
+      "textColor": "#FFFFFF",
+      "mutedColor": "rgba(255,255,255,0.88)"
+    }
+  ],
+  "slideLayouts": [
+    {
+      "id": "cover",
+      "name": "Profil Alumni PNG (Overlap Teks)",
+      "layout": "profile-cutout",
+      "description": "Foto dan judul cerita inspiratif alumni.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Label Seri",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Judul Cerita",
+          "type": "text",
+          "maxLength": 70,
+          "required": true
+        },
+        {
+          "key": "subtitle",
+          "label": "Nama, Angkatan & Profesi",
+          "type": "textarea",
+          "maxLength": 140
+        },
+        {
+          "key": "image",
+          "label": "Foto Alumni PNG Transparan (Tanpa Background)",
+          "type": "image"
+        },
+        {
+          "key": "cta",
+          "label": "Ajakan Geser",
+          "type": "cta",
+          "maxLength": 24
+        }
+      ]
+    },
+    {
+      "id": "journey",
+      "name": "Perjalanan Karier",
+      "layout": "content-list",
+      "description": "Cerita langkah awal hingga posisi karier saat ini.",
+      "defaultBackgroundId": "clean-white",
+      "slots": [
+        {
+          "key": "numbering",
+          "label": "Bagian",
+          "type": "number",
+          "maxLength": 4
+        },
+        {
+          "key": "badge",
+          "label": "Label",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Judul Bagian",
+          "type": "text",
+          "maxLength": 64,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Cerita / Pengalaman",
+          "type": "textarea",
+          "maxLength": 340,
+          "required": true
+        },
+        {
+          "key": "note",
+          "label": "Pelajaran Utama",
+          "type": "text",
+          "maxLength": 100
+        }
+      ]
+    },
+    {
+      "id": "quote",
+      "name": "Kutipan Alumni",
+      "layout": "quote-highlight",
+      "description": "Pesan inspiratif langsung dari alumni beserta foto & jabatan.",
+      "defaultBackgroundId": "dark-navy",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Label Kutipan",
+          "type": "badge",
+          "maxLength": 26
+        },
+        {
+          "key": "headline",
+          "label": "Kutipan Utama",
+          "type": "text",
+          "maxLength": 110,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Konteks Singkat",
+          "type": "textarea",
+          "maxLength": 160
+        },
+        {
+          "key": "image",
+          "label": "Foto Profil Alumni",
+          "type": "image"
+        },
+        {
+          "key": "author",
+          "label": "Nama Alumni",
+          "type": "text",
+          "maxLength": 45
+        },
+        {
+          "key": "role",
+          "label": "Jabatan & Angkatan",
+          "type": "text",
+          "maxLength": 60
+        }
+      ]
+    },
+    {
+      "id": "closing-cta",
+      "name": "Penutup Alumni Story",
+      "layout": "cta-closing",
+      "description": "Ajakan mengikuti kisah inspiratif lainnya.",
+      "defaultBackgroundId": "ubsi-primary",
+      "slots": [
+        {
+          "key": "badge",
+          "label": "Badge",
+          "type": "badge",
+          "maxLength": 28
+        },
+        {
+          "key": "headline",
+          "label": "Judul Penutup",
+          "type": "text",
+          "maxLength": 68,
+          "required": true
+        },
+        {
+          "key": "body",
+          "label": "Pesan",
+          "type": "textarea",
+          "maxLength": 180
+        },
+        {
+          "key": "cta",
+          "label": "Tombol CTA",
+          "type": "cta",
+          "maxLength": 36
+        }
+      ]
+    }
+  ],
+  "initialSlides": [
+    {
+      "layoutId": "cover",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "ALUMNI STORY",
+        "headline": "Dari Proyek Tugas Akhir Hingga Berkarier di Perusahaan Teknologi",
+        "subtitle": "Kisah Nadia Putri — Alumni Sistem Informasi 2022, kini Product Designer di Jakarta.",
+        "cta": "Baca kisahnya →"
+      }
+    },
+    {
+      "layoutId": "journey",
+      "backgroundId": "clean-white",
+      "values": {
+        "numbering": "01",
+        "badge": "AWAL PERJALANAN",
+        "headline": "Aktif Membangun Portofolio Sejak Semester 4",
+        "body": "- Memulai dari proyek mata kuliah UI/UX dan lomba desain kampus\n- Mengikuti program magang bersertifikat di semester akhir\n- Mendokumentasikan setiap studi kasus di portofolio online",
+        "note": "Portofolio nyata menjadi pembeda terbesar saat melamar kerja."
+      }
+    },
+    {
+      "layoutId": "journey",
+      "backgroundId": "clean-white",
+      "values": {
+        "numbering": "02",
+        "badge": "PERAN KAMPUS",
+        "headline": "Bimbingan Dosen & Relasi Komunitas",
+        "body": "- Mendapat masukan langsung dari dosen praktisi saat menyusun karya\n- Belajar kolaborasi lintas jurusan melalui UKM dan seminar karier\n- Memanfaatkan pusat karier kampus untuk persiapan wawancara",
+        "note": "Lingkungan belajar yang suportif mempercepat pertumbuhan karier."
+      }
+    },
+    {
+      "layoutId": "quote",
+      "backgroundId": "dark-navy",
+      "values": {
+        "badge": "PESAN UNTUK MAHASISWA",
+        "headline": "Jangan tunggu lulus untuk mulai berkarya. Mulai dari proyek kecil hari ini.",
+        "body": "Setiap latihan di kelas adalah batu loncatan menuju karier impianmu.",
+        "author": "Nadia Putri, S.Kom",
+        "role": "Product Designer • Alumni SI 2022"
+      }
+    },
+    {
+      "layoutId": "closing-cta",
+      "backgroundId": "ubsi-primary",
+      "values": {
+        "badge": "INSPIRASI KAMPUS",
+        "headline": "Punya Cerita Alumni yang Ingin Dibagikan?",
+        "body": "Kirim kisah inspiratifmu untuk ditampilkan di seri Alumni Story resmi kampus!",
+        "cta": "Hubungi Pusat Karier"
+      }
+    }
+  ]
+}
