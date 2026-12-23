@@ -1,5 +1,20 @@
-import React, { useRef, useState } from 'react';
-import { Check, Image as ImageIcon, Lock, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  ClipboardPaste,
+  Copy,
+  FileJson,
+  Image as ImageIcon,
+  Lock,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { ScaledSlidePreview } from '@/components/canvas/ScaledSlidePreview';
 import {
   Badge,
@@ -9,8 +24,14 @@ import {
   Label,
   Select,
   Separator,
+  Textarea,
 } from '@/components/ui/primitives';
 import { useAssetUrl } from '@/hooks/useAssetUrl';
+import {
+  generateBrandAiPrompt,
+  parseAndApplyBrandJson,
+  type BrandJsonImportResult,
+} from '@/lib/brandPromptGenerator';
 import { cn, generateId } from '@/lib/utils';
 import { importImageAsset } from '@/storage/assetManager';
 import { TEMPLATES } from '@/templates/registry';
@@ -92,6 +113,16 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
   const [draft, setDraft] = useState<BrandConfig>(brand);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [brandContext, setBrandContext] = useState('');
+  const [promptCopied, setPromptCopied] = useState(false);
+  const [showFullPrompt, setShowFullPrompt] = useState(false);
+  const [brandJsonInput, setBrandJsonInput] = useState('');
+  const [jsonResult, setJsonResult] = useState<BrandJsonImportResult | null>(null);
+
+  const generatedBrandPrompt = useMemo(
+    () => generateBrandAiPrompt(brandContext),
+    [brandContext]
+  );
   const logoInputRef = useRef<HTMLInputElement>(null);
   const accreditationInputRef = useRef<HTMLInputElement>(null);
   const taglineLogoInputRef = useRef<HTMLInputElement>(null);
@@ -188,10 +219,70 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
     }
   };
 
-  const handleReset = () => {
-    if (window.confirm('Kembalikan pengaturan brand ke default UBSI?')) {
-      setDraft({ ...DEFAULT_BRAND_CONFIG, updatedAt: Date.now() });
-      setSavedNotice(false);
+  const handleResetToBsi = async () => {
+    if (
+      window.confirm(
+        'Kembalikan seluruh Brand Management ke pengaturan resmi default Universitas BSI (Visionary Navy, Progressive Red, Inter, @bsi_surakarta, WA 0813-8555-0851)?'
+      )
+    ) {
+      const resetBrand: BrandConfig = {
+        ...DEFAULT_BRAND_CONFIG,
+        customBackgrounds: draft.customBackgrounds ?? [],
+        updatedAt: Date.now(),
+      };
+      setDraft(resetBrand);
+      setJsonResult(null);
+      setSaving(true);
+      try {
+        await onSaveBrand(resetBrand);
+        setSavedNotice(true);
+        setTimeout(() => setSavedNotice(false), 2500);
+      } finally {
+        setSaving(false);
+      }
+    }
+  };
+
+  const handleCopyBrandPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(generatedBrandPrompt);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = generatedBrandPrompt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setPromptCopied(true);
+    window.setTimeout(() => setPromptCopied(false), 2200);
+  };
+
+  const handlePasteBrandJson = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        setBrandJsonInput(text);
+        setJsonResult(null);
+      }
+    } catch {
+      alert('Gunakan Ctrl+V langsung pada kotak JSON di bawah.');
+    }
+  };
+
+  const handleApplyBrandJson = async () => {
+    const res = parseAndApplyBrandJson(brandJsonInput, draft);
+    setJsonResult(res);
+    if (res.ok && res.updatedBrand) {
+      setDraft(res.updatedBrand);
+      setSaving(true);
+      try {
+        await onSaveBrand(res.updatedBrand);
+        setSavedNotice(true);
+        setTimeout(() => setSavedNotice(false), 2500);
+      } finally {
+        setSaving(false);
+      }
     }
   };
 
@@ -210,10 +301,10 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={handleReset}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" onClick={handleResetToBsi} disabled={saving}>
             <RotateCcw className="h-4 w-4" />
-            Reset Default
+            Reset ke BSI
           </Button>
           <Button onClick={handleSave} disabled={saving}>
             {savedNotice ? (
@@ -232,7 +323,163 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Form Column */}
-        <Card className="space-y-6 p-5 lg:col-span-7">
+        <Card className="space-y-6 p-4 sm:p-5 lg:col-span-7">
+          {/* AI Prompt -> JSON Brand Rebranding Section */}
+          <div className="space-y-3 rounded-xl border border-ubsi-200 bg-ubsi-50/50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-sm font-bold text-ubsi-800">
+                <Sparkles className="h-4 w-4 text-ubsi-600" />
+                Ubah Brand Otomatis via AI Prompt &amp; JSON
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 bg-white text-[11px]"
+                onClick={handleResetToBsi}
+                disabled={saving}
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset ke BSI
+              </Button>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-600">
+              Default memakai identitas resmi <strong>Universitas BSI</strong>. Ingin memakai
+              identitas organisasi/fakultas/brand lain? Salin prompt di bawah ke AI pilihan Anda,
+              lalu tempel hasil JSON-nya agar seluruh Brand Management otomatis berubah.
+            </p>
+
+            {/* Step 1: Context + Copy Prompt */}
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+              <Label>1. Template Prompt Brand AI</Label>
+              <Input
+                value={brandContext}
+                onChange={(e) => setBrandContext(e.target.value)}
+                placeholder="Opsional: Contoh 'HIMA Sistem Informasi UBSI Surakarta, warna biru & emas, IG @himasi_solo'"
+                className="text-xs"
+              />
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] text-slate-500">
+                  Preview prompt ({generatedBrandPrompt.length} karakter)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowFullPrompt((v) => !v)}
+                  className="text-[11px] font-semibold text-ubsi-700 hover:underline"
+                >
+                  {showFullPrompt ? 'Ringkas' : 'Lihat Penuh'}
+                </button>
+              </div>
+              <pre
+                className={cn(
+                  'overflow-auto whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-slate-50 p-2.5 font-mono text-[10.5px] leading-relaxed text-slate-700',
+                  showFullPrompt ? 'max-h-72' : 'max-h-24'
+                )}
+              >
+                {generatedBrandPrompt}
+              </pre>
+              <Button size="sm" className="w-full" onClick={handleCopyBrandPrompt}>
+                {promptCopied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    Prompt Brand Tersalin!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy Prompt Brand AI
+                  </>
+                )}
+              </Button>
+            </div>
+
+            {/* Step 2: Paste & Apply Brand JSON */}
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+              <div className="flex items-center justify-between">
+                <Label className="flex items-center gap-1.5">
+                  <FileJson className="h-3.5 w-3.5 text-ubsi-600" />
+                  2. Paste JSON Brand dari AI
+                </Label>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handlePasteBrandJson}
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
+                  >
+                    <ClipboardPaste className="h-3 w-3" />
+                    Paste
+                  </button>
+                  {brandJsonInput ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBrandJsonInput('');
+                        setJsonResult(null);
+                      }}
+                      className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              <Textarea
+                rows={4}
+                value={brandJsonInput}
+                onChange={(e) => {
+                  setBrandJsonInput(e.target.value);
+                  if (jsonResult) setJsonResult(null);
+                }}
+                placeholder={'Tempel output JSON Brand dari ChatGPT / Gemini / Claude di sini...\nContoh: { "institutionName": "...", "primaryColor": "#0B023E", "accentColor": "#DF0B2B" }'}
+                className="min-h-[96px] font-mono text-[11px]"
+              />
+
+              <Button
+                className="w-full"
+                size="sm"
+                disabled={!brandJsonInput.trim() || saving}
+                onClick={handleApplyBrandJson}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Terapkan JSON &amp; Ubah Brand Otomatis
+              </Button>
+
+              {jsonResult && !jsonResult.ok ? (
+                <div className="space-y-1 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-800">
+                  <div className="flex items-center gap-1.5 font-bold">
+                    <AlertCircle className="h-4 w-4 flex-shrink-0 text-red-600" />
+                    JSON Brand Tidak Valid
+                  </div>
+                  <ul className="list-disc space-y-0.5 pl-4 text-[11px]">
+                    {jsonResult.errors.map((err, i) => (
+                      <li key={i}>{err}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {jsonResult && jsonResult.ok ? (
+                <div className="space-y-1.5 rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-900">
+                  <div className="flex items-center gap-1.5 font-bold text-emerald-800">
+                    <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-600" />
+                    Brand otomatis diperbarui ({jsonResult.appliedFields.length} field tersimpan)!
+                  </div>
+                  <p className="text-[11px] text-emerald-800">
+                    Field diperbarui: {jsonResult.appliedFields.join(', ')}.
+                  </p>
+                  {jsonResult.warnings.length > 0 ? (
+                    <div className="flex items-start gap-1.5 rounded bg-amber-50 p-2 text-[11px] text-amber-800">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-600" />
+                      <span>{jsonResult.warnings.join(' ')}</span>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <Separator />
+
           {/* Logo & Identity */}
           <div className="space-y-4">
             <h2 className="text-sm font-semibold text-slate-900">
