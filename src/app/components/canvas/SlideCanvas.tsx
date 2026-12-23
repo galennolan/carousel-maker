@@ -177,20 +177,24 @@ const FreeFlowImageLayer: React.FC<{
         const dx = Math.round((clientX - startClientX) / safeScale);
         const dy = Math.round((clientY - startClientY) / safeScale);
         return {
+          mode: 'free',
           x: Math.max(-700, Math.min(700, origX + dx)),
           y: Math.max(-850, Math.min(850, origY + dy)),
           scale: origScale,
+          frameHeight: latestPosRef.current.frameHeight,
           layer: origLayer,
         };
       }
       const delta = (clientX - startClientX + (clientY - startClientY)) / safeScale;
       const nextScale = Number(
-        Math.max(0.35, Math.min(2.2, origScale + delta / 420)).toFixed(2)
+        Math.max(0.35, Math.min(2.5, origScale + delta / 420)).toFixed(2)
       );
       return {
+        mode: 'free',
         x: origX,
         y: origY,
         scale: nextScale,
+        frameHeight: latestPosRef.current.frameHeight,
         layer: origLayer,
       };
     };
@@ -286,6 +290,245 @@ const FreeFlowImageLayer: React.FC<{
   );
 };
 
+/**
+ * Interactive Crop Box: lets users pan (drag) and zoom (resize) the uploaded photo
+ * smoothly INSIDE its crop frame, plus drag the bottom bar to resize crop frame height.
+ * Works identically with mouse & touch and exports 1:1 in 1080x1350 PNG/JPG.
+ */
+const InteractiveCropImageBox: React.FC<{
+  resolvedUrl: string;
+  defaultHeight: number;
+  borderRadius: number;
+  boxShadow: string;
+  opacity: number;
+  layerZ: number;
+  interactive: boolean;
+  canvasScale: number;
+  position: SlideImagePosition;
+  onChange?: (pos: SlideImagePosition, commit: boolean) => void;
+}> = ({
+  resolvedUrl,
+  defaultHeight,
+  borderRadius,
+  boxShadow,
+  opacity,
+  layerZ,
+  interactive,
+  canvasScale,
+  position,
+  onChange,
+}) => {
+  const [hovered, setHovered] = useState(false);
+  const [activeMode, setActiveMode] = useState<'pan' | 'zoom' | 'height' | null>(null);
+
+  const latestOnChangeRef = useRef(onChange);
+  latestOnChangeRef.current = onChange;
+
+  const latestPosRef = useRef(position);
+  latestPosRef.current = position;
+
+  const effectiveHeight = position.frameHeight ?? defaultHeight;
+
+  const startInteraction = (
+    mode: 'pan' | 'zoom' | 'height',
+    e: React.PointerEvent<HTMLDivElement>
+  ) => {
+    if (!interactive || !latestOnChangeRef.current) return;
+    e.stopPropagation();
+    e.preventDefault();
+
+    const startClientX = e.clientX;
+    const startClientY = e.clientY;
+    const origX = latestPosRef.current.x;
+    const origY = latestPosRef.current.y;
+    const origScale = latestPosRef.current.scale;
+    const origHeight = latestPosRef.current.frameHeight ?? defaultHeight;
+    const origLayer = latestPosRef.current.layer ?? 'front';
+    const safeScale = Math.max(0.1, canvasScale);
+
+    setActiveMode(mode);
+
+    const computeNext = (clientX: number, clientY: number): SlideImagePosition => {
+      if (mode === 'pan') {
+        const dx = Math.round((clientX - startClientX) / safeScale);
+        const dy = Math.round((clientY - startClientY) / safeScale);
+        return {
+          mode: 'crop',
+          x: Math.max(-700, Math.min(700, origX + dx)),
+          y: Math.max(-700, Math.min(700, origY + dy)),
+          scale: origScale,
+          frameHeight: origHeight,
+          layer: origLayer,
+        };
+      }
+      if (mode === 'height') {
+        const dy = Math.round((clientY - startClientY) / safeScale);
+        return {
+          mode: 'crop',
+          x: origX,
+          y: origY,
+          scale: origScale,
+          frameHeight: Math.max(160, Math.min(650, origHeight + dy)),
+          layer: origLayer,
+        };
+      }
+      const delta = (clientX - startClientX + (clientY - startClientY)) / safeScale;
+      const nextScale = Number(
+        Math.max(0.5, Math.min(3.0, origScale + delta / 340)).toFixed(2)
+      );
+      return {
+        mode: 'crop',
+        x: origX,
+        y: origY,
+        scale: nextScale,
+        frameHeight: origHeight,
+        layer: origLayer,
+      };
+    };
+
+    const handleMove = (ev: PointerEvent) => {
+      ev.preventDefault();
+      latestOnChangeRef.current?.(computeNext(ev.clientX, ev.clientY), false);
+    };
+
+    const handleUp = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+      setActiveMode(null);
+      latestOnChangeRef.current?.(computeNext(ev.clientX, ev.clientY), true);
+    };
+
+    window.addEventListener('pointermove', handleMove, { passive: false });
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
+  };
+
+  const showControls = interactive && (hovered || activeMode !== null);
+
+  return (
+    <div
+      onMouseEnter={() => interactive && setHovered(true)}
+      onMouseLeave={() => interactive && setHovered(false)}
+      style={{
+        position: 'relative',
+        zIndex: layerZ,
+        width: '100%',
+        height: effectiveHeight,
+        flexShrink: 0,
+      }}
+    >
+      {/* Clipped Crop Viewport */}
+      <div
+        onPointerDown={(e) => startInteraction('pan', e)}
+        style={{
+          width: '100%',
+          height: '100%',
+          borderRadius,
+          boxShadow,
+          opacity,
+          overflow: 'hidden',
+          backgroundColor: '#E4E4E7',
+          position: 'relative',
+          cursor: interactive ? (activeMode === 'pan' ? 'grabbing' : 'grab') : 'default',
+          outline: showControls ? '3px dashed #DF0B2B' : 'none',
+          outlineOffset: 4,
+          touchAction: interactive ? 'none' : 'auto',
+        }}
+      >
+        <img
+          src={resolvedUrl}
+          alt=""
+          draggable={false}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            objectPosition: 'center center',
+            transform: `translate(${position.x}px, ${position.y}px) scale(${position.scale})`,
+            transformOrigin: 'center center',
+            display: 'block',
+            pointerEvents: 'none',
+            userSelect: 'none',
+          }}
+        />
+      </div>
+
+      {/* Interactive Crop Controls (Preview only — never rendered during Export) */}
+      {showControls ? (
+        <>
+          <div
+            style={{
+              position: 'absolute',
+              top: 12,
+              left: 12,
+              backgroundColor: 'rgba(11, 2, 62, 0.9)',
+              color: '#FFFFFF',
+              padding: '6px 14px',
+              borderRadius: 4,
+              fontSize: 17,
+              fontWeight: 700,
+              whiteSpace: 'nowrap',
+              pointerEvents: 'none',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.28)',
+              zIndex: 12,
+            }}
+          >
+            {activeMode === 'pan'
+              ? `Crop Geser: ${position.x}, ${position.y}`
+              : activeMode === 'zoom'
+                ? `Zoom Foto: ${Math.round(position.scale * 100)}%`
+                : activeMode === 'height'
+                  ? `Tinggi Crop: ${effectiveHeight}px`
+                  : `Geser foto dalam crop · ${Math.round(position.scale * 100)}%`}
+          </div>
+
+          {/* Bottom-Center Handle: Resize Crop Frame Height */}
+          <div
+            onPointerDown={(e) => startInteraction('height', e)}
+            title="Tarik atas/bawah untuk ubah tinggi kotak crop"
+            style={{
+              position: 'absolute',
+              left: '50%',
+              bottom: -10,
+              transform: 'translateX(-50%)',
+              width: 84,
+              height: 20,
+              borderRadius: 999,
+              backgroundColor: '#0B023E',
+              border: '3px solid #FFFFFF',
+              cursor: 'ns-resize',
+              boxShadow: '0 4px 10px rgba(0,0,0,0.35)',
+              zIndex: 14,
+              touchAction: 'none',
+            }}
+          />
+
+          {/* Bottom-Right Handle: Zoom / Resize Photo Inside Crop */}
+          <div
+            onPointerDown={(e) => startInteraction('zoom', e)}
+            title="Tarik untuk zoom/resize foto di dalam crop"
+            style={{
+              position: 'absolute',
+              right: -12,
+              bottom: -12,
+              width: 34,
+              height: 34,
+              borderRadius: 6,
+              backgroundColor: '#DF0B2B',
+              border: '3px solid #FFFFFF',
+              cursor: 'nwse-resize',
+              boxShadow: '0 4px 10px rgba(0,0,0,0.35)',
+              zIndex: 15,
+              touchAction: 'none',
+            }}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+};
+
 const ImageFrame: React.FC<{
   assetRef?: string;
   height: number;
@@ -320,7 +563,15 @@ const ImageFrame: React.FC<{
   const resolvedUrl = useAssetUrl(assetRef, imageQuality, assetOverrides);
 
   if (resolvedUrl) {
-    const pos: SlideImagePosition = imagePosition ?? { x: 0, y: 0, scale: 1, layer: 'front' };
+    const mode = imagePosition?.mode ?? 'crop';
+    const pos: SlideImagePosition = {
+      mode,
+      x: imagePosition?.x ?? 0,
+      y: imagePosition?.y ?? 0,
+      scale: imagePosition?.scale ?? 1,
+      frameHeight: imagePosition?.frameHeight,
+      layer: imagePosition?.layer ?? 'front',
+    };
     const effectiveRadius =
       imageLayerStyle?.borderRadius !== undefined ? imageLayerStyle.borderRadius : borderRadius;
     const effectiveShadow =
@@ -329,6 +580,24 @@ const ImageFrame: React.FC<{
         : imageLayerStyle?.shadow === 'soft'
           ? '0 12px 26px rgba(0, 0, 0, 0.22)'
           : 'none';
+
+    if (mode === 'crop') {
+      return (
+        <InteractiveCropImageBox
+          resolvedUrl={resolvedUrl}
+          defaultHeight={height}
+          borderRadius={effectiveRadius}
+          boxShadow={effectiveShadow}
+          opacity={imageLayerStyle?.opacity ?? 1}
+          layerZ={layerZ}
+          interactive={interactive}
+          canvasScale={canvasScale}
+          position={pos}
+          onChange={onImagePositionChange}
+        />
+      );
+    }
+
     return (
       <FreeFlowImageLayer
         interactive={interactive}
@@ -342,7 +611,7 @@ const ImageFrame: React.FC<{
         <div
           style={{
             width: '100%',
-            height,
+            height: pos.frameHeight ?? height,
             borderRadius: effectiveRadius,
             boxShadow: effectiveShadow,
             overflow: 'hidden',
@@ -416,11 +685,14 @@ const CutoutPngPortrait: React.FC<{
   const resolvedUrl = useAssetUrl(assetRef, imageQuality, assetOverrides);
 
   if (resolvedUrl) {
-    const pos: SlideImagePosition = imagePosition ?? {
-      x: 0,
-      y: 0,
-      scale,
-      layer: 'front',
+    const mode = imagePosition?.mode ?? 'free';
+    const pos: SlideImagePosition = {
+      mode,
+      x: imagePosition?.x ?? 0,
+      y: imagePosition?.y ?? 0,
+      scale: imagePosition?.scale ?? scale,
+      frameHeight: imagePosition?.frameHeight,
+      layer: imagePosition?.layer ?? 'front',
     };
     const dropShadow =
       imageLayerStyle?.shadow === 'none'
@@ -429,6 +701,30 @@ const CutoutPngPortrait: React.FC<{
           ? 'drop-shadow(0 24px 36px rgba(0, 0, 0, 0.55))'
           : 'drop-shadow(0 18px 28px rgba(0, 0, 0, 0.34))';
     const radius = imageLayerStyle?.borderRadius ?? 0;
+
+    if (mode === 'crop') {
+      return (
+        <InteractiveCropImageBox
+          resolvedUrl={resolvedUrl}
+          defaultHeight={height}
+          borderRadius={radius || 6}
+          boxShadow={
+            imageLayerStyle?.shadow === 'strong'
+              ? '0 22px 44px rgba(0, 0, 0, 0.42)'
+              : imageLayerStyle?.shadow === 'soft'
+                ? '0 12px 26px rgba(0, 0, 0, 0.22)'
+                : 'none'
+          }
+          opacity={imageLayerStyle?.opacity ?? 1}
+          layerZ={layerZ}
+          interactive={interactive}
+          canvasScale={canvasScale}
+          position={pos}
+          onChange={onImagePositionChange}
+        />
+      );
+    }
+
     return (
       <FreeFlowImageLayer
         interactive={interactive}

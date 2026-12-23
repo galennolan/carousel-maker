@@ -1187,98 +1187,176 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                     <p className="text-[11px] text-slate-500">{activeLayout.description}</p>
                   </div>
 
-                  {/* Free-Flow Image Controls (active whenever slide has an uploaded image) */}
+                  {/* Image Crop (Pan & Zoom inside frame) & Free-Flow Controls */}
                   {activeSlide.values.image ? (
-                    <div className="space-y-2.5 rounded-xl border border-ubsi-200 bg-ubsi-50/60 p-3">
-                      <div className="flex items-center justify-between">
-                        <Label className="text-ubsi-800">Free Flow Gambar (Drag di Preview)</Label>
-                        <button
-                          type="button"
-                          onClick={handleResetImagePosition}
-                          className="text-[11px] font-semibold text-ubsi-700 hover:underline"
-                        >
-                          Reset Posisi
-                        </button>
-                      </div>
+                    (() => {
+                      const isCutoutDefault =
+                        activeLayout.layout === 'profile-cutout' ||
+                        activeLayout.layout === 'promo-hero';
+                      const currentMode: 'crop' | 'free' =
+                        activeSlide.imagePosition?.mode ?? (isCutoutDefault ? 'free' : 'crop');
+                      const currX = activeSlide.imagePosition?.x ?? 0;
+                      const currY = activeSlide.imagePosition?.y ?? 0;
+                      const currScale =
+                        activeSlide.imagePosition?.scale ?? activeSlide.cutoutScale ?? 1;
+                      const currHeight = activeSlide.imagePosition?.frameHeight ?? 420;
+                      const currLayer = activeSlide.imagePosition?.layer ?? 'front';
 
-                      <div className="flex items-center justify-between text-[11px] text-slate-600">
-                        <span>
-                          Posisi: X {activeSlide.imagePosition?.x ?? 0}px · Y{' '}
-                          {activeSlide.imagePosition?.y ?? 0}px
-                        </span>
-                        <span className="font-semibold text-ubsi-700">
-                          {Math.round(
-                            (activeSlide.imagePosition?.scale ?? activeSlide.cutoutScale ?? 1) * 100
-                          )}
-                          %
-                        </span>
-                      </div>
+                      const updateImgPos = (
+                        patch: Partial<SlideImagePosition>,
+                        commit = false
+                      ) => {
+                        handleImagePositionChange(
+                          {
+                            mode: currentMode,
+                            x: currX,
+                            y: currY,
+                            scale: currScale,
+                            frameHeight: activeSlide.imagePosition?.frameHeight,
+                            layer: currLayer,
+                            ...patch,
+                          },
+                          commit
+                        );
+                      };
 
-                      <div className="space-y-1">
-                        <span className="text-[11px] font-medium text-slate-700">
-                          Ukuran Gambar (40% – 200%)
-                        </span>
-                        <input
-                          type="range"
-                          min={40}
-                          max={200}
-                          value={Math.round(
-                            (activeSlide.imagePosition?.scale ?? activeSlide.cutoutScale ?? 1) * 100
-                          )}
-                          onChange={(e) =>
-                            handleImagePositionChange(
-                              {
-                                x: activeSlide.imagePosition?.x ?? 0,
-                                y: activeSlide.imagePosition?.y ?? 0,
-                                layer: activeSlide.imagePosition?.layer ?? 'front',
-                                scale: Number(e.target.value) / 100,
-                              },
-                              false
-                            )
-                          }
-                          className="w-full accent-ubsi-600"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {(
-                          [
-                            { id: 'front', label: 'Di Depan Teks (Overlap)' },
-                            { id: 'back', label: 'Di Belakang Teks' },
-                          ] as const
-                        ).map((opt) => {
-                          const currentLayer = activeSlide.imagePosition?.layer ?? 'front';
-                          return (
+                      return (
+                        <div className="space-y-2.5 rounded-xl border border-ubsi-200 bg-ubsi-50/60 p-3">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-ubsi-800">
+                              Atur Gambar (Crop &amp; Resize)
+                            </Label>
                             <button
-                              key={opt.id}
                               type="button"
-                              onClick={() =>
-                                handleImagePositionChange(
-                                  {
-                                    x: activeSlide.imagePosition?.x ?? 0,
-                                    y: activeSlide.imagePosition?.y ?? 0,
-                                    scale:
-                                      activeSlide.imagePosition?.scale ??
-                                      activeSlide.cutoutScale ??
-                                      1,
-                                    layer: opt.id,
-                                  },
-                                  true
-                                )
-                              }
+                              onClick={handleResetImagePosition}
+                              className="text-[11px] font-semibold text-ubsi-700 hover:underline"
+                            >
+                              Reset
+                            </button>
+                          </div>
+
+                          {/* Mode Switch: Inside Crop vs Free Flow */}
+                          <div className="grid grid-cols-2 gap-1 rounded-lg bg-white p-1 border border-ubsi-200/70">
+                            <button
+                              type="button"
+                              onClick={() => updateImgPos({ mode: 'crop', x: 0, y: 0 }, true)}
                               className={cn(
-                                'rounded-md border py-1.5 text-[11px] font-semibold transition-colors',
-                                currentLayer === opt.id
-                                  ? 'border-ubsi-600 bg-ubsi-600 text-white'
-                                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                                'rounded-md py-1 text-[11px] font-semibold transition-colors',
+                                currentMode === 'crop'
+                                  ? 'bg-ubsi-600 text-white shadow-sm'
+                                  : 'text-slate-600 hover:text-slate-900'
                               )}
                             >
-                              {opt.label}
+                              Dalam Crop (Pan &amp; Zoom)
                             </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                            <button
+                              type="button"
+                              onClick={() => updateImgPos({ mode: 'free', x: 0, y: 0 }, true)}
+                              className={cn(
+                                'rounded-md py-1 text-[11px] font-semibold transition-colors',
+                                currentMode === 'free'
+                                  ? 'bg-ubsi-600 text-white shadow-sm'
+                                  : 'text-slate-600 hover:text-slate-900'
+                              )}
+                            >
+                              Bebas (Free Flow)
+                            </button>
+                          </div>
+
+                          {/* Zoom / Scale Slider */}
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-[11px] font-medium text-slate-700">
+                              <span>
+                                {currentMode === 'crop' ? 'Zoom Foto Dalam Crop' : 'Ukuran Gambar'}
+                              </span>
+                              <span className="font-semibold text-ubsi-700">
+                                {Math.round(currScale * 100)}%
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={50}
+                              max={300}
+                              value={Math.round(currScale * 100)}
+                              onChange={(e) =>
+                                updateImgPos({ scale: Number(e.target.value) / 100 }, false)
+                              }
+                              onMouseUp={() => updateImgPos({}, true)}
+                              onTouchEnd={() => updateImgPos({}, true)}
+                              className="w-full accent-ubsi-600"
+                            />
+                          </div>
+
+                          {/* Pan X & Pan Y Sliders (Great on Mobile & Fine Precision) */}
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between text-[10px] font-medium text-slate-600">
+                                <span>Geser Kiri/Kanan</span>
+                                <span className="font-mono">{currX}px</span>
+                              </div>
+                              <input
+                                type="range"
+                                min={-400}
+                                max={400}
+                                value={currX}
+                                onChange={(e) =>
+                                  updateImgPos({ x: Number(e.target.value) }, false)
+                                }
+                                onMouseUp={() => updateImgPos({}, true)}
+                                onTouchEnd={() => updateImgPos({}, true)}
+                                className="w-full accent-ubsi-600"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between text-[10px] font-medium text-slate-600">
+                                <span>Geser Atas/Bawah</span>
+                                <span className="font-mono">{currY}px</span>
+                              </div>
+                              <input
+                                type="range"
+                                min={-400}
+                                max={400}
+                                value={currY}
+                                onChange={(e) =>
+                                  updateImgPos({ y: Number(e.target.value) }, false)
+                                }
+                                onMouseUp={() => updateImgPos({}, true)}
+                                onTouchEnd={() => updateImgPos({}, true)}
+                                className="w-full accent-ubsi-600"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Frame Height Slider (Crop Mode) */}
+                          {currentMode === 'crop' ? (
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between text-[11px] font-medium text-slate-700">
+                                <span>Tinggi Kotak Crop</span>
+                                <span className="font-mono text-ubsi-700">{currHeight}px</span>
+                              </div>
+                              <input
+                                type="range"
+                                min={160}
+                                max={650}
+                                value={currHeight}
+                                onChange={(e) =>
+                                  updateImgPos({ frameHeight: Number(e.target.value) }, false)
+                                }
+                                onMouseUp={() => updateImgPos({}, true)}
+                                onTouchEnd={() => updateImgPos({}, true)}
+                                className="w-full accent-ubsi-600"
+                              />
+                            </div>
+                          ) : null}
+
+                          <p className="text-[10px] leading-relaxed text-slate-500">
+                            {currentMode === 'crop'
+                              ? 'Tarik langsung di foto untuk geser dalam crop, tarik kotak merah sudut kanan bawah untuk zoom, atau tarik garis biru bawah untuk ubah tinggi crop.'
+                              : 'Tarik gambar bebas ke mana saja di kanvas, atau tarik kotak merah sudut kanan bawah untuk ubah ukuran.'}
+                          </p>
+                        </div>
+                      );
+                    })()
                   ) : null}
 
                   {/* PNG Cutout Overlap & Scale Fine-Tune (for profile-cutout & promo-hero) */}

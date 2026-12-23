@@ -101,9 +101,13 @@ export interface SlideFooterOverride {
 }
 
 export interface SlideImagePosition {
+  /** 'crop' = pan & zoom image inside crop frame; 'free' = move whole image freely on canvas */
+  mode?: 'crop' | 'free';
   x: number;
   y: number;
   scale: number;
+  /** Optional custom crop frame height in native canvas px (160 - 650) */
+  frameHeight?: number;
   layer?: 'front' | 'back';
 }
 
