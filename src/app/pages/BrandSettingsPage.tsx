@@ -196,7 +196,7 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6">
+    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2">
@@ -672,7 +672,7 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
               <h2 className="text-sm font-semibold text-slate-900">Live Preview Brand</h2>
               <Badge variant="outline">1080 × 1350</Badge>
             </div>
-            <div className="flex justify-center rounded-xl bg-slate-100 p-4">
+            <div className="flex justify-center overflow-x-auto rounded-xl bg-slate-100 p-3 sm:p-4">
               <div className="overflow-hidden rounded-lg shadow-md ring-1 ring-slate-900/10">
                 <ScaledSlidePreview
                   template={previewTemplate}
@@ -685,7 +685,7 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
                   slideIndex={0}
                   totalSlides={previewTemplate.initialSlides.length}
                   brand={draft}
-                  displayWidth={310}
+                  displayWidth={280}
                   imageQuality="thumbnail"
                 />
               </div>

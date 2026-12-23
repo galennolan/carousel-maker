@@ -6,6 +6,7 @@ import {
 } from '@/components/canvas/LockedBrandElements';
 import { useAssetUrl } from '@/hooks/useAssetUrl';
 import {
+  DEFAULT_LAYER_ORDER,
   brandBackgroundToOverride,
   findBrandBackground,
   type BackgroundPattern,
@@ -13,7 +14,9 @@ import {
   type BrandConfig,
   type SlideBackgroundOverride,
   type SlideData,
+  type SlideImageLayerStyle,
   type SlideImagePosition,
+  type SlideLayerId,
   type SlideLayoutDefinition,
   type TemplateConfig,
   type VisualStyleVariant,
@@ -127,6 +130,8 @@ const FreeFlowImageLayer: React.FC<{
   interactive: boolean;
   canvasScale: number;
   position: SlideImagePosition;
+  layerZ: number;
+  imageLayerStyle?: SlideImageLayerStyle;
   onChange?: (pos: SlideImagePosition, commit: boolean) => void;
   origin?: string;
   children: React.ReactNode;
@@ -134,6 +139,8 @@ const FreeFlowImageLayer: React.FC<{
   interactive,
   canvasScale,
   position,
+  layerZ,
+  imageLayerStyle,
   onChange,
   origin = 'center center',
   children,
@@ -206,8 +213,9 @@ const FreeFlowImageLayer: React.FC<{
     window.addEventListener('pointercancel', handleUp);
   };
 
-  const zIndex = position.layer === 'back' ? 1 : 6;
+  const zIndex = layerZ;
   const showOutline = interactive && (hovered || activeMode !== null);
+  const layerOpacity = imageLayerStyle?.opacity ?? 1;
 
   return (
     <div
@@ -218,6 +226,7 @@ const FreeFlowImageLayer: React.FC<{
         position: 'relative',
         zIndex,
         width: '100%',
+        opacity: layerOpacity,
         transform: `translate(${position.x}px, ${position.y}px) scale(${position.scale})`,
         transformOrigin: origin,
         cursor: interactive ? (activeMode === 'drag' ? 'grabbing' : 'grab') : 'default',
@@ -289,6 +298,8 @@ const ImageFrame: React.FC<{
   interactive?: boolean;
   canvasScale?: number;
   imagePosition?: SlideImagePosition;
+  layerZ?: number;
+  imageLayerStyle?: SlideImageLayerStyle;
   onImagePositionChange?: (pos: SlideImagePosition, commit: boolean) => void;
 }> = ({
   assetRef,
@@ -302,17 +313,29 @@ const ImageFrame: React.FC<{
   interactive = false,
   canvasScale = 1,
   imagePosition,
+  layerZ = 30,
+  imageLayerStyle,
   onImagePositionChange,
 }) => {
   const resolvedUrl = useAssetUrl(assetRef, imageQuality, assetOverrides);
 
   if (resolvedUrl) {
     const pos: SlideImagePosition = imagePosition ?? { x: 0, y: 0, scale: 1, layer: 'front' };
+    const effectiveRadius =
+      imageLayerStyle?.borderRadius !== undefined ? imageLayerStyle.borderRadius : borderRadius;
+    const effectiveShadow =
+      imageLayerStyle?.shadow === 'strong'
+        ? '0 22px 44px rgba(0, 0, 0, 0.42)'
+        : imageLayerStyle?.shadow === 'soft'
+          ? '0 12px 26px rgba(0, 0, 0, 0.22)'
+          : 'none';
     return (
       <FreeFlowImageLayer
         interactive={interactive}
         canvasScale={canvasScale}
         position={pos}
+        layerZ={layerZ}
+        imageLayerStyle={imageLayerStyle}
         onChange={onImagePositionChange}
         origin="center center"
       >
@@ -320,7 +343,8 @@ const ImageFrame: React.FC<{
           style={{
             width: '100%',
             height,
-            borderRadius,
+            borderRadius: effectiveRadius,
+            boxShadow: effectiveShadow,
             overflow: 'hidden',
             backgroundColor: 'transparent',
             flexShrink: 0,
@@ -371,6 +395,8 @@ const CutoutPngPortrait: React.FC<{
   interactive?: boolean;
   canvasScale?: number;
   imagePosition?: SlideImagePosition;
+  layerZ?: number;
+  imageLayerStyle?: SlideImageLayerStyle;
   onImagePositionChange?: (pos: SlideImagePosition, commit: boolean) => void;
 }> = ({
   assetRef,
@@ -383,6 +409,8 @@ const CutoutPngPortrait: React.FC<{
   interactive = false,
   canvasScale = 1,
   imagePosition,
+  layerZ = 30,
+  imageLayerStyle,
   onImagePositionChange,
 }) => {
   const resolvedUrl = useAssetUrl(assetRef, imageQuality, assetOverrides);
@@ -394,11 +422,20 @@ const CutoutPngPortrait: React.FC<{
       scale,
       layer: 'front',
     };
+    const dropShadow =
+      imageLayerStyle?.shadow === 'none'
+        ? 'none'
+        : imageLayerStyle?.shadow === 'strong'
+          ? 'drop-shadow(0 24px 36px rgba(0, 0, 0, 0.55))'
+          : 'drop-shadow(0 18px 28px rgba(0, 0, 0, 0.34))';
+    const radius = imageLayerStyle?.borderRadius ?? 0;
     return (
       <FreeFlowImageLayer
         interactive={interactive}
         canvasScale={canvasScale}
         position={pos}
+        layerZ={layerZ}
+        imageLayerStyle={imageLayerStyle}
         onChange={onImagePositionChange}
         origin={align === 'right' ? 'bottom right' : 'bottom center'}
       >
@@ -418,9 +455,10 @@ const CutoutPngPortrait: React.FC<{
             style={{
               maxWidth: '100%',
               maxHeight: '100%',
+              borderRadius: radius,
               objectFit: 'contain',
               objectPosition: align === 'right' ? 'bottom right' : 'bottom center',
-              filter: 'drop-shadow(0 18px 28px rgba(0, 0, 0, 0.34))',
+              filter: dropShadow,
               display: 'block',
             }}
           />
@@ -540,10 +578,31 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
     const showHeader = template.lockedComponents.includes('brand-header');
     const showFooter = template.lockedComponents.includes('brand-footer');
 
+    // Compute dynamic z-index per layer from slide.layerOrder
+    const effectiveLayerOrder: SlideLayerId[] =
+      slide.layerOrder && slide.layerOrder.length > 0
+        ? slide.layerOrder
+        : slide.imagePosition?.layer === 'back'
+          ? ['pattern', 'image', 'text', 'header', 'footer']
+          : DEFAULT_LAYER_ORDER;
+
+    const getLayerZ = (id: SlideLayerId): number => {
+      const idx = effectiveLayerOrder.indexOf(id);
+      return idx === -1 ? 20 : (idx + 1) * 10;
+    };
+
+    const zPattern = getLayerZ('pattern');
+    const zText = getLayerZ('text');
+    const zImage = getLayerZ('image');
+    const zHeader = getLayerZ('header');
+    const zFooter = getLayerZ('footer');
+
     const imgFreeFlowProps = {
       interactive,
       canvasScale,
       imagePosition: slide.imagePosition,
+      layerZ: zImage,
+      imageLayerStyle: slide.imageLayerStyle,
       onImagePositionChange,
     };
 
@@ -563,14 +622,13 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
               display: 'flex',
               flexDirection: 'column',
               position: 'relative',
-              overflow: 'hidden',
             }}
           >
-            {/* LAYER 1: Big Editorial Typography behind PNG */}
+            {/* LAYER: Editorial Typography */}
             <div
               style={{
                 position: 'relative',
-                zIndex: 1,
+                zIndex: zText,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 16,
@@ -614,7 +672,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
               </h1>
             </div>
 
-            {/* Graphic Geometric Stage behind lower PNG cutout */}
+            {/* Graphic Geometric Stage (pattern layer) */}
             <div
               style={{
                 position: 'absolute',
@@ -624,7 +682,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                 height: 410,
                 backgroundColor: palette.red,
                 opacity: palette.isDark ? 0.92 : 0.14,
-                zIndex: 1,
+                zIndex: zPattern,
                 pointerEvents: 'none',
               }}
             />
@@ -636,16 +694,16 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                 width: 480,
                 height: 360,
                 border: `3px solid ${palette.isDark ? 'rgba(255,255,255,0.24)' : 'rgba(11,2,62,0.18)'}`,
-                zIndex: 1,
+                zIndex: zPattern,
                 pointerEvents: 'none',
               }}
             />
 
-            {/* LAYER 2: Transparent PNG Subject OVERLAPPING the Headline! */}
+            {/* LAYER: Transparent PNG Subject */}
             <div
               style={{
                 position: 'relative',
-                zIndex: slide.imagePosition?.layer === 'back' ? 1 : 4,
+                zIndex: zImage,
                 marginTop: -overlapPx,
                 flex: 1,
                 display: 'flex',
@@ -666,13 +724,13 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
               />
             </div>
 
-            {/* LAYER 3: Foreground Nameplate / Role Card overlapping bottom-left */}
+            {/* LAYER: Foreground Nameplate / Role Card */}
             <div
               style={{
                 position: 'absolute',
                 left: 64,
                 bottom: 26,
-                zIndex: 3,
+                zIndex: zText + 1,
                 maxWidth: 540,
                 backgroundColor: '#FFFFFF',
                 boxShadow: '0 18px 36px rgba(0, 0, 0, 0.28)',
@@ -2279,12 +2337,13 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
           display: 'flex',
           flexDirection: 'column',
           position: 'relative',
+          isolation: 'isolate',
           overflow: 'hidden',
           boxSizing: 'border-box',
           userSelect: 'none',
         }}
       >
-        {/* Background Photo Layer */}
+        {/* Background Photo Layer (Base zIndex 0) */}
         {bgOverride?.mode === 'image' && bgImageUrl ? (
           <>
             <img
@@ -2293,6 +2352,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
               style={{
                 position: 'absolute',
                 inset: 0,
+                zIndex: 0,
                 width: '100%',
                 height: '100%',
                 objectFit: 'cover',
@@ -2303,6 +2363,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
               style={{
                 position: 'absolute',
                 inset: 0,
+                zIndex: 0,
                 backgroundColor: bgOverride.overlayColor ?? '#0B023E',
                 opacity: bgOverride.overlayOpacity ?? 0.62,
                 pointerEvents: 'none',
@@ -2313,7 +2374,15 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
 
         {/* Subtle Pattern Layer */}
         {patternStyle ? (
-          <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', ...patternStyle }} />
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: zPattern,
+              pointerEvents: 'none',
+              ...patternStyle,
+            }}
+          />
         ) : null}
 
         {bgOverride?.pattern === 'corner-frame' ? (
@@ -2321,17 +2390,17 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
             style={{
               position: 'absolute',
               inset: 22,
+              zIndex: zPattern,
               border: `1px solid ${palette.ruleColor}`,
               pointerEvents: 'none',
             }}
           />
         ) : null}
 
-        {/* Foreground Content */}
+        {/* Foreground Content (No zIndex trap so Header, Text, Image, Pattern & Footer stack freely!) */}
         <div
           style={{
             position: 'relative',
-            zIndex: 1,
             display: 'flex',
             flexDirection: 'column',
             width: '100%',
@@ -2339,33 +2408,47 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
           }}
         >
           {showHeader ? (
-            <LockedBrandHeader
-              brand={brand}
-              isDarkBackground={palette.isDark}
-              slideIndex={slideIndex}
-              totalSlides={totalSlides}
-              imageQuality={imageQuality}
-              assetOverrides={assetOverrides}
-            />
+            <div style={{ position: 'relative', zIndex: zHeader, flexShrink: 0 }}>
+              <LockedBrandHeader
+                brand={brand}
+                isDarkBackground={palette.isDark}
+                slideIndex={slideIndex}
+                totalSlides={totalSlides}
+                imageQuality={imageQuality}
+                assetOverrides={assetOverrides}
+              />
+            </div>
           ) : null}
 
-          {renderBespokeLayout() ??
-            (visualStyle === 'bold-poster'
-              ? renderBoldPosterBody()
-              : visualStyle === 'editorial'
-                ? renderEditorialBody()
-                : renderUbsiCardBody())}
+          <div
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              position: 'relative',
+              minHeight: 0,
+            }}
+          >
+            {renderBespokeLayout() ??
+              (visualStyle === 'bold-poster'
+                ? renderBoldPosterBody()
+                : visualStyle === 'editorial'
+                  ? renderEditorialBody()
+                  : renderUbsiCardBody())}
+          </div>
 
           {showFooter ? (
-            <LockedBrandFooter
-              brand={brand}
-              isDarkBackground={palette.isDark}
-              slideIndex={slideIndex}
-              totalSlides={totalSlides}
-              imageQuality={imageQuality}
-              assetOverrides={assetOverrides}
-              footerOverride={slide.footerOverride}
-            />
+            <div style={{ position: 'relative', zIndex: zFooter, flexShrink: 0 }}>
+              <LockedBrandFooter
+                brand={brand}
+                isDarkBackground={palette.isDark}
+                slideIndex={slideIndex}
+                totalSlides={totalSlides}
+                imageQuality={imageQuality}
+                assetOverrides={assetOverrides}
+                footerOverride={slide.footerOverride}
+              />
+            </div>
           ) : null}
         </div>
       </div>

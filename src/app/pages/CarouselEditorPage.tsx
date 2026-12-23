@@ -8,15 +8,18 @@ import {
   Check,
   Copy,
   Download,
+  Eye,
   FileArchive,
   Grid,
   Image as ImageIcon,
   Info,
+  Layers,
   Lock,
   Pencil,
   Plus,
   Redo2,
   Save,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Undo2,
@@ -24,6 +27,7 @@ import {
 } from 'lucide-react';
 import { ScaledSlidePreview } from '@/components/canvas/ScaledSlidePreview';
 import { AiContentAssistantPanel } from '@/components/editor/AiContentAssistantPanel';
+import { LayerStylePanel } from '@/components/editor/LayerStylePanel';
 import {
   Badge,
   Button,
@@ -48,6 +52,7 @@ import { cn, generateId, padSlideNumber } from '@/lib/utils';
 import { importImageAsset, toAssetRef } from '@/storage/assetManager';
 import { createSlideFromLayout } from '@/templates/registry';
 import {
+  DEFAULT_LAYER_ORDER,
   MAX_SLIDES,
   MIN_SLIDES,
   brandBackgroundToOverride,
@@ -59,7 +64,9 @@ import {
   type SlideBackgroundOverride,
   type SlideData,
   type SlideFooterOverride,
+  type SlideImageLayerStyle,
   type SlideImagePosition,
+  type SlideLayerId,
   type SlotDefinition,
   type TemplateConfig,
   type VisualStyleVariant,
@@ -211,7 +218,23 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
 
   const [rightTab, setRightTab] = useState<'content' | 'export' | 'info'>('content');
   const [contentMode, setContentMode] = useState<'ai' | 'manual'>('ai');
-  const [previewWidth, setPreviewWidth] = useState<number>(420);
+  const [mobilePane, setMobilePane] = useState<'preview' | 'edit' | 'slides'>('preview');
+  const [previewWidth, setPreviewWidth] = useState<number>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 640
+      ? Math.max(260, Math.min(340, window.innerWidth - 36))
+      : 420
+  );
+
+  // Keep preview canvas comfortably fitted on mobile screens
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth < 640) {
+        setPreviewWidth(Math.max(250, Math.min(340, window.innerWidth - 36)));
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [showAllModal, setShowAllModal] = useState(false);
   const [showAddSlideModal, setShowAddSlideModal] = useState(false);
 
@@ -524,6 +547,8 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
           cutoutOverlapPx: s.cutoutOverlapPx,
           cutoutScale: s.cutoutScale,
           imagePosition: s.imagePosition,
+          layerOrder: s.layerOrder,
+          imageLayerStyle: s.imageLayerStyle,
           backgroundOverride: s.backgroundOverride,
           footerOverride: s.footerOverride,
         };
@@ -566,6 +591,45 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
     }));
   };
 
+  const handleChangeLayerOrder = (nextOrder: SlideLayerId[]) => {
+    commitChange((prev) => ({
+      ...prev,
+      slides: prev.slides.map((s, i) =>
+        i === activeSlideIndex ? { ...s, layerOrder: nextOrder } : s
+      ),
+    }));
+  };
+
+  const handleApplyLayerOrderAll = () => {
+    const currentOrder = activeSlide.layerOrder ?? DEFAULT_LAYER_ORDER;
+    commitChange((prev) => ({
+      ...prev,
+      slides: prev.slides.map((s) => ({ ...s, layerOrder: [...currentOrder] })),
+    }));
+  };
+
+  const handleChangeImageLayerStyle = (patch: Partial<SlideImageLayerStyle>) => {
+    commitChange((prev) => ({
+      ...prev,
+      slides: prev.slides.map((s, i) =>
+        i === activeSlideIndex
+          ? { ...s, imageLayerStyle: { ...(s.imageLayerStyle ?? {}), ...patch } }
+          : s
+      ),
+    }));
+  };
+
+  const handleResetLayers = () => {
+    commitChange((prev) => ({
+      ...prev,
+      slides: prev.slides.map((s, i) =>
+        i === activeSlideIndex
+          ? { ...s, layerOrder: undefined, imageLayerStyle: undefined }
+          : s
+      ),
+    }));
+  };
+
   const handleAddSlide = (layoutId: string) => {
     if (project.slides.length >= MAX_SLIDES) return;
     const newSlide = createSlideFromLayout(template, layoutId);
@@ -597,6 +661,8 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
       cutoutOverlapPx: target.cutoutOverlapPx,
       cutoutScale: target.cutoutScale,
       imagePosition: target.imagePosition ? { ...target.imagePosition } : undefined,
+      layerOrder: target.layerOrder ? [...target.layerOrder] : undefined,
+      imageLayerStyle: target.imageLayerStyle ? { ...target.imageLayerStyle } : undefined,
       backgroundOverride: target.backgroundOverride
         ? { ...target.backgroundOverride }
         : undefined,
@@ -691,24 +757,27 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
   }, [activeLayout.slots, activeSlide]);
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-slate-100">
-      {/* Top Editor Header */}
-      <header className="flex h-14 flex-shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={onBackDashboard}>
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-slate-100">
+      {/* Top Editor Header (Responsive Mobile + Desktop) */}
+      <header className="flex h-14 flex-shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-2.5 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
+          <Button variant="ghost" size="sm" className="px-2 sm:px-3" onClick={onBackDashboard}>
             <ArrowLeft className="h-4 w-4" />
-            Dashboard
+            <span className="hidden sm:inline">Dashboard</span>
           </Button>
-          <div className="h-5 w-px bg-slate-200" />
+          <div className="hidden h-5 w-px bg-slate-200 sm:block" />
           <input
             value={project.title}
             onChange={(e) =>
               commitChange((prev) => ({ ...prev, title: e.target.value }), false)
             }
-            className="w-52 truncate rounded-md border border-transparent px-2 py-1 text-sm font-semibold text-slate-900 hover:border-slate-200 focus:border-ubsi-600 focus:outline-none sm:w-64"
+            className="min-w-0 flex-1 truncate rounded-md border border-transparent px-1.5 py-1 text-xs font-semibold text-slate-900 hover:border-slate-200 focus:border-ubsi-600 focus:outline-none sm:w-64 sm:flex-none sm:px-2 sm:text-sm"
             aria-label="Judul proyek"
           />
-          <Badge variant={saveStatus === 'saved' ? 'success' : 'secondary'}>
+          <Badge
+            variant={saveStatus === 'saved' ? 'success' : 'secondary'}
+            className="hidden md:inline-flex"
+          >
             {saveStatus === 'saved' ? (
               <>
                 <Check className="h-3 w-3" /> Tersimpan otomatis
@@ -721,7 +790,7 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
           </Badge>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-shrink-0 items-center gap-1 sm:gap-1.5">
           <Button
             variant="ghost"
             size="icon"
@@ -740,10 +809,11 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
           >
             <Redo2 className="h-4 w-4" />
           </Button>
-          <div className="mx-1 h-5 w-px bg-slate-200" />
+          <div className="mx-1 hidden h-5 w-px bg-slate-200 sm:block" />
           <Button
             variant="outline"
             size="sm"
+            className="hidden md:inline-flex"
             onClick={() => setShowAllModal(true)}
           >
             <Grid className="h-3.5 w-3.5" />
@@ -752,6 +822,7 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
           <Button
             variant="outline"
             size="sm"
+            className="hidden sm:inline-flex"
             onClick={() => {
               setSaveStatus('saving');
               void onSaveProject(project).then(() => setSaveStatus('saved'));
@@ -760,17 +831,28 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
             <Save className="h-3.5 w-3.5" />
             Simpan
           </Button>
-          <Button size="sm" onClick={() => setRightTab('export')}>
+          <Button
+            size="sm"
+            onClick={() => {
+              setRightTab('export');
+              setMobilePane('edit');
+            }}
+          >
             <Download className="h-3.5 w-3.5" />
-            Export
+            <span className="hidden xs:inline sm:inline">Export</span>
           </Button>
         </div>
       </header>
 
-      {/* Main 3-Column Editor Workspace */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      {/* Main Workspace: 3-Column on Desktop (lg+), Single Focused Pane on Mobile */}
+      <div className="flex min-h-0 flex-1 overflow-hidden pb-14 lg:pb-0">
         {/* LEFT: Slide Navigator */}
-        <aside className="flex w-60 flex-shrink-0 flex-col border-r border-slate-200 bg-white">
+        <aside
+          className={cn(
+            'flex-shrink-0 flex-col border-r border-slate-200 bg-white lg:flex lg:w-60',
+            mobilePane === 'slides' ? 'flex w-full' : 'hidden'
+          )}
+        >
           <div className="flex items-center justify-between border-b border-slate-200 px-3.5 py-3">
             <div>
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
@@ -879,20 +961,25 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
         </aside>
 
         {/* CENTER: Active Slide Preview Canvas */}
-        <main className="flex min-w-0 flex-1 flex-col items-center justify-between overflow-y-auto bg-slate-100 p-6">
-          <div className="flex w-full max-w-xl items-center justify-between text-xs text-slate-500">
+        <main
+          className={cn(
+            'min-w-0 flex-1 flex-col items-center justify-between overflow-y-auto bg-slate-100 p-3 sm:p-6 lg:flex',
+            mobilePane === 'preview' ? 'flex' : 'hidden'
+          )}
+        >
+          <div className="flex w-full max-w-xl flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <div className="flex items-center gap-2">
               <Badge variant="default">
                 Slide {padSlideNumber(activeSlideIndex)} / {padSlideNumber(project.slides.length - 1)}
               </Badge>
-              <span>{activeLayout.name}</span>
-              <span>•</span>
-              <span>
+              <span className="truncate max-w-[140px] sm:max-w-none">{activeLayout.name}</span>
+              <span className="hidden sm:inline">•</span>
+              <span className="hidden sm:inline">
                 {template.dimensions.width} × {template.dimensions.height} px
               </span>
             </div>
 
-            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5">
+            <div className="hidden items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 sm:flex">
               {[340, 420, 500].map((w) => (
                 <button
                   key={w}
@@ -912,7 +999,7 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
           </div>
 
           {/* Active Slide Only — Full Precision Preview (Interactive Free-Flow Image Drag) */}
-          <div className="my-4 flex flex-1 items-center justify-center">
+          <div className="my-3 flex flex-1 items-center justify-center sm:my-4">
             <div className="overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-slate-900/10">
               <ScaledSlidePreview
                 template={template}
@@ -928,18 +1015,50 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[11px] text-slate-600 shadow-sm">
+          {/* Mobile Quick Horizontal Slide Pill Switcher */}
+          <div className="mb-2 flex w-full items-center gap-1.5 overflow-x-auto py-1 lg:hidden">
+            {project.slides.map((s, idx) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setActiveSlideIndex(idx)}
+                className={cn(
+                  'flex-shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                  idx === activeSlideIndex
+                    ? 'border-ubsi-600 bg-ubsi-600 text-white'
+                    : 'border-slate-200 bg-white text-slate-600'
+                )}
+              >
+                Slide {padSlideNumber(idx)}
+              </button>
+            ))}
+            <button
+              type="button"
+              disabled={project.slides.length >= MAX_SLIDES}
+              onClick={() => setShowAddSlideModal(true)}
+              className="flex-shrink-0 rounded-full border border-dashed border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-ubsi-700 disabled:opacity-40"
+            >
+              + Slide
+            </button>
+          </div>
+
+          <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[11px] text-slate-600 shadow-sm sm:flex">
             <Lock className="h-3.5 w-3.5 text-ubsi-600" />
             <span>
               {activeSlide.values.image
                 ? 'Tips: Tarik langsung gambar di kanvas untuk pindah posisi bebas, atau tarik sudut merah untuk resize.'
-                : `Logo & header mengikuti Brand Settings (${brand.shortName}). Background & footer dapat diubah di panel kanan.`}
+                : `Logo & header mengikuti Brand Settings (${brand.shortName}). Background, layer & footer dapat diubah di panel kanan.`}
             </span>
           </div>
         </main>
 
         {/* RIGHT: Content Editor / Export / Info Tabs */}
-        <aside className="flex w-[370px] flex-shrink-0 flex-col border-l border-slate-200 bg-white">
+        <aside
+          className={cn(
+            'flex-shrink-0 flex-col border-l border-slate-200 bg-white lg:flex lg:w-[370px]',
+            mobilePane === 'edit' ? 'flex w-full' : 'hidden'
+          )}
+        >
           <div className="grid grid-cols-3 border-b border-slate-200 bg-slate-50/70 p-1.5">
             {(
               [
@@ -1279,6 +1398,17 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                     </div>
                   </div>
                 </div>
+
+                {/* Layer Order & Image Style Manager */}
+                <LayerStylePanel
+                  layerOrder={activeSlide.layerOrder}
+                  imageLayerStyle={activeSlide.imageLayerStyle}
+                  hasImage={Boolean(activeSlide.values.image)}
+                  onChangeLayerOrder={handleChangeLayerOrder}
+                  onApplyLayerOrderAll={handleApplyLayerOrderAll}
+                  onChangeImageStyle={handleChangeImageLayerStyle}
+                  onResetLayers={handleResetLayers}
+                />
 
                 {/* Background Customization (Preset / Custom Color / Image + Pattern) */}
                 <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
@@ -2050,6 +2180,60 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
           </div>
         </aside>
       </div>
+
+      {/* Mobile Bottom Editor Mode Bar */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid h-14 grid-cols-4 border-t border-slate-200 bg-white lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobilePane('preview')}
+          className={cn(
+            'flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold',
+            mobilePane === 'preview' ? 'text-ubsi-600' : 'text-slate-500'
+          )}
+        >
+          <Eye className="h-4 w-4" />
+          <span>Preview</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setRightTab('content');
+            setMobilePane('edit');
+          }}
+          className={cn(
+            'flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold',
+            mobilePane === 'edit' && rightTab !== 'export' ? 'text-ubsi-600' : 'text-slate-500'
+          )}
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          <span>Edit</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('slides')}
+          className={cn(
+            'flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold',
+            mobilePane === 'slides' ? 'text-ubsi-600' : 'text-slate-500'
+          )}
+        >
+          <Layers className="h-4 w-4" />
+          <span>Slides ({project.slides.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setRightTab('export');
+            setMobilePane('edit');
+          }}
+          className={cn(
+            'flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold',
+            mobilePane === 'edit' && rightTab === 'export' ? 'text-ubsi-600' : 'text-slate-500'
+          )}
+        >
+          <Download className="h-4 w-4" />
+          <span>Export</span>
+        </button>
+      </nav>
 
       {/* MODAL: Add Slide Layout Picker */}
       <Modal

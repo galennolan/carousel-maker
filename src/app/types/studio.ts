@@ -107,6 +107,30 @@ export interface SlideImagePosition {
   layer?: 'front' | 'back';
 }
 
+export type SlideLayerId = 'pattern' | 'text' | 'image' | 'header' | 'footer';
+
+export const DEFAULT_LAYER_ORDER: SlideLayerId[] = [
+  'pattern',
+  'text',
+  'image',
+  'header',
+  'footer',
+];
+
+export const LAYER_LABELS: Record<SlideLayerId, string> = {
+  header: 'Header & Logo Kampus',
+  image: 'Gambar / Foto PNG',
+  text: 'Teks & Kartu Konten',
+  pattern: 'Pola & Dekorasi Latar',
+  footer: 'Bagian Bawah (Footer)',
+};
+
+export interface SlideImageLayerStyle {
+  shadow?: 'none' | 'soft' | 'strong';
+  borderRadius?: number;
+  opacity?: number;
+}
+
 export interface SlideData {
   id: string;
   layoutId: string;
@@ -118,6 +142,10 @@ export interface SlideData {
   cutoutScale?: number;
   /** Free-flow image drag position, scale, and layer order */
   imagePosition?: SlideImagePosition;
+  /** Custom z-index stacking order (bottom to top) */
+  layerOrder?: SlideLayerId[];
+  /** Visual styling for image layer (shadow, border radius, opacity) */
+  imageLayerStyle?: SlideImageLayerStyle;
   values: Record<string, string>;
   backgroundOverride?: SlideBackgroundOverride;
   footerOverride?: SlideFooterOverride;

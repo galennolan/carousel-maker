@@ -185,9 +185,36 @@ export const App: React.FC = () => {
   ];
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
-      {/* Minimal Left Sidebar */}
-      <aside className="flex w-60 flex-shrink-0 flex-col justify-between border-r border-slate-200 bg-white">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-slate-50 md:flex-row">
+      {/* Mobile Top Header */}
+      <header className="flex h-13 flex-shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-2.5 md:hidden">
+        <div className="flex items-center gap-2.5">
+          <div
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-[11px] font-extrabold text-white shadow-sm"
+            style={{ backgroundColor: brand.primaryColor }}
+          >
+            {(brand.shortName || 'UBSI').slice(0, 4).toUpperCase()}
+          </div>
+          <div>
+            <div className="text-sm font-bold leading-tight text-slate-900">Campus Studio</div>
+            <div className="text-[10px] text-slate-500">Carousel Editor</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-medium text-slate-600">
+          {isOffline ? (
+            <>
+              <WifiOff className="h-3 w-3 text-amber-600" /> Offline
+            </>
+          ) : (
+            <>
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Lokal
+            </>
+          )}
+        </div>
+      </header>
+
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden w-60 flex-shrink-0 flex-col justify-between border-r border-slate-200 bg-white md:flex">
         <div>
           <div className="flex items-center gap-2.5 border-b border-slate-200 px-4 py-4">
             <div
@@ -250,7 +277,7 @@ export const App: React.FC = () => {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-16 md:pb-0">
         {view === 'dashboard' ? (
           <DashboardPage
             projects={projects}
@@ -276,8 +303,29 @@ export const App: React.FC = () => {
         ) : null}
       </div>
 
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid h-14 grid-cols-3 border-t border-slate-200 bg-white md:hidden">
+        {navItems.map((item) => {
+          const active = view === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setView(item.id)}
+              className={cn(
+                'flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors',
+                active ? 'text-ubsi-600' : 'text-slate-500'
+              )}
+            >
+              {item.icon}
+              <span>{item.label.replace(' Settings', '').replace(' Gallery', '')}</span>
+            </button>
+          );
+        })}
+      </nav>
+
       {toast ? (
-        <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
+        <div className="fixed bottom-16 right-4 z-50 flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg md:bottom-4">
           <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           {toast}
         </div>
