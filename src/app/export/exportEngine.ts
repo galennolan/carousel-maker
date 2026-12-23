@@ -36,6 +36,15 @@ function nextFrame(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error('Gagal membaca file gambar.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 async function waitForImages(container: HTMLElement): Promise<void> {
   const imgs = Array.from(container.querySelectorAll('img'));
   await Promise.all(
@@ -92,14 +101,11 @@ async function renderSlideToBlob(
   }
 
   const assetOverrides: Record<string, string> = {};
-  const createdUrls: string[] = [];
 
   for (const id of assetIds) {
     const asset = await getAsset(id);
     if (asset?.blob) {
-      const url = URL.createObjectURL(asset.blob);
-      assetOverrides[id] = url;
-      createdUrls.push(url);
+      assetOverrides[id] = await blobToDataUrl(asset.blob);
     }
   }
 
@@ -129,16 +135,27 @@ async function renderSlideToBlob(
       })
     );
 
-    // Wait for React commit + layout + image decode
+    // Wait for fonts + React commit + layout + image decode (+ fallback SVG swap if any)
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
     await nextFrame();
     await nextFrame();
     await waitForImages(host);
+    await nextFrame();
     await nextFrame();
 
     const targetNode = host.firstElementChild as HTMLElement | null;
     if (!targetNode) {
       throw new Error('Gagal merender kanvas slide.');
     }
+
+    // Preserve the exact rendered background color of THIS slide (light or dark)
+    const computedBg = window.getComputedStyle(targetNode).backgroundColor;
+    const safeBg =
+      computedBg && computedBg !== 'rgba(0, 0, 0, 0)' && computedBg !== 'transparent'
+        ? computedBg
+        : undefined;
 
     let canvas: HTMLCanvasElement;
     try {
@@ -148,7 +165,7 @@ async function renderSlideToBlob(
         pixelRatio: 1,
         cacheBust: false,
         skipFonts: false,
-        backgroundColor: '#0B023E',
+        backgroundColor: safeBg,
       });
     } catch {
       canvas = await toCanvas(targetNode, {
@@ -157,7 +174,7 @@ async function renderSlideToBlob(
         pixelRatio: 1,
         cacheBust: false,
         skipFonts: true,
-        backgroundColor: '#0B023E',
+        backgroundColor: safeBg,
       });
     }
 
@@ -179,9 +196,6 @@ async function renderSlideToBlob(
   } finally {
     root.unmount();
     document.body.removeChild(host);
-    for (const url of createdUrls) {
-      URL.revokeObjectURL(url);
-    }
   }
 }
 
