@@ -320,7 +320,9 @@ const InteractiveCropImageBox: React.FC<{
 }) => {
   const [hovered, setHovered] = useState(false);
   const [activeMode, setActiveMode] = useState<'pan' | 'zoom' | 'height' | null>(null);
+  const [natSize, setNatSize] = useState<{ w: number; h: number } | null>(null);
 
+  const boxRef = useRef<HTMLDivElement>(null);
   const latestOnChangeRef = useRef(onChange);
   latestOnChangeRef.current = onChange;
 
@@ -404,24 +406,85 @@ const InteractiveCropImageBox: React.FC<{
     window.addEventListener('pointercancel', handleUp);
   };
 
+  const isEditingCrop = interactive && (activeMode === 'pan' || activeMode === 'zoom');
   const showControls = interactive && (hovered || activeMode !== null);
+
+  // Compute true uncropped cover-fitted image dimensions so dragging/zooming reveals
+  // the full photo outside the crop box (Canva / Photoshop style) without clipping by object-fit.
+  const boxW = boxRef.current?.clientWidth || 900;
+  const boxRatio = boxW / Math.max(1, effectiveHeight);
+  const natRatio = natSize ? natSize.w / Math.max(1, natSize.h) : null;
+
+  const imgPositionStyle: React.CSSProperties =
+    natRatio !== null
+      ? {
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
+          width: natRatio > boxRatio ? 'auto' : '100%',
+          height: natRatio > boxRatio ? '100%' : 'auto',
+          maxWidth: 'none',
+          maxHeight: 'none',
+          transform: `translate(-50%, -50%) translate(${position.x}px, ${position.y}px) scale(${position.scale})`,
+          transformOrigin: 'center center',
+          display: 'block',
+          pointerEvents: 'none',
+          userSelect: 'none',
+        }
+      : {
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          objectPosition: 'center center',
+          transform: `translate(${position.x}px, ${position.y}px) scale(${position.scale})`,
+          transformOrigin: 'center center',
+          display: 'block',
+          pointerEvents: 'none',
+          userSelect: 'none',
+        };
 
   return (
     <div
+      ref={boxRef}
       onMouseEnter={() => interactive && setHovered(true)}
       onMouseLeave={() => interactive && setHovered(false)}
       style={{
         position: 'relative',
-        zIndex: layerZ,
+        zIndex: isEditingCrop ? 90 : layerZ,
         width: '100%',
         height: effectiveHeight,
         flexShrink: 0,
       }}
     >
-      {/* Clipped Crop Viewport */}
+      {/* CANVA / PHOTOSHOP GHOST OVERFLOW LAYER: reveals full uncropped image while dragging or zooming */}
+      {isEditingCrop ? (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            overflow: 'visible',
+            pointerEvents: 'none',
+            zIndex: 1,
+          }}
+        >
+          <img
+            src={resolvedUrl}
+            alt=""
+            draggable={false}
+            style={{
+              ...imgPositionStyle,
+              opacity: 0.36,
+            }}
+          />
+        </div>
+      ) : null}
+
+      {/* Sharp Clipped Crop Viewport (always clean 100% opacity inside crop boundary) */}
       <div
         onPointerDown={(e) => startInteraction('pan', e)}
         style={{
+          position: 'relative',
+          zIndex: 2,
           width: '100%',
           height: '100%',
           borderRadius,
@@ -429,10 +492,13 @@ const InteractiveCropImageBox: React.FC<{
           opacity,
           overflow: 'hidden',
           backgroundColor: '#E4E4E7',
-          position: 'relative',
           cursor: interactive ? (activeMode === 'pan' ? 'grabbing' : 'grab') : 'default',
-          outline: showControls ? '3px dashed #DF0B2B' : 'none',
-          outlineOffset: 4,
+          outline: isEditingCrop
+            ? '3px solid #DF0B2B'
+            : showControls
+              ? '3px dashed #DF0B2B'
+              : 'none',
+          outlineOffset: isEditingCrop ? 0 : 4,
           touchAction: interactive ? 'none' : 'auto',
         }}
       >
@@ -440,18 +506,38 @@ const InteractiveCropImageBox: React.FC<{
           src={resolvedUrl}
           alt=""
           draggable={false}
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            objectPosition: 'center center',
-            transform: `translate(${position.x}px, ${position.y}px) scale(${position.scale})`,
-            transformOrigin: 'center center',
-            display: 'block',
-            pointerEvents: 'none',
-            userSelect: 'none',
+          onLoad={(e) => {
+            const img = e.currentTarget;
+            if (img.naturalWidth && img.naturalHeight) {
+              setNatSize({ w: img.naturalWidth, h: img.naturalHeight });
+            }
           }}
+          style={imgPositionStyle}
         />
+
+        {/* Canva / Photoshop Rule-of-Thirds Grid Guide (visible only while actively dragging/zooming) */}
+        {isEditingCrop ? (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr 1fr',
+              gridTemplateRows: '1fr 1fr 1fr',
+            }}
+          >
+            {Array.from({ length: 9 }).map((_, idx) => (
+              <div
+                key={idx}
+                style={{
+                  borderRight: idx % 3 < 2 ? '1px solid rgba(255,255,255,0.55)' : 'none',
+                  borderBottom: idx < 6 ? '1px solid rgba(255,255,255,0.55)' : 'none',
+                }}
+              />
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {/* Interactive Crop Controls (Preview only — never rendered during Export) */}
