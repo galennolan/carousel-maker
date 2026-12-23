@@ -149,7 +149,14 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
       const file = e.target.files?.[0];
       if (!file) return;
       const asset = await importImageAsset(file);
-      updateField(field, asset.id);
+      setDraft((prev) => ({
+        ...prev,
+        [field]: asset.id,
+        ...(field === 'accreditationLogoAssetId' || field === 'taglineLogoAssetId'
+          ? { hideRightHeaderLogo: false }
+          : {}),
+      }));
+      setSavedNotice(false);
       if (ref.current) ref.current.value = '';
     };
 
@@ -514,65 +521,102 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
                     fallback: 'Opsional',
                   },
                 ]
-              ).map((item) => (
-                <div
-                  key={item.field}
-                  className="flex flex-col justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3"
-                >
-                  <div>
-                    <div className="text-xs font-semibold text-slate-900">{item.title}</div>
-                    <div className="text-[11px] text-slate-500">{item.hint}</div>
-                  </div>
+              ).map((item) => {
+                  const isRightPrimary = item.field === 'accreditationLogoAssetId';
+                  const isHiddenDefault = isRightPrimary && Boolean(draft.hideRightHeaderLogo) && !item.url;
+                  const canDelete = Boolean(draft[item.field]) || (isRightPrimary && !draft.hideRightHeaderLogo);
 
-                  {/* Dark navy preview backdrop so white transparent PNG logos are clearly visible */}
-                  <div
-                    className="flex h-16 w-full items-center justify-center overflow-hidden rounded-lg p-2"
-                    style={{ backgroundColor: draft.primaryColor || '#0B023E' }}
-                  >
-                    {item.url ? (
-                      <img
-                        src={item.url}
-                        alt={item.title}
-                        className="max-h-full max-w-full object-contain"
-                      />
-                    ) : (
-                      <span className="text-[11px] font-bold tracking-wider text-white/70">
-                        Default: {item.fallback}
-                      </span>
-                    )}
-                  </div>
-
-                  <input
-                    ref={item.ref}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                    className="hidden"
-                    onChange={handleUploadBrandAsset(item.field, item.ref)}
-                  />
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="flex-1 bg-white text-xs"
-                      onClick={() => item.ref.current?.click()}
+                  return (
+                    <div
+                      key={item.field}
+                      className="flex flex-col justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3"
                     >
-                      <Upload className="h-3.5 w-3.5" />
-                      {item.url ? 'Ganti' : 'Insert'}
-                    </Button>
-                    {draft[item.field] ? (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Kembalikan ke default"
-                        className="h-8 w-8 text-red-600 hover:bg-red-50 hover:text-red-700"
-                        onClick={() => updateField(item.field, null)}
+                      <div>
+                        <div className="text-xs font-semibold text-slate-900">{item.title}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {isHiddenDefault ? 'Dihapus (Kosong)' : item.hint}
+                        </div>
+                      </div>
+
+                      {/* Dark navy preview backdrop so white transparent PNG logos are clearly visible */}
+                      <div
+                        className="flex h-16 w-full items-center justify-center overflow-hidden rounded-lg p-2"
+                        style={{ backgroundColor: draft.primaryColor || '#0B023E' }}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
-              ))}
+                        {item.url ? (
+                          <img
+                            src={item.url}
+                            alt={item.title}
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        ) : isHiddenDefault ? (
+                          <span className="text-[11px] font-medium text-white/50">
+                            Kosong (Dihapus)
+                          </span>
+                        ) : (
+                          <span className="text-[11px] font-bold tracking-wider text-white/70">
+                            Default: {item.fallback}
+                          </span>
+                        )}
+                      </div>
+
+                      <input
+                        ref={item.ref}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                        className="hidden"
+                        onChange={handleUploadBrandAsset(item.field, item.ref)}
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex-1 bg-white text-xs"
+                          onClick={() => item.ref.current?.click()}
+                        >
+                          <Upload className="h-3.5 w-3.5" />
+                          {item.url ? 'Ganti' : 'Insert'}
+                        </Button>
+                        {isHiddenDefault ? (
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            title="Kembalikan default kanan_atas.png"
+                            className="h-8 w-8 bg-white text-ubsi-700 hover:bg-ubsi-50"
+                            onClick={() => updateField('hideRightHeaderLogo', false)}
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                          </Button>
+                        ) : canDelete ? (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            title={
+                              isRightPrimary
+                                ? 'Hapus logo kanan atas'
+                                : 'Hapus logo'
+                            }
+                            className="h-8 w-8 text-red-600 hover:bg-red-50 hover:text-red-700"
+                            onClick={() => {
+                              if (isRightPrimary) {
+                                setDraft((prev) => ({
+                                  ...prev,
+                                  accreditationLogoAssetId: null,
+                                  hideRightHeaderLogo: true,
+                                }));
+                                setSavedNotice(false);
+                              } else {
+                                updateField(item.field, null);
+                              }
+                            }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+              })}
             </div>
             <p className="text-[11px] text-slate-500">
               Disarankan format PNG/SVG transparan (warna putih untuk latar Visionary Navy). Disimpan lokal sebagai Blob di IndexedDB.

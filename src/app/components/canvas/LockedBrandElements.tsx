@@ -227,7 +227,7 @@ export const LockedBrandHeader: React.FC<BrandElementProps> = React.memo(
           </div>
         </div>
 
-        {/* Right: Uploaded logos OR /kanan_atas.png (with graceful vector fallback) */}
+        {/* Right: Uploaded logos OR /kanan_atas.png (hidden if user deleted default) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
           {hasCustomRightUploads ? (
             <>
@@ -257,7 +257,7 @@ export const LockedBrandHeader: React.FC<BrandElementProps> = React.memo(
                 />
               ) : null}
             </>
-          ) : !kananAtasMissing ? (
+          ) : brand.hideRightHeaderLogo ? null : !kananAtasMissing ? (
             <img
               src="/kanan_atas.png"
               alt="Logo Kanan Atas"

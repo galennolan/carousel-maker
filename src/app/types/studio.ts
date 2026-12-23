@@ -258,6 +258,8 @@ export interface BrandConfig {
   logoAssetId: string | null;
   accreditationLogoAssetId: string | null;
   taglineLogoAssetId: string | null;
+  /** True when user explicitly deletes the default top-right logo (restored on Reset ke BSI) */
+  hideRightHeaderLogo?: boolean;
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;
@@ -298,6 +300,7 @@ export const DEFAULT_BRAND_CONFIG: BrandConfig = {
   logoAssetId: null,
   accreditationLogoAssetId: null,
   taglineLogoAssetId: null,
+  hideRightHeaderLogo: false,
   primaryColor: '#0B023E', // Visionary Navy
   secondaryColor: '#1A1A1A', // Dark Charcoal
   accentColor: '#DF0B2B', // Progressive Red

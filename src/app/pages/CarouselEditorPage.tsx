@@ -483,7 +483,13 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
       if (!file) return;
       try {
         const asset = await importImageAsset(file);
-        await onSaveBrand({ ...brand, [field]: asset.id });
+        await onSaveBrand({
+          ...brand,
+          [field]: asset.id,
+          ...(field === 'accreditationLogoAssetId' || field === 'taglineLogoAssetId'
+            ? { hideRightHeaderLogo: false }
+            : {}),
+        });
       } catch (err) {
         alert(err instanceof Error ? err.message : 'Gagal mengunggah logo.');
       } finally {
@@ -1993,52 +1999,86 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                           ref: kdkLogoInputRef,
                         },
                       ]
-                    ).map((item) => (
-                      <div key={item.field} className="space-y-1">
-                        <div
-                          className="flex h-11 w-full items-center justify-center overflow-hidden rounded-md p-1.5"
-                          style={{ backgroundColor: brand.primaryColor || '#0B023E' }}
-                        >
-                          {item.url ? (
-                            <img
-                              src={item.url}
-                              alt={item.label}
-                              className="max-h-full max-w-full object-contain"
-                            />
-                          ) : (
-                            <span className="text-[10px] font-semibold text-white/70">
-                              Default
-                            </span>
-                          )}
-                        </div>
-                        <input
-                          ref={item.ref}
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                          className="hidden"
-                          onChange={handleQuickBrandLogoUpload(item.field, item.ref)}
-                        />
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => item.ref.current?.click()}
-                            className="flex-1 truncate rounded border border-slate-200 bg-slate-50 px-1.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100"
+                    ).map((item) => {
+                      const isRightPrimary = item.field === 'accreditationLogoAssetId';
+                      const isHiddenDefault =
+                        isRightPrimary && Boolean(brand.hideRightHeaderLogo) && !item.url;
+                      const canDelete =
+                        Boolean(brand[item.field]) ||
+                        (isRightPrimary && !brand.hideRightHeaderLogo);
+
+                      return (
+                        <div key={item.field} className="space-y-1">
+                          <div
+                            className="flex h-11 w-full items-center justify-center overflow-hidden rounded-md p-1.5"
+                            style={{ backgroundColor: brand.primaryColor || '#0B023E' }}
                           >
-                            {item.label}
-                          </button>
-                          {brand[item.field] ? (
+                            {item.url ? (
+                              <img
+                                src={item.url}
+                                alt={item.label}
+                                className="max-h-full max-w-full object-contain"
+                              />
+                            ) : isHiddenDefault ? (
+                              <span className="text-[10px] font-medium text-white/45">
+                                Kosong
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-semibold text-white/70">
+                                Default
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            ref={item.ref}
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                            className="hidden"
+                            onChange={handleQuickBrandLogoUpload(item.field, item.ref)}
+                          />
+                          <div className="flex items-center gap-1">
                             <button
                               type="button"
-                              title="Reset ke default"
-                              onClick={() => onSaveBrand({ ...brand, [item.field]: null })}
-                              className="rounded border border-slate-200 px-1 py-1 text-[10px] text-red-600 hover:bg-red-50"
+                              onClick={() => item.ref.current?.click()}
+                              className="flex-1 truncate rounded border border-slate-200 bg-slate-50 px-1.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100"
                             >
-                              ×
+                              {item.label}
                             </button>
-                          ) : null}
+                            {isHiddenDefault ? (
+                              <button
+                                type="button"
+                                title="Kembalikan default kanan_atas.png"
+                                onClick={() =>
+                                  onSaveBrand({ ...brand, hideRightHeaderLogo: false })
+                                }
+                                className="rounded border border-slate-200 px-1.5 py-1 text-[10px] font-bold text-ubsi-700 hover:bg-ubsi-50"
+                              >
+                                ↺
+                              </button>
+                            ) : canDelete ? (
+                              <button
+                                type="button"
+                                title="Hapus logo"
+                                onClick={() =>
+                                  onSaveBrand(
+                                    isRightPrimary
+                                      ? {
+                                          ...brand,
+                                          accreditationLogoAssetId: null,
+                                          hideRightHeaderLogo: true,
+                                        }
+                                      : { ...brand, [item.field]: null }
+                                  )
+                                }
+                                className="rounded border border-slate-200 px-1 py-1 text-[10px] text-red-600 hover:bg-red-50"
+                              >
+                                ×
+                              </button>
+                            ) : null}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </div>
