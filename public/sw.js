@@ -1,4 +1,4 @@
-const CACHE_NAME = 'campus-content-studio-v8';
+const CACHE_NAME = 'campus-content-studio-v9';
 const CORE_ASSETS = ['/', '/index.html', '/manifest.json'];
 
 self.addEventListener('install', (event) => {

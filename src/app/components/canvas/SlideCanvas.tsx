@@ -35,15 +35,18 @@ export interface SlideCanvasProps {
   onImagePositionChange?: (pos: SlideImagePosition, commit: boolean) => void;
 }
 
-function isColorDark(hex: string): boolean {
+function hexLuminance(hex: string): number {
   const clean = hex.replace('#', '');
-  if (clean.length !== 6) return false;
+  if (clean.length !== 6) return 0.5;
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
-  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return false;
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance < 0.52;
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return 0.5;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+
+function isColorDark(hex: string): boolean {
+  return hexLuminance(hex) < 0.52;
 }
 
 function resolvePalette(
@@ -59,14 +62,26 @@ function resolvePalette(
       ? brand.secondaryColor
       : preset.backgroundColor;
 
+  let backgroundGradient: string | undefined;
+
   if (mode === 'custom-color' && bgOverride?.customColor) {
     backgroundColor = bgOverride.customColor;
+  } else if (mode === 'gradient') {
+    const from = bgOverride?.gradientFrom ?? brand.primaryColor ?? '#0B023E';
+    const to = bgOverride?.gradientTo ?? brand.accentColor ?? '#DF0B2B';
+    const angle = bgOverride?.gradientAngle ?? 135;
+    backgroundColor = from;
+    backgroundGradient = `linear-gradient(${angle}deg, ${from} 0%, ${to} 100%)`;
   } else if (mode === 'image') {
     backgroundColor = bgOverride?.overlayColor ?? '#0B023E';
   }
 
   let isDark = isColorDark(backgroundColor);
-  if (mode === 'image') {
+  if (mode === 'gradient') {
+    const from = bgOverride?.gradientFrom ?? brand.primaryColor ?? '#0B023E';
+    const to = bgOverride?.gradientTo ?? brand.accentColor ?? '#DF0B2B';
+    isDark = (hexLuminance(from) + hexLuminance(to)) / 2 < 0.52;
+  } else if (mode === 'image') {
     const overlayColor = bgOverride?.overlayColor ?? '#0B023E';
     isDark = isColorDark(overlayColor);
   }
@@ -77,15 +92,21 @@ function resolvePalette(
   const red = brand.accentColor || '#DF0B2B';
   const charcoal = brand.secondaryColor || '#1A1A1A';
   const lightGrey = '#F2F2F2';
-  const bgIsRed = backgroundColor.toLowerCase() === red.toLowerCase();
+  const bgIsRed =
+    mode !== 'gradient' && backgroundColor.toLowerCase() === red.toLowerCase();
 
   return {
     backgroundColor,
+    backgroundGradient,
     navy,
     red,
     charcoal,
     lightGrey,
-    cardBg: isDark ? '#FFFFFF' : backgroundColor.toLowerCase() === '#ffffff' ? '#F2F2F2' : '#FFFFFF',
+    cardBg: isDark
+      ? '#FFFFFF'
+      : mode !== 'gradient' && backgroundColor.toLowerCase() === '#ffffff'
+        ? '#F2F2F2'
+        : '#FFFFFF',
     cardText: navy,
     cardMuted: charcoal,
     textColor: isDark ? '#FFFFFF' : navy,
@@ -2715,6 +2736,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
           width,
           height,
           backgroundColor: palette.backgroundColor,
+          backgroundImage: palette.backgroundGradient,
           color: palette.textColor,
           display: 'flex',
           flexDirection: 'column',

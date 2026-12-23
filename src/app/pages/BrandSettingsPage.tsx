@@ -736,12 +736,18 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
               ) : null}
             </div>
 
-            {/* Built-in UBSI 2026 Backgrounds */}
+            {/* Built-in UBSI 2026 Backgrounds (Solid & Gradasi) */}
             <div className="space-y-2">
-              <Label>Pilihan Background Resmi UBSI 2026</Label>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Label>Pilihan Background Resmi UBSI 2026 (Solid &amp; Gradasi)</Label>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {BUILTIN_BRAND_BACKGROUNDS.map((bg) => {
                   const selected = draft.defaultBackgroundId === bg.id;
+                  const gradientCss =
+                    bg.fillType === 'gradient'
+                      ? {
+                          backgroundImage: `linear-gradient(${bg.gradientAngle ?? 135}deg, ${bg.gradientFrom ?? '#0B023E'}, ${bg.gradientTo ?? '#DF0B2B'})`,
+                        }
+                      : undefined;
                   const patternCss =
                     bg.pattern === 'grid'
                       ? {
@@ -775,7 +781,7 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
                     >
                       <div
                         className="relative h-12 w-full"
-                        style={{ backgroundColor: bg.color, ...patternCss }}
+                        style={{ backgroundColor: bg.color, ...gradientCss, ...patternCss }}
                       >
                         {bg.pattern === 'corner-frame' ? (
                           <div className="absolute inset-1.5 border border-white/35" />
@@ -786,7 +792,7 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
                           </span>
                         ) : null}
                       </div>
-                      <div className="truncate bg-white px-2 py-1 text-[11px] font-medium text-slate-700">
+                      <div className="truncate bg-white px-2 py-1 text-[10.5px] font-medium text-slate-700">
                         {bg.name}
                       </div>
                     </button>

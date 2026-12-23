@@ -80,8 +80,11 @@ export type BackgroundPattern = 'none' | 'grid' | 'dots' | 'lines' | 'corner-fra
 export type VisualStyleVariant = 'ubsi-card' | 'bold-poster' | 'editorial';
 
 export interface SlideBackgroundOverride {
-  mode?: 'preset' | 'custom-color' | 'image';
+  mode?: 'preset' | 'custom-color' | 'gradient' | 'image';
   customColor?: string;
+  gradientFrom?: string;
+  gradientTo?: string;
+  gradientAngle?: number;
   textTone?: 'auto' | 'light' | 'dark';
   pattern?: BackgroundPattern;
   imageAssetRef?: string;
@@ -174,7 +177,11 @@ export interface BrandBackgroundItem {
   id: string;
   name: string;
   kind: 'builtin' | 'uploaded';
+  fillType?: 'solid' | 'gradient';
   color?: string;
+  gradientFrom?: string;
+  gradientTo?: string;
+  gradientAngle?: number;
   pattern?: BackgroundPattern;
   textTone?: 'auto' | 'light' | 'dark';
   assetId?: string;
@@ -185,65 +192,103 @@ export interface BrandBackgroundItem {
 export const BUILTIN_BRAND_BACKGROUNDS: BrandBackgroundItem[] = [
   {
     id: 'brand-bg-navy-solid',
-    name: 'Visionary Navy',
+    name: 'Visionary Navy (Solid)',
     kind: 'builtin',
+    fillType: 'solid',
     color: '#0B023E',
     pattern: 'none',
     textTone: 'light',
   },
   {
     id: 'brand-bg-navy-grid',
-    name: 'Navy Grid',
+    name: 'Navy Grid (Solid)',
     kind: 'builtin',
+    fillType: 'solid',
     color: '#0B023E',
     pattern: 'grid',
     textTone: 'light',
   },
   {
-    id: 'brand-bg-navy-frame',
-    name: 'Navy Bingkai',
-    kind: 'builtin',
-    color: '#0B023E',
-    pattern: 'corner-frame',
-    textTone: 'light',
-  },
-  {
     id: 'brand-bg-light-grey',
-    name: 'Light Grey',
+    name: 'Light Grey (Solid)',
     kind: 'builtin',
+    fillType: 'solid',
     color: '#F2F2F2',
     pattern: 'none',
     textTone: 'dark',
   },
   {
-    id: 'brand-bg-light-dots',
-    name: 'Light Grey Titik',
+    id: 'brand-bg-white',
+    name: 'Putih Bersih (Solid)',
     kind: 'builtin',
-    color: '#F2F2F2',
-    pattern: 'dots',
+    fillType: 'solid',
+    color: '#FFFFFF',
+    pattern: 'none',
     textTone: 'dark',
   },
   {
     id: 'brand-bg-charcoal',
-    name: 'Dark Charcoal',
+    name: 'Dark Charcoal (Solid)',
     kind: 'builtin',
+    fillType: 'solid',
     color: '#1A1A1A',
     pattern: 'lines',
     textTone: 'light',
   },
   {
     id: 'brand-bg-red',
-    name: 'Progressive Red',
+    name: 'Progressive Red (Solid)',
     kind: 'builtin',
+    fillType: 'solid',
     color: '#DF0B2B',
     pattern: 'none',
     textTone: 'light',
   },
   {
-    id: 'brand-bg-white',
-    name: 'Putih Bersih',
+    id: 'brand-bg-grad-navy-red',
+    name: 'Gradasi Navy → Merah',
     kind: 'builtin',
-    color: '#FFFFFF',
+    fillType: 'gradient',
+    color: '#0B023E',
+    gradientFrom: '#0B023E',
+    gradientTo: '#DF0B2B',
+    gradientAngle: 135,
+    pattern: 'none',
+    textTone: 'light',
+  },
+  {
+    id: 'brand-bg-grad-navy-deep',
+    name: 'Gradasi Navy → Royal',
+    kind: 'builtin',
+    fillType: 'gradient',
+    color: '#0B023E',
+    gradientFrom: '#050120',
+    gradientTo: '#1E1B6E',
+    gradientAngle: 145,
+    pattern: 'none',
+    textTone: 'light',
+  },
+  {
+    id: 'brand-bg-grad-navy-charcoal',
+    name: 'Gradasi Navy → Arang',
+    kind: 'builtin',
+    fillType: 'gradient',
+    color: '#0B023E',
+    gradientFrom: '#0B023E',
+    gradientTo: '#1A1A1A',
+    gradientAngle: 180,
+    pattern: 'none',
+    textTone: 'light',
+  },
+  {
+    id: 'brand-bg-grad-light',
+    name: 'Gradasi Putih → Abu',
+    kind: 'builtin',
+    fillType: 'gradient',
+    color: '#F2F2F2',
+    gradientFrom: '#FFFFFF',
+    gradientTo: '#E4E4E7',
+    gradientAngle: 180,
     pattern: 'none',
     textTone: 'dark',
   },
@@ -358,6 +403,16 @@ export function brandBackgroundToOverride(
       overlayOpacity: item.overlayOpacity ?? 0.45,
       textTone: item.textTone ?? 'auto',
       pattern: item.pattern ?? 'none',
+    };
+  }
+  if (item.fillType === 'gradient') {
+    return {
+      mode: 'gradient',
+      gradientFrom: item.gradientFrom ?? '#0B023E',
+      gradientTo: item.gradientTo ?? '#DF0B2B',
+      gradientAngle: item.gradientAngle ?? 135,
+      pattern: item.pattern ?? 'none',
+      textTone: item.textTone ?? 'auto',
     };
   }
   return {

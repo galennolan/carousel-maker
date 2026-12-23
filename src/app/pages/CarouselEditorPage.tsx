@@ -95,6 +95,23 @@ const EDITORIAL_BG_SWATCHES = [
   { name: 'Slate Gelap', hex: '#0F172A' },
 ];
 
+const QUICK_GRADIENT_PRESETS = [
+  { name: 'Navy → Merah', from: '#0B023E', to: '#DF0B2B', angle: 135 },
+  { name: 'Navy → Royal', from: '#050120', to: '#1E1B6E', angle: 145 },
+  { name: 'Navy → Arang', from: '#0B023E', to: '#1A1A1A', angle: 180 },
+  { name: 'Merah → Gelap', from: '#DF0B2B', to: '#1A1A1A', angle: 135 },
+  { name: 'Putih → Abu', from: '#FFFFFF', to: '#E4E4E7', angle: 180 },
+  { name: 'Biru → Ungu', from: '#0B023E', to: '#4C1D95', angle: 135 },
+];
+
+const GRADIENT_ANGLES = [
+  { label: '↘ 135°', angle: 135 },
+  { label: '↓ 180°', angle: 180 },
+  { label: '→ 90°', angle: 90 },
+  { label: '↗ 45°', angle: 45 },
+  { label: '↑ 0°', angle: 0 },
+];
+
 const PATTERN_OPTIONS: Array<{ id: BackgroundPattern; label: string }> = [
   { id: 'none', label: 'Polos' },
   { id: 'grid', label: 'Grid' },
@@ -193,7 +210,13 @@ const BrandBgQuickButton: React.FC<{
       ) : (
         <span
           className="h-4 w-4 flex-shrink-0 rounded border border-slate-300"
-          style={{ backgroundColor: item.color ?? '#0B023E' }}
+          style={
+            item.fillType === 'gradient'
+              ? {
+                  backgroundImage: `linear-gradient(${item.gradientAngle ?? 135}deg, ${item.gradientFrom ?? '#0B023E'}, ${item.gradientTo ?? '#DF0B2B'})`,
+                }
+              : { backgroundColor: item.color ?? '#0B023E' }
+          }
         />
       )}
       <span className="truncate">{item.name}</span>
@@ -1507,12 +1530,13 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                     </button>
                   </div>
 
-                  {/* Mode Switcher */}
-                  <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-200/70 p-1">
+                  {/* Mode Switcher: Preset | Solid | Gradasi | Foto BG */}
+                  <div className="grid grid-cols-4 gap-1 rounded-lg bg-slate-200/70 p-1">
                     {(
                       [
                         { id: 'preset', label: 'Preset' },
-                        { id: 'custom-color', label: 'Warna Bebas' },
+                        { id: 'custom-color', label: 'Solid' },
+                        { id: 'gradient', label: 'Gradasi' },
                         { id: 'image', label: 'Foto BG' },
                       ] as const
                     ).map((m) => {
@@ -1528,6 +1552,22 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                                 m.id === 'custom-color'
                                   ? activeSlide.backgroundOverride?.customColor ?? '#0B023E'
                                   : activeSlide.backgroundOverride?.customColor,
+                              gradientFrom:
+                                m.id === 'gradient'
+                                  ? activeSlide.backgroundOverride?.gradientFrom ??
+                                    brand.primaryColor ??
+                                    '#0B023E'
+                                  : activeSlide.backgroundOverride?.gradientFrom,
+                              gradientTo:
+                                m.id === 'gradient'
+                                  ? activeSlide.backgroundOverride?.gradientTo ??
+                                    brand.accentColor ??
+                                    '#DF0B2B'
+                                  : activeSlide.backgroundOverride?.gradientTo,
+                              gradientAngle:
+                                m.id === 'gradient'
+                                  ? activeSlide.backgroundOverride?.gradientAngle ?? 135
+                                  : activeSlide.backgroundOverride?.gradientAngle,
                             })
                           }
                           className={cn(
@@ -1650,6 +1690,162 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                             )}
                             style={{ backgroundColor: sw.hex }}
                           />
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {/* Mode: Gradient Background */}
+                  {activeSlide.backgroundOverride?.mode === 'gradient' ? (
+                    <div className="space-y-2.5">
+                      <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-1.5">
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-medium text-slate-600">Warna Awal</span>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="color"
+                              value={activeSlide.backgroundOverride?.gradientFrom ?? '#0B023E'}
+                              onChange={(e) =>
+                                handleUpdateBgOverride({
+                                  mode: 'gradient',
+                                  gradientFrom: e.target.value,
+                                })
+                              }
+                              className="h-8 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5"
+                            />
+                            <Input
+                              value={activeSlide.backgroundOverride?.gradientFrom ?? '#0B023E'}
+                              onChange={(e) =>
+                                handleUpdateBgOverride({
+                                  mode: 'gradient',
+                                  gradientFrom: e.target.value,
+                                })
+                              }
+                              className="h-8 px-1.5 font-mono text-[10px] uppercase"
+                            />
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          title="Tukar warna awal & akhir"
+                          onClick={() =>
+                            handleUpdateBgOverride({
+                              mode: 'gradient',
+                              gradientFrom:
+                                activeSlide.backgroundOverride?.gradientTo ?? '#DF0B2B',
+                              gradientTo:
+                                activeSlide.backgroundOverride?.gradientFrom ?? '#0B023E',
+                            })
+                          }
+                          className="mb-0.5 h-8 rounded border border-slate-200 bg-white px-2 text-xs font-bold text-slate-600 hover:bg-slate-100"
+                        >
+                          ⇄
+                        </button>
+
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-medium text-slate-600">Warna Akhir</span>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="color"
+                              value={activeSlide.backgroundOverride?.gradientTo ?? '#DF0B2B'}
+                              onChange={(e) =>
+                                handleUpdateBgOverride({
+                                  mode: 'gradient',
+                                  gradientTo: e.target.value,
+                                })
+                              }
+                              className="h-8 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5"
+                            />
+                            <Input
+                              value={activeSlide.backgroundOverride?.gradientTo ?? '#DF0B2B'}
+                              onChange={(e) =>
+                                handleUpdateBgOverride({
+                                  mode: 'gradient',
+                                  gradientTo: e.target.value,
+                                })
+                              }
+                              className="h-8 px-1.5 font-mono text-[10px] uppercase"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Gradient Angle Quick Pills + Slider */}
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[10px] font-medium text-slate-600">
+                          <span>Arah Gradasi</span>
+                          <span className="font-mono font-semibold text-ubsi-700">
+                            {activeSlide.backgroundOverride?.gradientAngle ?? 135}°
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-5 gap-1">
+                          {GRADIENT_ANGLES.map((a) => {
+                            const active =
+                              (activeSlide.backgroundOverride?.gradientAngle ?? 135) === a.angle;
+                            return (
+                              <button
+                                key={a.angle}
+                                type="button"
+                                onClick={() =>
+                                  handleUpdateBgOverride({
+                                    mode: 'gradient',
+                                    gradientAngle: a.angle,
+                                  })
+                                }
+                                className={cn(
+                                  'rounded border py-1 text-[10px] font-semibold',
+                                  active
+                                    ? 'border-ubsi-600 bg-ubsi-600 text-white'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                                )}
+                              >
+                                {a.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={360}
+                          value={activeSlide.backgroundOverride?.gradientAngle ?? 135}
+                          onChange={(e) =>
+                            handleUpdateBgOverride({
+                              mode: 'gradient',
+                              gradientAngle: Number(e.target.value),
+                            })
+                          }
+                          className="w-full accent-ubsi-600"
+                        />
+                      </div>
+
+                      {/* Quick Gradient Presets */}
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {QUICK_GRADIENT_PRESETS.map((gp) => (
+                          <button
+                            key={gp.name}
+                            type="button"
+                            onClick={() =>
+                              handleUpdateBgOverride({
+                                mode: 'gradient',
+                                gradientFrom: gp.from,
+                                gradientTo: gp.to,
+                                gradientAngle: gp.angle,
+                              })
+                            }
+                            className="overflow-hidden rounded-md border border-slate-200 bg-white text-left transition-transform hover:scale-[1.02]"
+                          >
+                            <div
+                              className="h-6 w-full"
+                              style={{
+                                backgroundImage: `linear-gradient(${gp.angle}deg, ${gp.from}, ${gp.to})`,
+                              }}
+                            />
+                            <div className="truncate px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
+                              {gp.name}
+                            </div>
+                          </button>
                         ))}
                       </div>
                     </div>
