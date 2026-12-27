@@ -117,6 +117,18 @@ export async function getBrandConfig(): Promise<BrandConfig> {
       return upgraded;
     }
 
+    // Migrate old UBSI Surakarta default WhatsApp number (0813-8555-0851 -> 085799203851)
+    if (existing.shortName === 'UBSI' && existing.whatsapp === '0813-8555-0851') {
+      const migrated: BrandConfig = {
+        ...DEFAULT_BRAND_CONFIG,
+        ...existing,
+        whatsapp: DEFAULT_BRAND_CONFIG.whatsapp,
+        updatedAt: Date.now(),
+      };
+      await saveBrandConfig(migrated);
+      return migrated;
+    }
+
     return { ...DEFAULT_BRAND_CONFIG, ...existing };
   }
   await saveBrandConfig(DEFAULT_BRAND_CONFIG);

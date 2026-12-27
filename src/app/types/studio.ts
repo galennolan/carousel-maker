@@ -485,11 +485,109 @@ export const DEFAULT_BRAND_CONFIG: BrandConfig = {
   instagram: '@bsi_surakarta',
   tiktok: '@bsi_surakarta',
   facebook: '',
-  whatsapp: '0813-8555-0851',
+  whatsapp: '085799203851',
   defaultBackgroundId: null,
   customBackgrounds: [],
   updatedAt: Date.now(),
 };
+
+export interface BrandPreset {
+  id: string;
+  label: string;
+  description: string;
+  config: Omit<BrandConfig, 'id' | 'guidelineVersion' | 'customBackgrounds' | 'updatedAt'>;
+}
+
+export const BRAND_PRESETS: BrandPreset[] = [
+  {
+    id: 'ubsi-surakarta',
+    label: 'Universitas BSI',
+    description: 'Default resmi UBSI Surakarta (logo kanan atas aktif)',
+    config: {
+      institutionName: 'Universitas Bina Sarana Informatika',
+      shortName: 'UBSI',
+      tagline: 'Kuliah...? BSI Aja !!',
+      logoAssetId: null,
+      accreditationLogoAssetId: null,
+      taglineLogoAssetId: null,
+      hideRightHeaderLogo: false,
+      primaryColor: '#0B023E',
+      secondaryColor: '#1A1A1A',
+      accentColor: '#DF0B2B',
+      fontHeading: '"Inter", system-ui, -apple-system, sans-serif',
+      fontBody: '"Inter", system-ui, -apple-system, sans-serif',
+      website: 'www.bsi.ac.id',
+      instagram: '@bsi_surakarta',
+      tiktok: '@bsi_surakarta',
+      facebook: '',
+      whatsapp: '085799203851',
+      defaultBackgroundId: null,
+    },
+  },
+  {
+    id: 'joyo-alkes',
+    label: 'Joyo Alkes',
+    description: 'Rajanya Alat Kesehatan (logo kanan atas otomatis OFF)',
+    config: {
+      institutionName: 'Joyo Alkes',
+      shortName: 'JOYO',
+      tagline: 'Rajanya Alat Kesehatan',
+      logoAssetId: null,
+      accreditationLogoAssetId: null,
+      taglineLogoAssetId: null,
+      hideRightHeaderLogo: true,
+      primaryColor: '#0062B3',
+      secondaryColor: '#00325C',
+      accentColor: '#F50000',
+      fontHeading: '"Inter", system-ui, -apple-system, sans-serif',
+      fontBody: '"Segoe UI", system-ui, -apple-system, sans-serif',
+      website: 'joyoalkes',
+      instagram: '@joyoalkes',
+      tiktok: '@joyoalkes',
+      facebook: '',
+      whatsapp: '0856-2837-468',
+      defaultBackgroundId: 'brand-bg-white',
+    },
+  },
+  {
+    id: 'cumangitucom',
+    label: 'CumanGitu.com',
+    description: 'Edukasi AI & karya digital (logo kanan atas otomatis OFF)',
+    config: {
+      institutionName: 'CumanGitu.com',
+      shortName: 'CGCOM',
+      tagline: 'Pahami AI. Bangun Karya. Ciptakan Peluang.',
+      logoAssetId: null,
+      accreditationLogoAssetId: null,
+      taglineLogoAssetId: null,
+      hideRightHeaderLogo: true,
+      primaryColor: '#FFC800',
+      secondaryColor: '#C81919',
+      accentColor: '#000000',
+      fontHeading: '"Inter", system-ui, -apple-system, sans-serif',
+      fontBody: '"Segoe UI", system-ui, -apple-system, sans-serif',
+      website: 'cumangitu.com',
+      instagram: 'cumangitucom',
+      tiktok: 'cumangitucom',
+      facebook: '',
+      whatsapp: '085642440571',
+      defaultBackgroundId: 'brand-bg-navy-grid',
+    },
+  },
+];
+
+export function applyBrandPreset(
+  preset: BrandPreset,
+  currentBrand: BrandConfig
+): BrandConfig {
+  return {
+    id: 'default',
+    guidelineVersion: CURRENT_BRAND_GUIDELINE_VERSION,
+    ...preset.config,
+    customBackgrounds: currentBrand.customBackgrounds ?? [],
+    updatedAt: Date.now(),
+  };
+}
 
 export const FONT_OPTIONS = [
   {

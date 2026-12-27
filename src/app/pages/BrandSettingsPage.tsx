@@ -36,12 +36,15 @@ import { cn, generateId } from '@/lib/utils';
 import { importImageAsset } from '@/storage/assetManager';
 import { TEMPLATES } from '@/templates/registry';
 import {
+  BRAND_PRESETS,
   BUILTIN_BRAND_BACKGROUNDS,
   DEFAULT_BRAND_CONFIG,
   FONT_OPTIONS,
+  applyBrandPreset,
   findBrandBackground,
   type BrandBackgroundItem,
   type BrandConfig,
+  type BrandPreset,
 } from '@/types/studio';
 
 const UploadedBgTile: React.FC<{
@@ -226,10 +229,24 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
     }
   };
 
+  const handleSelectPreset = async (preset: BrandPreset) => {
+    const nextBrand = applyBrandPreset(preset, draft);
+    setDraft(nextBrand);
+    setJsonResult(null);
+    setSaving(true);
+    try {
+      await onSaveBrand(nextBrand);
+      setSavedNotice(true);
+      setTimeout(() => setSavedNotice(false), 2500);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleResetToBsi = async () => {
     if (
       window.confirm(
-        'Kembalikan seluruh Brand Management ke pengaturan resmi default Universitas BSI (Visionary Navy, Progressive Red, Inter, @bsi_surakarta, WA 0813-8555-0851)?'
+        'Kembalikan seluruh Brand Management ke pengaturan resmi default Universitas BSI (Visionary Navy, Progressive Red, Inter, @bsi_surakarta, WA 085799203851)?'
       )
     ) {
       const resetBrand: BrandConfig = {
@@ -331,6 +348,96 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Form Column */}
         <Card className="space-y-6 p-4 sm:p-5 lg:col-span-7">
+          {/* Quick Built-in Brand Preset Switcher */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Pilihan Profil Brand Siap Pakai
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Klik salah satu brand untuk langsung mengubah warna, font, kontak, background default, dan status logo kanan atas.
+                </p>
+              </div>
+              <Badge variant="outline">{BRAND_PRESETS.length} brand</Badge>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              {BRAND_PRESETS.map((preset) => {
+                const isActive =
+                  draft.shortName.toUpperCase() === preset.config.shortName.toUpperCase() &&
+                  draft.institutionName.toLowerCase() ===
+                    preset.config.institutionName.toLowerCase();
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleSelectPreset(preset)}
+                    className={cn(
+                      'flex flex-col justify-between gap-2 rounded-xl border p-3 text-left transition-all',
+                      isActive
+                        ? 'border-ubsi-600 bg-ubsi-50/70 ring-2 ring-ubsi-600/40'
+                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
+                    )}
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="truncate text-xs font-bold text-slate-900">
+                          {preset.label}
+                        </span>
+                        {isActive ? (
+                          <span className="rounded-full bg-ubsi-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                            Aktif
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="line-clamp-2 text-[10.5px] leading-snug text-slate-500">
+                        {preset.config.tagline}
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5 border-t border-slate-100 pt-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1">
+                          {[
+                            preset.config.primaryColor,
+                            preset.config.accentColor,
+                            preset.config.secondaryColor,
+                          ].map((hex, i) => (
+                            <span
+                              key={i}
+                              className="h-3.5 w-3.5 rounded-full border border-slate-300"
+                              style={{ backgroundColor: hex }}
+                              title={hex}
+                            />
+                          ))}
+                        </div>
+                        <span
+                          className={cn(
+                            'rounded px-1.5 py-0.5 text-[9.5px] font-semibold',
+                            preset.config.hideRightHeaderLogo
+                              ? 'bg-slate-100 text-slate-500'
+                              : 'bg-emerald-50 text-emerald-700'
+                          )}
+                        >
+                          {preset.config.hideRightHeaderLogo
+                            ? 'Logo Kanan: OFF'
+                            : 'Logo Kanan: ON'}
+                        </span>
+                      </div>
+                      <div className="truncate text-[10px] text-slate-500">
+                        IG: {preset.config.instagram} • WA: {preset.config.whatsapp}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <Separator />
+
           {/* AI Prompt -> JSON Brand Rebranding Section */}
           <div className="space-y-3 rounded-xl border border-ubsi-200 bg-ubsi-50/50 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -954,7 +1061,7 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
                 <Label>WhatsApp</Label>
                 <Input
                   value={draft.whatsapp}
-                  placeholder="0813-8555-0851"
+                  placeholder="085799203851"
                   onChange={(e) => updateField('whatsapp', e.target.value)}
                 />
               </div>

@@ -12,51 +12,98 @@ interface BrandElementProps {
   footerOverride?: SlideFooterOverride;
 }
 
-const DefaultUbsiLogo: React.FC<{ shortName: string }> = ({ shortName }) => (
-  <svg width="74" height="78" viewBox="0 0 74 78" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect
-      x="1.5"
-      y="1.5"
-      width="71"
-      height="75"
-      rx="9"
-      fill="#1A329B"
-      stroke="#FFFFFF"
-      strokeWidth="2.2"
-    />
-    <circle cx="37" cy="34" r="22" fill="#E5E7EB" stroke="#FFFFFF" strokeWidth="1.8" />
-    <circle cx="37" cy="34" r="15.5" fill="#FFFFFF" stroke="#1A329B" strokeWidth="1.4" />
-    <path
-      d="M27 36.5L32.5 28L37 33.5L41.5 27.5L47 36.5H27Z"
-      fill="#DF0B2B"
-      opacity="0.92"
-    />
-    <text
-      x="37"
-      y="43"
-      textAnchor="middle"
-      fill="#0B023E"
-      fontFamily="Inter, sans-serif"
-      fontSize="11"
-      fontWeight="800"
-      letterSpacing="0.04em"
-    >
-      {(shortName || 'BSI').slice(0, 4).toUpperCase()}
-    </text>
-    <text
-      x="37"
-      y="69"
-      textAnchor="middle"
-      fill="#FFFFFF"
-      fontFamily="Inter, sans-serif"
-      fontSize="8.2"
-      fontWeight="700"
-      letterSpacing="0.06em"
-    >
-      UNIVERSITAS
-    </text>
-  </svg>
-);
+const DefaultBrandLogoBadge: React.FC<{ brand: BrandConfig }> = ({ brand }) => {
+  const isUbsi =
+    brand.shortName.toUpperCase() === 'UBSI' ||
+    brand.institutionName.toLowerCase().includes('bina sarana informatika');
+
+  if (isUbsi) {
+    return (
+      <svg width="74" height="78" viewBox="0 0 74 78" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect
+          x="1.5"
+          y="1.5"
+          width="71"
+          height="75"
+          rx="9"
+          fill="#1A329B"
+          stroke="#FFFFFF"
+          strokeWidth="2.2"
+        />
+        <circle cx="37" cy="34" r="22" fill="#E5E7EB" stroke="#FFFFFF" strokeWidth="1.8" />
+        <circle cx="37" cy="34" r="15.5" fill="#FFFFFF" stroke="#1A329B" strokeWidth="1.4" />
+        <path
+          d="M27 36.5L32.5 28L37 33.5L41.5 27.5L47 36.5H27Z"
+          fill="#DF0B2B"
+          opacity="0.92"
+        />
+        <text
+          x="37"
+          y="43"
+          textAnchor="middle"
+          fill="#0B023E"
+          fontFamily="Inter, sans-serif"
+          fontSize="11"
+          fontWeight="800"
+          letterSpacing="0.04em"
+        >
+          {(brand.shortName || 'BSI').slice(0, 4).toUpperCase()}
+        </text>
+        <text
+          x="37"
+          y="69"
+          textAnchor="middle"
+          fill="#FFFFFF"
+          fontFamily="Inter, sans-serif"
+          fontSize="8.2"
+          fontWeight="700"
+          letterSpacing="0.06em"
+        >
+          UNIVERSITAS
+        </text>
+      </svg>
+    );
+  }
+
+  // Clean modern monogram badge for custom/non-UBSI brands (e.g. JOYO, CGCOM)
+  const bg = brand.primaryColor || '#0B023E';
+  const accent = brand.accentColor || '#DF0B2B';
+  const cleanHex = bg.replace('#', '');
+  const r = parseInt(cleanHex.slice(0, 2), 16) || 0;
+  const g = parseInt(cleanHex.slice(2, 4), 16) || 0;
+  const b = parseInt(cleanHex.slice(4, 6), 16) || 0;
+  const isBgLight = (0.299 * r + 0.587 * g + 0.114 * b) / 255 >= 0.58;
+  const fg = isBgLight ? '#0F172A' : '#FFFFFF';
+  const code = (brand.shortName || 'BRD').slice(0, 5).toUpperCase();
+
+  return (
+    <svg width="74" height="74" viewBox="0 0 74 74" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect
+        x="2"
+        y="2"
+        width="70"
+        height="70"
+        rx="14"
+        fill={bg}
+        stroke={isBgLight ? 'rgba(15,23,42,0.22)' : 'rgba(255,255,255,0.4)'}
+        strokeWidth="2.2"
+      />
+      <rect x="14" y="54" width="46" height="5" rx="2.5" fill={accent} />
+      <text
+        x="37"
+        y="41"
+        textAnchor="middle"
+        fill={fg}
+        fontFamily="Inter, system-ui, sans-serif"
+        fontSize={code.length >= 5 ? '14.5' : '17'}
+        fontWeight="900"
+        letterSpacing="0.03em"
+      >
+        {code}
+      </text>
+    </svg>
+  );
+};
 
 const AkreditasiUnggulBadge: React.FC<{ color: string }> = ({ color }) => (
   <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color }}>
@@ -138,6 +185,8 @@ function splitTagline(tagline: string): [string, string] {
   }
   const match = clean.match(/^(.+?\?)\s+(.+)$/);
   if (match) return [match[1], match[2]];
+  const dotMatch = clean.match(/^(.+?\.)\s+(.+)$/);
+  if (dotMatch) return [dotMatch[1], dotMatch[2]];
   const words = clean.split(/\s+/);
   if (words.length >= 2) {
     return [words[0], words.slice(1).join(' ')];
@@ -196,7 +245,7 @@ export const LockedBrandHeader: React.FC<BrandElementProps> = React.memo(
               }}
             />
           ) : (
-            <DefaultUbsiLogo shortName={brand.shortName} />
+            <DefaultBrandLogoBadge brand={brand} />
           )}
 
           <div
@@ -404,7 +453,7 @@ export const LockedBrandFooter: React.FC<BrandElementProps> = React.memo(
           </span>
         </div>
 
-        {/* Right: Instagram + Threads + TikTok (@bsi_surakarta) & WhatsApp (0813-8555-0851) */}
+        {/* Right: Instagram + Threads + TikTok & WhatsApp */}
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 26, flexShrink: 0 }}>
           {socialVal ? (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>

@@ -28,7 +28,8 @@ export function generateBrandAiPrompt(brandContext?: string): string {
     fontBody: '<Pilih salah satu: Inter | Segoe UI | Georgia | Consolas>',
     website: '<Domain website tanpa https://, misal: www.bsi.ac.id>',
     instagram: '<Akun IG/Threads/TikTok pakai @, misal: @bsi_surakarta>',
-    whatsapp: '<Nomor WhatsApp resmi, misal: 0813-8555-0851>',
+    whatsapp: '<Nomor WhatsApp resmi, misal: 085799203851>',
+    hideRightHeaderLogo: true,
     defaultBackgroundId:
       '<Opsional, pilih: null | brand-bg-navy-solid | brand-bg-navy-grid | brand-bg-navy-frame | brand-bg-light-grey | brand-bg-light-dots | brand-bg-charcoal | brand-bg-red | brand-bg-white>',
   };
@@ -241,6 +242,15 @@ export function parseAndApplyBrandJson(
       next.defaultBackgroundId = rawBgId.trim();
       appliedFields.push('Default Background');
     }
+  }
+
+  const rawHideRight = pickAlias(data, ['hideRightHeaderLogo', 'hideTopRightLogo', 'offLogoKananAtas']);
+  if (typeof rawHideRight === 'boolean') {
+    next.hideRightHeaderLogo = rawHideRight;
+    appliedFields.push('Logo Kanan Atas');
+  } else if (next.shortName.toUpperCase() !== 'UBSI') {
+    // Auto-disable default UBSI kanan_atas.png when switching to a non-UBSI brand via JSON
+    next.hideRightHeaderLogo = true;
   }
 
   if (appliedFields.length === 0) {

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CutoutPngPortrait, ImageFrame } from '@/components/canvas/CanvasImageLayers';
-import { UbsiBrandBar, type ResolvedPalette } from '@/components/canvas/canvasPalette';
+import { UbsiBrandBar, isColorDark, type ResolvedPalette } from '@/components/canvas/canvasPalette';
 import type {
   BrandConfig,
   LeafSlideBlock,
@@ -94,10 +94,12 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
 
     // Effective surface palette depending on direct-on-canvas vs white UBSI card
     const surfaceIsDark = insideCard ? false : palette.isDark;
-    const inkPrimary = insideCard ? palette.navy : palette.textColor;
-    const inkMuted = insideCard ? palette.charcoal : palette.mutedColor;
+    const inkPrimary = insideCard ? palette.cardText : palette.textColor;
+    const inkMuted = insideCard ? palette.cardMuted : palette.mutedColor;
     const inkRule = insideCard ? 'rgba(11,2,62,0.14)' : palette.ruleColor;
     const accent = insideCard ? palette.red : palette.accentColor;
+    const accentFg = isColorDark(accent) ? '#FFFFFF' : '#0F172A';
+    const navyFg = isColorDark(palette.navy) ? '#FFFFFF' : '#0F172A';
 
     const headingScale = typography.headingScale || 1;
     const bodyScale = typography.bodyScale || 1;
@@ -112,11 +114,11 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
           const tone = block.tone ?? 'accent';
           const toneStyle: React.CSSProperties =
             tone === 'navy'
-              ? { backgroundColor: palette.navy, color: '#FFFFFF' }
+              ? { backgroundColor: palette.navy, color: navyFg }
               : tone === 'light'
                 ? {
                     backgroundColor: surfaceIsDark ? 'rgba(255,255,255,0.16)' : '#F2F2F2',
-                    color: surfaceIsDark ? '#FFFFFF' : palette.navy,
+                    color: surfaceIsDark ? '#FFFFFF' : palette.cardText,
                   }
                 : tone === 'outline'
                   ? {
@@ -124,7 +126,7 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                       color: inkPrimary,
                       border: `2px solid ${inkRule}`,
                     }
-                  : { backgroundColor: palette.red, color: '#FFFFFF' };
+                  : { backgroundColor: accent, color: accentFg };
 
           return (
             <div
@@ -612,7 +614,7 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                         fontFamily: brand.fontHeading,
                         fontSize: 21,
                         fontWeight: 800,
-                        color: surfaceIsDark ? '#FFFFFF' : palette.navy,
+                        color: surfaceIsDark ? '#FFFFFF' : palette.cardText,
                       }}
                     >
                       {block.author}
@@ -667,7 +669,7 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                       fontSize: inNarrowColumn ? 32 : 42,
                       fontWeight: 800,
                       lineHeight: 1.05,
-                      color: surfaceIsDark ? '#FFFFFF' : palette.navy,
+                      color: surfaceIsDark ? '#FFFFFF' : palette.cardText,
                     }}
                   >
                     {stat.value}
@@ -710,9 +712,9 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                   display: 'inline-block',
                   padding: inNarrowColumn ? '14px 24px' : '18px 36px',
                   borderRadius: 4,
-                  backgroundColor: isOutline ? 'transparent' : palette.red,
+                  backgroundColor: isOutline ? 'transparent' : accent,
                   border: isOutline ? `3px solid ${inkPrimary}` : 'none',
-                  color: isOutline ? inkPrimary : '#FFFFFF',
+                  color: isOutline ? inkPrimary : accentFg,
                   fontFamily: brand.fontHeading,
                   fontSize: Math.round(24 * colFactor),
                   fontWeight: 800,

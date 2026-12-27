@@ -83,6 +83,20 @@ export function resolvePalette(
   const bgIsRed =
     mode !== 'gradient' && backgroundColor.toLowerCase() === red.toLowerCase();
 
+  // Guard contrast when a brand uses a bright primaryColor (e.g. #FFC800) or very dark accentColor (e.g. #000000)
+  const inkOnLight = isColorDark(navy)
+    ? navy
+    : isColorDark(red)
+      ? red
+      : '#111827';
+  const safeAccent = bgIsRed
+    ? '#FFFFFF'
+    : isDark && hexLuminance(red) < 0.14
+      ? !isColorDark(navy)
+        ? navy
+        : '#FFFFFF'
+      : red;
+
   return {
     backgroundColor,
     backgroundGradient,
@@ -95,12 +109,12 @@ export function resolvePalette(
       : mode !== 'gradient' && backgroundColor.toLowerCase() === '#ffffff'
         ? '#F2F2F2'
         : '#FFFFFF',
-    cardText: navy,
+    cardText: inkOnLight,
     cardMuted: charcoal,
-    textColor: isDark ? '#FFFFFF' : navy,
+    textColor: isDark ? '#FFFFFF' : inkOnLight,
     mutedColor: isDark ? 'rgba(255,255,255,0.84)' : charcoal,
     ruleColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(11,2,62,0.14)',
-    accentColor: bgIsRed ? '#FFFFFF' : red,
+    accentColor: safeAccent,
     isDark,
   };
 }

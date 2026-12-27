@@ -57,9 +57,11 @@ import { cn, generateId, padSlideNumber } from '@/lib/utils';
 import { importImageAsset, toAssetRef } from '@/storage/assetManager';
 import { createSlideFromLayout } from '@/templates/registry';
 import {
+  BRAND_PRESETS,
   DEFAULT_LAYER_ORDER,
   MAX_SLIDES,
   MIN_SLIDES,
+  applyBrandPreset,
   brandBackgroundToOverride,
   getAllBrandBackgrounds,
   isDynamicSlide,
@@ -2364,7 +2366,7 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                           value={
                             activeSlide.footerOverride?.whatsappText ?? brand.whatsapp
                           }
-                          placeholder="0813-8555-0851"
+                          placeholder="085799203851"
                           onChange={(e) =>
                             handleUpdateFooterOverride({ whatsappText: e.target.value })
                           }
@@ -2695,6 +2697,39 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                     <Button variant="ghost" size="sm" onClick={onOpenBrandSettings}>
                       Ubah
                     </Button>
+                  </div>
+
+                  {/* Quick Brand Preset Switcher inside Editor */}
+                  <div className="space-y-1.5 border-b border-slate-100 pb-2.5">
+                    <span className="text-[10.5px] font-semibold text-slate-500">
+                      Ganti Brand Cepat
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {BRAND_PRESETS.map((preset) => {
+                        const active =
+                          brand.shortName.toUpperCase() ===
+                          preset.config.shortName.toUpperCase();
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => onSaveBrand(applyBrandPreset(preset, brand))}
+                            className={cn(
+                              'flex items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors',
+                              active
+                                ? 'border-ubsi-600 bg-ubsi-600 text-white shadow-sm'
+                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            )}
+                          >
+                            <span
+                              className="h-2.5 w-2.5 flex-shrink-0 rounded-full border border-white/60"
+                              style={{ backgroundColor: preset.config.primaryColor }}
+                            />
+                            <span className="truncate">{preset.config.shortName}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="space-y-1.5 text-xs">
