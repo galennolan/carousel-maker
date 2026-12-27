@@ -20,8 +20,34 @@ export interface ResolvedPalette {
   mutedColor: string;
   ruleColor: string;
   accentColor: string;
+  /** High-contrast foreground text color for boxes filled with `red` (dark ink on bright yellow!) */
+  onRed: string;
+  /** High-contrast foreground text color for boxes filled with `accentColor` */
+  onAccent: string;
+  /** High-contrast foreground text color for boxes filled with `navy` */
+  onNavy: string;
+  /** Readable accent color when rendered as text on light/white surfaces */
+  accentOnLight: string;
   isDark: boolean;
 }
+
+export const DARK_TECH_TOKENS = {
+  bgPrimary: '#090A0B',
+  cardSurface: '#121417',
+  headerBar: '#111316',
+  frameBorder: '#262B30',
+  badgeBorder: '#374151',
+  textPrimary: '#F3F4F6',
+  textSecondary: '#CBD5E1',
+  textMuted: '#6B7280',
+  watermark: '#1C1F24',
+  cyan: '#4CC9D8',
+  coral: '#F497A6',
+  softBlue: '#8CB4F5',
+  burgundyNode: '#7A1C32',
+  creamBorder: '#FDE6C4',
+  highlightGradient: 'linear-gradient(110deg, #D9D6F5 0%, #DCE8F7 52%, #F6F9D4 100%)',
+} as const;
 
 export function hexLuminance(hex: string): number {
   const clean = hex.replace('#', '');
@@ -97,6 +123,11 @@ export function resolvePalette(
         : '#FFFFFF'
       : red;
 
+  const onRed = isColorDark(red) ? '#FFFFFF' : '#0F172A';
+  const onAccent = isColorDark(safeAccent) ? '#FFFFFF' : '#0F172A';
+  const onNavy = isColorDark(navy) ? '#FFFFFF' : '#0F172A';
+  const accentOnLight = isColorDark(red) ? red : inkOnLight;
+
   return {
     backgroundColor,
     backgroundGradient,
@@ -115,6 +146,10 @@ export function resolvePalette(
     mutedColor: isDark ? 'rgba(255,255,255,0.84)' : charcoal,
     ruleColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(11,2,62,0.14)',
     accentColor: safeAccent,
+    onRed,
+    onAccent,
+    onNavy,
+    accentOnLight,
     isDark,
   };
 }

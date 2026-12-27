@@ -1,6 +1,7 @@
 import React from 'react';
 import { CutoutPngPortrait, ImageFrame } from '@/components/canvas/CanvasImageLayers';
 import {
+  DARK_TECH_TOKENS,
   UbsiBrandBar,
   getPatternStyle,
   parseLines,
@@ -78,7 +79,14 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
       (brandDefaultBg ? brandBackgroundToOverride(brandDefaultBg) : undefined);
 
     const palette = resolvePalette(bgPreset, brand, bgOverride);
-    const visualStyle: VisualStyleVariant = slide.visualStyle ?? 'ubsi-card';
+    const visualStyle: VisualStyleVariant =
+      slide.visualStyle ?? template.defaultVisualStyle ?? 'ubsi-card';
+    const isDarkTech =
+      visualStyle === 'dark-technical' ||
+      (isDynamicSlide(slide) && slide.blockLayout?.containerStyle === 'dark-technical');
+    const useDarkTechCanvasBg =
+      isDarkTech && (!slide.backgroundOverride || slide.backgroundOverride.mode === 'preset');
+    const effectiveIsDark = useDarkTechCanvasBg ? true : palette.isDark;
     const bgImageUrl = useAssetUrl(
       bgOverride?.mode === 'image' ? bgOverride.imageAssetRef : null,
       imageQuality,
@@ -158,7 +166,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                     style={{
                       padding: '8px 20px',
                       backgroundColor: palette.red,
-                      color: '#FFFFFF',
+                      color: palette.onRed,
                       fontFamily: brand.fontHeading,
                       fontSize: 18,
                       fontWeight: 800,
@@ -353,7 +361,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                     alignSelf: 'flex-start',
                     padding: '9px 22px',
                     backgroundColor: palette.red,
-                    color: '#FFFFFF',
+                    color: palette.onRed,
                     fontFamily: brand.fontHeading,
                     fontSize: 20,
                     fontWeight: 800,
@@ -426,7 +434,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                       alignSelf: 'flex-start',
                       padding: '14px 26px',
                       backgroundColor: palette.navy,
-                      color: '#FFFFFF',
+                      color: palette.onNavy,
                       fontFamily: brand.fontHeading,
                       fontSize: 20,
                       fontWeight: 800,
@@ -480,7 +488,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                 style={{
                   flex: 1,
                   backgroundColor: palette.red,
-                  color: '#FFFFFF',
+                  color: palette.onRed,
                   padding: '18px 28px',
                   fontFamily: brand.fontHeading,
                   fontSize: 23,
@@ -582,7 +590,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                         style={{
                           padding: '8px 18px',
                           backgroundColor: palette.navy,
-                          color: '#FFFFFF',
+                          color: palette.onNavy,
                           fontFamily: brand.fontHeading,
                           fontSize: 18,
                           fontWeight: 700,
@@ -786,7 +794,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                       display: 'inline-block',
                       padding: '8px 22px',
                       backgroundColor: palette.red,
-                      color: '#FFFFFF',
+                      color: palette.onRed,
                       fontFamily: brand.fontHeading,
                       fontSize: 19,
                       fontWeight: 700,
@@ -845,7 +853,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                         style={{
                           flex: 5,
                           backgroundColor: palette.navy,
-                          color: '#FFFFFF',
+                          color: palette.onNavy,
                           padding: '28px 30px',
                           display: 'flex',
                           flexDirection: 'column',
@@ -864,7 +872,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                           style={{
                             flex: 1,
                             backgroundColor: palette.red,
-                            color: '#FFFFFF',
+                            color: palette.onRed,
                             padding: '20px 22px',
                             display: 'flex',
                             alignItems: 'flex-end',
@@ -958,7 +966,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                         alignSelf: 'flex-start',
                         padding: '6px 16px',
                         backgroundColor: palette.red,
-                        color: '#FFFFFF',
+                        color: palette.onRed,
                         fontFamily: brand.fontHeading,
                         fontSize: 17,
                         fontWeight: 700,
@@ -991,7 +999,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                       minWidth: 84,
                       height: 84,
                       backgroundColor: palette.red,
-                      color: '#FFFFFF',
+                      color: palette.onRed,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1145,7 +1153,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                         style={{
                           padding: '5px 12px',
                           backgroundColor: palette.navy,
-                          color: '#FFFFFF',
+                          color: palette.onNavy,
                           fontFamily: brand.fontHeading,
                           fontSize: 18,
                           fontWeight: 800,
@@ -1160,7 +1168,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                         style={{
                           padding: '5px 14px',
                           backgroundColor: palette.red,
-                          color: '#FFFFFF',
+                          color: palette.onRed,
                           fontFamily: brand.fontHeading,
                           fontSize: 16,
                           fontWeight: 700,
@@ -1242,7 +1250,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                         alignSelf: 'flex-start',
                         padding: '6px 14px',
                         backgroundColor: palette.red,
-                        color: '#FFFFFF',
+                        color: palette.onRed,
                         fontFamily: brand.fontHeading,
                         fontSize: 16,
                         fontWeight: 700,
@@ -1278,7 +1286,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                         style={{
                           flex: 1,
                           backgroundColor: palette.red,
-                          color: '#FFFFFF',
+                          color: palette.onRed,
                           padding: '22px 24px',
                         }}
                       >
@@ -1390,7 +1398,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                           alignSelf: 'flex-start',
                           padding: '6px 14px',
                           backgroundColor: palette.navy,
-                          color: '#FFFFFF',
+                          color: palette.onNavy,
                           fontFamily: brand.fontHeading,
                           fontSize: 16,
                           fontWeight: 700,
@@ -1566,7 +1574,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                         marginTop: 10,
                         padding: '20px 44px',
                         backgroundColor: palette.red,
-                        color: '#FFFFFF',
+                        color: palette.onRed,
                         fontFamily: brand.fontHeading,
                         fontSize: 25,
                         fontWeight: 800,
@@ -1608,7 +1616,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                 style={{
                   padding: '8px 18px',
                   backgroundColor: palette.red,
-                  color: '#FFFFFF',
+                  color: palette.onRed,
                   fontFamily: brand.fontHeading,
                   fontSize: 26,
                   fontWeight: 800,
@@ -1663,7 +1671,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
           {v.meta1 || v.meta2 ? (
             <div style={{ display: 'flex', gap: 16 }}>
               {v.meta1 ? (
-                <div style={{ flex: 1, padding: '16px 20px', backgroundColor: palette.red, color: '#FFFFFF', fontSize: 22, fontWeight: 700 }}>
+                <div style={{ flex: 1, padding: '16px 20px', backgroundColor: palette.red, color: palette.onRed, fontSize: 22, fontWeight: 700 }}>
                   {v.meta1}
                 </div>
               ) : null}
@@ -1706,7 +1714,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                   display: 'inline-block',
                   padding: '18px 34px',
                   backgroundColor: palette.red,
-                  color: '#FFFFFF',
+                  color: palette.onRed,
                   fontFamily: brand.fontHeading,
                   fontSize: 24,
                   fontWeight: 800,
@@ -1844,14 +1852,390 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
       );
     };
 
+    // =========================================================================
+    // STYLE 4: DARK TECHNICAL CAROUSEL (Minimalist Dark Mode / Technical AI)
+    // =========================================================================
+    const renderDarkTechnicalBody = () => {
+      const dt = DARK_TECH_TOKENS;
+      const isCover = layoutDef.layout === 'cover' || slideIndex === 0;
+      const parsed = parseLines(v.body || '');
+      const hasImage = Boolean(v.image);
+      const metas = [v.meta1, v.meta2, v.meta3].filter(Boolean);
+      const stepAccents = [dt.cyan, dt.coral, dt.softBlue];
+
+      return (
+        <div
+          style={{
+            flex: 1,
+            padding: '22px 62px 20px 62px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            gap: 24,
+            position: 'relative',
+          }}
+        >
+          {/* Inner Technical Framed Surface */}
+          <div
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              gap: 22,
+              padding: isCover ? '44px 48px' : '36px 42px',
+              backgroundColor: 'rgba(18, 20, 23, 0.72)',
+              border: `1.5px solid ${dt.frameBorder}`,
+              borderRadius: 16,
+              position: 'relative',
+              zIndex: zText,
+              boxShadow: '0 0 42px rgba(220, 232, 247, 0.045)',
+            }}
+          >
+            {/* Top Technical Header Strip */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 14,
+                paddingBottom: 14,
+                borderBottom: `1px solid ${dt.frameBorder}`,
+              }}
+            >
+              {v.badge ? (
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    padding: '7px 18px',
+                    borderRadius: 999,
+                    backgroundColor: dt.headerBar,
+                    border: `1.5px solid ${dt.badgeBorder}`,
+                    fontFamily: brand.fontHeading,
+                    fontSize: 16,
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                    color: dt.textSecondary,
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      backgroundColor: dt.cyan,
+                      boxShadow: `0 0 10px ${dt.cyan}`,
+                      flexShrink: 0,
+                    }}
+                  />
+                  {v.badge}
+                </span>
+              ) : (
+                <span
+                  style={{
+                    fontFamily: 'Consolas, "Courier New", monospace',
+                    fontSize: 15,
+                    fontWeight: 600,
+                    letterSpacing: '0.12em',
+                    color: dt.textMuted,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {brand.shortName} // TECHNICAL SERIES
+                </span>
+              )}
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span
+                  style={{
+                    fontFamily: 'Consolas, "Courier New", monospace',
+                    fontSize: 16,
+                    fontWeight: 700,
+                    color: dt.softBlue,
+                  }}
+                >
+                  {String(slideIndex + 1).padStart(2, '0')} /{' '}
+                  {String(totalSlides).padStart(2, '0')}
+                </span>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: dt.cyan }} />
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: dt.coral }} />
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: dt.softBlue }} />
+                </div>
+              </div>
+            </div>
+
+            {/* Cover Iridescent Gradient Title OR Solid Light Section Heading */}
+            {v.headline ? (
+              <h1
+                style={{
+                  margin: 0,
+                  fontFamily: brand.fontHeading,
+                  fontSize: Math.round((isCover ? 66 : 48) * headingScale),
+                  fontWeight: isCover ? 800 : 700,
+                  lineHeight: 1.12,
+                  letterSpacing: '-0.025em',
+                  textAlign: 'left',
+                  ...(isCover
+                    ? {
+                        color: '#E6E9F5',
+                        backgroundImage: dt.highlightGradient,
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent',
+                      }
+                    : { color: dt.textPrimary }),
+                }}
+              >
+                {v.headline}
+              </h1>
+            ) : null}
+
+            {v.subtitle ? (
+              <p
+                style={{
+                  margin: 0,
+                  fontFamily: brand.fontBody,
+                  fontSize: Math.round(25 * bodyScale),
+                  lineHeight: 1.5,
+                  color: dt.textSecondary,
+                }}
+              >
+                {v.subtitle}
+              </p>
+            ) : null}
+
+            {/* Optional Technical Framed Image */}
+            {hasImage ? (
+              <div
+                style={{
+                  borderRadius: 12,
+                  border: `1px solid ${dt.frameBorder}`,
+                  backgroundColor: dt.headerBar,
+                  overflow: 'hidden',
+                  position: 'relative',
+                  zIndex: zImage,
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '9px 16px',
+                    backgroundColor: dt.headerBar,
+                    borderBottom: `1px solid ${dt.frameBorder}`,
+                  }}
+                >
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <span style={{ width: 9, height: 9, borderRadius: '50%', backgroundColor: dt.coral }} />
+                    <span style={{ width: 9, height: 9, borderRadius: '50%', backgroundColor: dt.creamBorder }} />
+                    <span style={{ width: 9, height: 9, borderRadius: '50%', backgroundColor: dt.cyan }} />
+                  </div>
+                  <span
+                    style={{
+                      fontFamily: 'Consolas, "Courier New", monospace',
+                      fontSize: 13,
+                      color: dt.textMuted,
+                    }}
+                  >
+                    diagram_preview.png
+                  </span>
+                </div>
+                <ImageFrame
+                  assetRef={v.image}
+                  height={parsed.lines.length > 0 ? 270 : 380}
+                  imageQuality={imageQuality}
+                  assetOverrides={assetOverrides}
+                  placeholderBg={dt.cardSurface}
+                  placeholderColor={dt.textMuted}
+                  borderRadius={0}
+                  {...imgFreeFlowProps}
+                />
+              </div>
+            ) : null}
+
+            {/* Stacked Step Cards OR High-Contrast Body */}
+            {parsed.lines.length > 1 || parsed.isList ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {parsed.lines.slice(0, 5).map((line, i) => {
+                  const barColor = stepAccents[i % stepAccents.length];
+                  const isFirst = i === 0;
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 18,
+                        padding: '18px 22px',
+                        backgroundColor: dt.cardSurface,
+                        border: `1px solid ${dt.frameBorder}`,
+                        borderLeft: `4px solid ${barColor}`,
+                        borderRadius: 12,
+                        boxShadow: isFirst ? '0 0 24px rgba(220, 232, 247, 0.06)' : 'none',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontFamily: 'Consolas, "Courier New", monospace',
+                          fontSize: 18,
+                          fontWeight: 800,
+                          color: barColor,
+                          paddingTop: 2,
+                          flexShrink: 0,
+                        }}
+                      >
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                      <span
+                        style={{
+                          fontFamily: brand.fontBody,
+                          fontSize: Math.round(23 * bodyScale),
+                          lineHeight: 1.45,
+                          color: dt.textPrimary,
+                        }}
+                      >
+                        {line}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : v.body ? (
+              <div
+                style={{
+                  padding: '22px 26px',
+                  backgroundColor: dt.cardSurface,
+                  border: `1px solid ${dt.frameBorder}`,
+                  borderLeft: `4px solid ${dt.cyan}`,
+                  borderRadius: 12,
+                }}
+              >
+                <p
+                  style={{
+                    margin: 0,
+                    fontFamily: brand.fontBody,
+                    fontSize: Math.round(25 * bodyScale),
+                    lineHeight: 1.56,
+                    color: dt.textSecondary,
+                    whiteSpace: 'pre-line',
+                  }}
+                >
+                  {v.body}
+                </p>
+              </div>
+            ) : null}
+
+            {/* Soft-Blue Technical Matrix Grid for Metadata */}
+            {metas.length > 0 ? (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: `repeat(${metas.length}, minmax(0, 1fr))`,
+                  gap: 12,
+                }}
+              >
+                {metas.map((m, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      padding: '14px 18px',
+                      backgroundColor: dt.cardSurface,
+                      border: `1px solid rgba(140, 180, 245, 0.28)`,
+                      borderTop: `3px solid ${dt.softBlue}`,
+                      borderRadius: 10,
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontFamily: 'Consolas, "Courier New", monospace',
+                        fontSize: 13,
+                        fontWeight: 700,
+                        color: dt.softBlue,
+                        letterSpacing: '0.08em',
+                        marginBottom: 4,
+                      }}
+                    >
+                      NODE_0{idx + 1}
+                    </div>
+                    <div
+                      style={{
+                        fontFamily: brand.fontBody,
+                        fontSize: 20,
+                        fontWeight: 600,
+                        color: dt.textPrimary,
+                      }}
+                    >
+                      {m}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {/* Burgundy Focus Node (Note) */}
+            {v.note ? (
+              <div
+                style={{
+                  padding: '16px 22px',
+                  backgroundColor: 'rgba(122, 28, 50, 0.42)',
+                  border: `1.5px solid ${dt.creamBorder}`,
+                  borderRadius: 12,
+                  fontFamily: brand.fontBody,
+                  fontSize: 21,
+                  lineHeight: 1.45,
+                  color: dt.textPrimary,
+                  boxShadow: '0 0 22px rgba(253, 230, 196, 0.1)',
+                }}
+              >
+                {v.note}
+              </div>
+            ) : null}
+
+            {/* CTA Pill with Soft White Outer Glow */}
+            {v.cta ? (
+              <div style={{ paddingTop: 4 }}>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: '15px 30px',
+                    borderRadius: 999,
+                    backgroundColor: dt.burgundyNode,
+                    border: `1.5px solid ${dt.creamBorder}`,
+                    color: dt.textPrimary,
+                    fontFamily: brand.fontHeading,
+                    fontSize: 22,
+                    fontWeight: 700,
+                    boxShadow: '0 0 26px rgba(253, 230, 196, 0.18)',
+                  }}
+                >
+                  {v.cta}
+                  <span style={{ color: dt.cyan }}>→</span>
+                </span>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      );
+    };
+
+    const watermarkHandle = (brand.instagram || brand.shortName || 'STUDIO').replace(/^@/, '@');
+
     return (
       <div
         style={{
           width,
           height,
-          backgroundColor: palette.backgroundColor,
-          backgroundImage: palette.backgroundGradient,
-          color: palette.textColor,
+          backgroundColor: useDarkTechCanvasBg
+            ? DARK_TECH_TOKENS.bgPrimary
+            : palette.backgroundColor,
+          backgroundImage: useDarkTechCanvasBg ? undefined : palette.backgroundGradient,
+          color: useDarkTechCanvasBg ? DARK_TECH_TOKENS.textPrimary : palette.textColor,
           display: 'flex',
           flexDirection: 'column',
           position: 'relative',
@@ -1861,6 +2245,53 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
           userSelect: 'none',
         }}
       >
+        {/* Dark Technical Diagonal Tiled Watermark & Outer Frame */}
+        {isDarkTech ? (
+          <>
+            <div
+              style={{
+                position: 'absolute',
+                inset: -160,
+                zIndex: zPattern,
+                pointerEvents: 'none',
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, 1fr)',
+                gap: '120px 60px',
+                transform: 'rotate(-24deg)',
+                alignContent: 'center',
+                justifyItems: 'center',
+              }}
+            >
+              {Array.from({ length: 15 }).map((_, idx) => (
+                <span
+                  key={idx}
+                  style={{
+                    fontFamily: 'Consolas, "Courier New", monospace',
+                    fontSize: 26,
+                    fontWeight: 700,
+                    letterSpacing: '0.14em',
+                    color: DARK_TECH_TOKENS.watermark,
+                    opacity: 0.72,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {watermarkHandle}
+                </span>
+              ))}
+            </div>
+            <div
+              style={{
+                position: 'absolute',
+                inset: 18,
+                zIndex: zPattern,
+                borderRadius: 16,
+                border: `1.5px solid ${DARK_TECH_TOKENS.frameBorder}`,
+                pointerEvents: 'none',
+              }}
+            />
+          </>
+        ) : null}
+
         {/* Background Photo Layer (Base zIndex 0) */}
         {bgOverride?.mode === 'image' && bgImageUrl ? (
           <>
@@ -1929,7 +2360,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
             <div style={{ position: 'relative', zIndex: zHeader, flexShrink: 0 }}>
               <LockedBrandHeader
                 brand={brand}
-                isDarkBackground={palette.isDark}
+                isDarkBackground={effectiveIsDark}
                 slideIndex={slideIndex}
                 totalSlides={totalSlides}
                 imageQuality={imageQuality}
@@ -1963,6 +2394,8 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
                 onBlockImagePositionChange={onBlockImagePositionChange}
                 onBlockPlaceholderClick={onBlockPlaceholderClick}
               />
+            ) : visualStyle === 'dark-technical' ? (
+              renderDarkTechnicalBody()
             ) : (
               renderBespokeLayout() ??
               (visualStyle === 'bold-poster'
@@ -1977,7 +2410,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
             <div style={{ position: 'relative', zIndex: zFooter, flexShrink: 0 }}>
               <LockedBrandFooter
                 brand={brand}
-                isDarkBackground={palette.isDark}
+                isDarkBackground={effectiveIsDark}
                 slideIndex={slideIndex}
                 totalSlides={totalSlides}
                 imageQuality={imageQuality}

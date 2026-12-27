@@ -1,0 +1,145 @@
+{
+  "id": "dark-technical-carousel",
+  "name": "Dark Technical Carousel",
+  "category": "Teknologi & AI",
+  "version": "1.0.0",
+  "description": "Gaya minimalis dark mode (#090A0B) untuk edukasi AI, coding, dan arsitektur teknis dengan judul gradasi pastel, step cards cyan, dan aksen glow lembut.",
+  "aspectRatioLabel": "4:5 (1080×1350)",
+  "defaultVisualStyle": "dark-technical",
+  "dimensions": {
+    "width": 1080,
+    "height": 1350
+  },
+  "typography": {
+    "headingScale": 1,
+    "bodyScale": 1,
+    "lineHeight": 1.48
+  },
+  "backgroundPresets": [
+    {
+      "id": "obsidian-dark",
+      "name": "Obsidian Dark",
+      "backgroundColor": "#090A0B",
+      "surfaceColor": "#121417",
+      "textColor": "#F3F4F6",
+      "mutedColor": "#CBD5E1"
+    },
+    {
+      "id": "deep-slate",
+      "name": "Deep Slate",
+      "backgroundColor": "#111316",
+      "surfaceColor": "#181B20",
+      "textColor": "#F3F4F6",
+      "mutedColor": "#CBD5E1"
+    }
+  ],
+  "lockedComponents": ["brand-header", "brand-footer"],
+  "slideLayouts": [
+    {
+      "id": "tech-cover",
+      "name": "Cover Dark Tech",
+      "layout": "cover",
+      "description": "Judul besar iridescent pastel gradient di atas kanvas #090A0B.",
+      "defaultBackgroundId": "obsidian-dark",
+      "slots": [
+        { "key": "badge", "label": "Badge Pill", "type": "badge", "maxLength": 36, "placeholder": "AI ARCHITECTURE" },
+        { "key": "headline", "label": "Judul Cover", "type": "text", "maxLength": 72, "required": true, "placeholder": "Cara Kerja Attention di LLM Modern" },
+        { "key": "subtitle", "label": "Subjudul", "type": "textarea", "maxLength": 140, "placeholder": "Panduan visual singkat memahami mekanisme token hingga output model." },
+        { "key": "cta", "label": "Teks Ajakan", "type": "cta", "maxLength": 36, "placeholder": "Geser untuk detail" }
+      ]
+    },
+    {
+      "id": "tech-steps",
+      "name": "Step Cards Teknis",
+      "layout": "content-list",
+      "description": "Kartu langkah bertumpuk (#121417) dengan garis aksen cyan #4CC9D8 di sisi kiri.",
+      "defaultBackgroundId": "obsidian-dark",
+      "slots": [
+        { "key": "badge", "label": "Badge Pill", "type": "badge", "maxLength": 32, "placeholder": "PIPELINE // 01" },
+        { "key": "headline", "label": "Judul Bagian", "type": "text", "maxLength": 64, "required": true },
+        { "key": "body", "label": "Daftar Langkah (1 baris = 1 kartu)", "type": "textarea", "maxLength": 360, "helperText": "Awali setiap baris dengan '- ' untuk membuat kartu langkah terpisah." },
+        { "key": "note", "label": "Highlight Callout", "type": "text", "maxLength": 120 }
+      ]
+    },
+    {
+      "id": "tech-diagram",
+      "name": "Diagram & Penjelasan",
+      "layout": "split-image",
+      "description": "Bingkai diagram/screenshot teknis dengan header bar #111316 dan matriks metadata.",
+      "defaultBackgroundId": "obsidian-dark",
+      "slots": [
+        { "key": "badge", "label": "Badge Pill", "type": "badge", "maxLength": 32, "placeholder": "VISUAL DIAGRAM" },
+        { "key": "headline", "label": "Judul Diagram", "type": "text", "maxLength": 60, "required": true },
+        { "key": "image", "label": "Gambar Diagram / Screenshot", "type": "image" },
+        { "key": "body", "label": "Penjelasan Singkat", "type": "textarea", "maxLength": 220 },
+        { "key": "meta1", "label": "Node 01", "type": "text", "maxLength": 32 },
+        { "key": "meta2", "label": "Node 02", "type": "text", "maxLength": 32 },
+        { "key": "meta3", "label": "Node 03", "type": "text", "maxLength": 32 }
+      ]
+    },
+    {
+      "id": "tech-closing",
+      "name": "Penutup & CTA",
+      "layout": "cta-closing",
+      "description": "Ringkasan poin akhir dan tombol CTA fokus dengan glow lembut.",
+      "defaultBackgroundId": "obsidian-dark",
+      "slots": [
+        { "key": "badge", "label": "Badge Pill", "type": "badge", "maxLength": 32, "placeholder": "KEY TAKEAWAY" },
+        { "key": "headline", "label": "Judul Penutup", "type": "text", "maxLength": 68, "required": true },
+        { "key": "body", "label": "Ringkasan", "type": "textarea", "maxLength": 240 },
+        { "key": "note", "label": "Catatan Fokus", "type": "text", "maxLength": 120 },
+        { "key": "cta", "label": "Tombol CTA", "type": "cta", "maxLength": 40 }
+      ]
+    }
+  ],
+  "initialSlides": [
+    {
+      "layoutId": "tech-cover",
+      "backgroundId": "obsidian-dark",
+      "visualStyle": "dark-technical",
+      "values": {
+        "badge": "AI ENGINEERING SERIES",
+        "headline": "Memahami Arsitektur Transformer dalam 4 Slide",
+        "subtitle": "Bedah ringkas alur tokenisasi, matriks attention, hingga generasi respons pada model AI modern.",
+        "cta": "Geser untuk mulai"
+      }
+    },
+    {
+      "layoutId": "tech-steps",
+      "backgroundId": "obsidian-dark",
+      "visualStyle": "dark-technical",
+      "values": {
+        "badge": "WORKFLOW // 01",
+        "headline": "3 Tahap Utama Pemrosesan Teks",
+        "body": "- Tokenization: memecah kalimat menjadi unit token numerik.\n- Self-Attention: menghitung relasi konteks antar setiap token.\n- Feed-Forward & Output: memprediksi token berikutnya paling relevan.",
+        "note": "Kunci akurasi LLM terletak pada bobot relasi konteks di layer Self-Attention."
+      }
+    },
+    {
+      "layoutId": "tech-diagram",
+      "backgroundId": "obsidian-dark",
+      "visualStyle": "dark-technical",
+      "values": {
+        "badge": "ARCHITECTURE VIEW",
+        "headline": "Struktur Matriks Query, Key & Value",
+        "image": "",
+        "body": "Setiap token diproyeksikan menjadi tiga vektor paralel untuk mengukur seberapa kuat satu kata memengaruhi kata lainnya.",
+        "meta1": "Query (Q)",
+        "meta2": "Key (K)",
+        "meta3": "Value (V)"
+      }
+    },
+    {
+      "layoutId": "tech-closing",
+      "backgroundId": "obsidian-dark",
+      "visualStyle": "dark-technical",
+      "values": {
+        "badge": "SIMPAN & PRAKTIKKAN",
+        "headline": "Siap Bangun Proyek AI Pertamamu?",
+        "body": "Mulai dari eksperimen kecil, pahami alur datanya, lalu kembangkan menjadi solusi nyata.",
+        "note": "Simpan carousel ini sebagai referensi belajar cepat kapan saja.",
+        "cta": "Follow untuk seri berikutnya"
+      }
+    }
+  ]
+}

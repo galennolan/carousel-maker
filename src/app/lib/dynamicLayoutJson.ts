@@ -140,8 +140,8 @@ export function generateDynamicLayoutPrompt(params: {
     `  * Solid:    { "mode": "solid", "color": "${primary}", "pattern": "none"|"grid"|"dots"|"lines"|"corner-frame" }`,
     `  * Gradasi:  { "mode": "gradient", "from": "${primary}", "to": "${accent}", "angle": 135, "pattern": "dots" }`,
     `- layout:`,
-    `  { "containerStyle": "direct"|"ubsi-card", "verticalAlign": "top"|"center"|"bottom"|"space-between", "padding": "sm"|"md"|"lg", "gap": 22 }`,
-    `  (Gunakan "ubsi-card" untuk kotak putih rapi di tengah slide, atau "direct" agar teks & PNG tampil langsung di atas background.)`,
+    `  { "containerStyle": "direct"|"ubsi-card"|"dark-technical", "verticalAlign": "top"|"center"|"bottom"|"space-between", "padding": "sm"|"md"|"lg", "gap": 22 }`,
+    `  (Gunakan "ubsi-card" untuk kotak putih rapi, "dark-technical" untuk gaya Dark Technical Carousel #090A0B + step cards cyan + judul pastel gradient, atau "direct" langsung di atas background.)`,
   ].join('\n');
 
   const rules = [
@@ -367,7 +367,9 @@ function parseBlockLayoutSpec(raw: unknown): SlideBlockLayout | undefined {
 
   const containerRaw = cleanString(obj.containerStyle);
   const containerStyle =
-    containerRaw === 'direct' || containerRaw === 'ubsi-card'
+    containerRaw === 'direct' ||
+    containerRaw === 'ubsi-card' ||
+    containerRaw === 'dark-technical'
       ? containerRaw
       : undefined;
 

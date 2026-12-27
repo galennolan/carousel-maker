@@ -3,6 +3,7 @@ import { assertValidTemplate } from '@/templates/schema';
 import type { ProjectRecord, SlideData, TemplateConfig } from '@/types/studio';
 
 import ubsiOfficialRaw from '@/templates/configs/ubsi-official.json';
+import darkTechnicalCarouselRaw from '@/templates/configs/dark-technical-carousel.json';
 import studentFinalProjectRaw from '@/templates/configs/student-final-project.json';
 import tipsEducationRaw from '@/templates/configs/tips-education.json';
 import technologyAiRaw from '@/templates/configs/technology-ai.json';
@@ -17,6 +18,7 @@ import careerOpportunityRaw from '@/templates/configs/career-opportunity.json';
 
 const RAW_TEMPLATES: unknown[] = [
   ubsiOfficialRaw,
+  darkTechnicalCarouselRaw,
   studentFinalProjectRaw,
   tipsEducationRaw,
   technologyAiRaw,
@@ -50,7 +52,8 @@ export function createSlideFromLayout(
   template: TemplateConfig,
   layoutId: string,
   backgroundId?: string,
-  initialValues?: Record<string, string>
+  initialValues?: Record<string, string>,
+  visualStyle?: SlideData['visualStyle']
 ): SlideData {
   const layout =
     template.slideLayouts.find((l) => l.id === layoutId) ?? template.slideLayouts[0];
@@ -71,6 +74,7 @@ export function createSlideFromLayout(
     layoutId: layout.id,
     backgroundId:
       backgroundId ?? layout.defaultBackgroundId ?? template.backgroundPresets[0].id,
+    visualStyle: visualStyle ?? template.defaultVisualStyle,
     values,
   };
 }
@@ -81,7 +85,13 @@ export function createProjectFromTemplate(
 ): ProjectRecord {
   const now = Date.now();
   const slides: SlideData[] = template.initialSlides.map((s) =>
-    createSlideFromLayout(template, s.layoutId, s.backgroundId, s.values)
+    createSlideFromLayout(
+      template,
+      s.layoutId,
+      s.backgroundId,
+      s.values,
+      s.visualStyle ?? template.defaultVisualStyle
+    )
   );
 
   return {

@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CutoutPngPortrait, ImageFrame } from '@/components/canvas/CanvasImageLayers';
-import { UbsiBrandBar, isColorDark, type ResolvedPalette } from '@/components/canvas/canvasPalette';
+import {
+  DARK_TECH_TOKENS,
+  UbsiBrandBar,
+  isColorDark,
+  type ResolvedPalette,
+} from '@/components/canvas/canvasPalette';
 import type {
   BrandConfig,
   LeafSlideBlock,
@@ -88,16 +93,30 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
 
     const containerStyle = blockLayout?.containerStyle ?? 'direct';
     const insideCard = containerStyle === 'ubsi-card';
+    const isDarkTech = containerStyle === 'dark-technical';
+    const dt = DARK_TECH_TOKENS;
     const gap = Math.max(8, Math.min(56, blockLayout?.gap ?? 22));
     const pad = PADDING_MAP[blockLayout?.padding ?? 'md'];
     const justifyContent = JUSTIFY_MAP[blockLayout?.verticalAlign ?? 'center'];
 
-    // Effective surface palette depending on direct-on-canvas vs white UBSI card
-    const surfaceIsDark = insideCard ? false : palette.isDark;
-    const inkPrimary = insideCard ? palette.cardText : palette.textColor;
-    const inkMuted = insideCard ? palette.cardMuted : palette.mutedColor;
-    const inkRule = insideCard ? 'rgba(11,2,62,0.14)' : palette.ruleColor;
-    const accent = insideCard ? palette.red : palette.accentColor;
+    // Effective surface palette depending on direct-on-canvas vs white UBSI card vs Dark Technical
+    const surfaceIsDark = isDarkTech ? true : insideCard ? false : palette.isDark;
+    const inkPrimary = isDarkTech
+      ? dt.textPrimary
+      : insideCard
+        ? palette.cardText
+        : palette.textColor;
+    const inkMuted = isDarkTech
+      ? dt.textSecondary
+      : insideCard
+        ? palette.cardMuted
+        : palette.mutedColor;
+    const inkRule = isDarkTech
+      ? dt.frameBorder
+      : insideCard
+        ? 'rgba(11,2,62,0.14)'
+        : palette.ruleColor;
+    const accent = isDarkTech ? dt.cyan : insideCard ? palette.red : palette.accentColor;
     const accentFg = isColorDark(accent) ? '#FFFFFF' : '#0F172A';
     const navyFg = isColorDark(palette.navy) ? '#FFFFFF' : '#0F172A';
 
@@ -112,6 +131,52 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
         case 'badge': {
           const align = block.align ?? 'left';
           const tone = block.tone ?? 'accent';
+          if (isDarkTech) {
+            const dotColor =
+              tone === 'navy' ? dt.softBlue : tone === 'light' ? dt.coral : dt.cyan;
+            return (
+              <div
+                key={block.id}
+                style={{
+                  position: 'relative',
+                  zIndex: layerZText,
+                  display: 'flex',
+                  justifyContent: ALIGN_TO_FLEX[align],
+                }}
+              >
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    padding: inNarrowColumn ? '6px 14px' : '7px 18px',
+                    borderRadius: 999,
+                    backgroundColor: dt.headerBar,
+                    border: `1.5px solid ${dt.badgeBorder}`,
+                    fontFamily: brand.fontHeading,
+                    fontSize: Math.round(16 * colFactor),
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                    color: dt.textSecondary,
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      backgroundColor: dotColor,
+                      boxShadow: `0 0 8px ${dotColor}`,
+                      flexShrink: 0,
+                    }}
+                  />
+                  {block.text}
+                </span>
+              </div>
+            );
+          }
+
           const toneStyle: React.CSSProperties =
             tone === 'navy'
               ? { backgroundColor: palette.navy, color: navyFg }
@@ -180,8 +245,11 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                 <div
                   style={{
                     width: 68,
-                    height: 6,
+                    height: isDarkTech ? 4 : 6,
                     backgroundColor: accent,
+                    backgroundImage: isDarkTech
+                      ? `linear-gradient(90deg, ${dt.cyan}, ${dt.coral})`
+                      : undefined,
                     borderRadius: 2,
                   }}
                 />
@@ -194,8 +262,15 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                   fontWeight: 800,
                   lineHeight: 1.1,
                   letterSpacing: '-0.028em',
-                  color: inkPrimary,
                   wordBreak: 'break-word',
+                  ...(isDarkTech && (block.size === 'xl' || block.size === 'lg')
+                    ? {
+                        color: '#E6E9F5',
+                        backgroundImage: dt.highlightGradient,
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent',
+                      }
+                    : { color: inkPrimary }),
                 }}
               >
                 {block.text}
@@ -247,7 +322,10 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                 gap: 12,
               }}
             >
-              {block.items.map((item, idx) => (
+              {block.items.map((item, idx) => {
+                const dtBarColors = [dt.cyan, dt.coral, dt.softBlue];
+                const dtBar = dtBarColors[idx % dtBarColors.length];
+                return (
                 <div
                   key={idx}
                   style={{
@@ -255,13 +333,28 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                     alignItems: 'flex-start',
                     gap: 16,
                     padding: inNarrowColumn ? '12px 14px' : '15px 18px',
-                    backgroundColor: surfaceIsDark
-                      ? 'rgba(255,255,255,0.08)'
-                      : idx % 2 === 0
-                        ? '#F2F2F2'
-                        : '#FAFAFA',
-                    borderLeft: `4px solid ${idx === 0 ? accent : surfaceIsDark ? 'rgba(255,255,255,0.35)' : palette.navy}`,
-                    borderRadius: 3,
+                    backgroundColor: isDarkTech
+                      ? dt.cardSurface
+                      : surfaceIsDark
+                        ? 'rgba(255,255,255,0.08)'
+                        : idx % 2 === 0
+                          ? '#F2F2F2'
+                          : '#FAFAFA',
+                    border: isDarkTech ? `1px solid ${dt.frameBorder}` : 'none',
+                    borderLeft: `4px solid ${
+                      isDarkTech
+                        ? dtBar
+                        : idx === 0
+                          ? accent
+                          : surfaceIsDark
+                            ? 'rgba(255,255,255,0.35)'
+                            : palette.navy
+                    }`,
+                    borderRadius: isDarkTech ? 12 : 3,
+                    boxShadow:
+                      isDarkTech && idx === 0
+                        ? '0 0 24px rgba(220, 232, 247, 0.06)'
+                        : 'none',
                   }}
                 >
                   {listStyle === 'numbered' ? (
@@ -269,13 +362,24 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                       style={{
                         minWidth: 32,
                         height: 32,
-                        borderRadius: 3,
-                        backgroundColor: idx === 0 ? palette.red : palette.navy,
-                        color: '#FFFFFF',
+                        borderRadius: isDarkTech ? 6 : 3,
+                        backgroundColor: isDarkTech
+                          ? dt.headerBar
+                          : idx === 0
+                            ? palette.red
+                            : palette.navy,
+                        border: isDarkTech ? `1px solid ${dt.badgeBorder}` : 'none',
+                        color: isDarkTech
+                          ? dtBar
+                          : idx === 0
+                            ? palette.onRed
+                            : palette.onNavy,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontFamily: brand.fontHeading,
+                        fontFamily: isDarkTech
+                          ? 'Consolas, "Courier New", monospace'
+                          : brand.fontHeading,
                         fontSize: 16,
                         fontWeight: 800,
                         flexShrink: 0,
@@ -287,7 +391,7 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                   ) : listStyle === 'check' ? (
                     <span
                       style={{
-                        color: accent,
+                        color: isDarkTech ? dtBar : accent,
                         fontWeight: 900,
                         fontSize: fontSize,
                         lineHeight: 1.25,
@@ -302,7 +406,7 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                         width: 10,
                         height: 10,
                         borderRadius: 2,
-                        backgroundColor: accent,
+                        backgroundColor: isDarkTech ? dtBar : accent,
                         marginTop: Math.round(fontSize * 0.45),
                         flexShrink: 0,
                       }}
@@ -322,17 +426,34 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                     {item}
                   </span>
                 </div>
-              ))}
+              );
+              })}
             </div>
           );
         }
 
         case 'code': {
-          const isDarkCode = (block.theme ?? 'dark') === 'dark';
-          const headerBg = isDarkCode ? '#111827' : '#E4E4E7';
-          const bodyBg = isDarkCode ? '#1A1A1A' : '#F8FAFC';
-          const codeColor = isDarkCode ? '#F8FAFC' : '#0B023E';
-          const borderCol = isDarkCode ? 'rgba(255,255,255,0.16)' : 'rgba(11,2,62,0.16)';
+          const isDarkCode = isDarkTech ? true : (block.theme ?? 'dark') === 'dark';
+          const headerBg = isDarkTech
+            ? dt.headerBar
+            : isDarkCode
+              ? '#111827'
+              : '#E4E4E7';
+          const bodyBg = isDarkTech
+            ? dt.cardSurface
+            : isDarkCode
+              ? '#1A1A1A'
+              : '#F8FAFC';
+          const codeColor = isDarkTech
+            ? dt.textPrimary
+            : isDarkCode
+              ? '#F8FAFC'
+              : '#0B023E';
+          const borderCol = isDarkTech
+            ? dt.frameBorder
+            : isDarkCode
+              ? 'rgba(255,255,255,0.16)'
+              : 'rgba(11,2,62,0.16)';
 
           return (
             <div
@@ -340,12 +461,14 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
               style={{
                 position: 'relative',
                 zIndex: layerZText,
-                borderRadius: 6,
+                borderRadius: isDarkTech ? 12 : 6,
                 overflow: 'hidden',
                 border: `1.5px solid ${borderCol}`,
-                boxShadow: isDarkCode
-                  ? '0 14px 30px rgba(0,0,0,0.28)'
-                  : '0 6px 18px rgba(11,2,62,0.08)',
+                boxShadow: isDarkTech
+                  ? '0 0 28px rgba(220,232,247,0.05)'
+                  : isDarkCode
+                    ? '0 14px 30px rgba(0,0,0,0.28)'
+                    : '0 6px 18px rgba(11,2,62,0.08)',
               }}
             >
               {/* Clean Terminal / Editor Bar */}
@@ -360,9 +483,9 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ width: 11, height: 11, borderRadius: 999, backgroundColor: '#DF0B2B' }} />
-                  <span style={{ width: 11, height: 11, borderRadius: 999, backgroundColor: '#F59E0B' }} />
-                  <span style={{ width: 11, height: 11, borderRadius: 999, backgroundColor: '#10B981' }} />
+                  <span style={{ width: 11, height: 11, borderRadius: 999, backgroundColor: isDarkTech ? dt.coral : '#DF0B2B' }} />
+                  <span style={{ width: 11, height: 11, borderRadius: 999, backgroundColor: isDarkTech ? dt.creamBorder : '#F59E0B' }} />
+                  <span style={{ width: 11, height: 11, borderRadius: 999, backgroundColor: isDarkTech ? dt.cyan : '#10B981' }} />
                   {block.filename ? (
                     <span
                       style={{
@@ -381,9 +504,9 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                   <span
                     style={{
                       padding: '3px 10px',
-                      borderRadius: 3,
-                      backgroundColor: palette.red,
-                      color: '#FFFFFF',
+                      borderRadius: isDarkTech ? 999 : 3,
+                      backgroundColor: isDarkTech ? dt.cyan : palette.red,
+                      color: isDarkTech ? '#090A0B' : palette.onRed,
                       fontFamily: 'Consolas, "Courier New", monospace',
                       fontSize: 13,
                       fontWeight: 700,
@@ -529,18 +652,62 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
               }}
             >
               {block.items.map((item, idx) => {
+                if (isDarkTech) {
+                  return (
+                    <div
+                      key={idx}
+                      style={{
+                        backgroundColor: dt.cardSurface,
+                        border: `1px solid rgba(140, 180, 245, 0.28)`,
+                        borderTop: `3px solid ${dt.softBlue}`,
+                        color: dt.textPrimary,
+                        padding: inNarrowColumn ? '16px 16px' : '20px 22px',
+                        borderRadius: 12,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontFamily: 'Consolas, "Courier New", monospace',
+                          fontSize: 13,
+                          fontWeight: 700,
+                          letterSpacing: '0.08em',
+                          textTransform: 'uppercase',
+                          color: dt.softBlue,
+                        }}
+                      >
+                        {item.label}
+                      </span>
+                      <span
+                        style={{
+                          fontFamily: brand.fontHeading,
+                          fontSize: inNarrowColumn ? 19 : 23,
+                          fontWeight: 700,
+                          lineHeight: 1.25,
+                          wordBreak: 'break-word',
+                        }}
+                      >
+                        {item.value}
+                      </span>
+                    </div>
+                  );
+                }
+
                 const bg =
                   idx === 0
                     ? palette.red
                     : idx === 1
                       ? palette.charcoal
                       : palette.navy;
+                const fg = isColorDark(bg) ? '#FFFFFF' : '#0F172A';
                 return (
                   <div
                     key={idx}
                     style={{
                       backgroundColor: bg,
-                      color: '#FFFFFF',
+                      color: fg,
                       padding: inNarrowColumn ? '16px 16px' : '20px 22px',
                       borderRadius: 4,
                       display: 'flex',
@@ -585,10 +752,18 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
               style={{
                 position: 'relative',
                 zIndex: layerZText,
-                backgroundColor: surfaceIsDark ? 'rgba(255,255,255,0.08)' : '#F2F2F2',
-                borderLeft: `8px solid ${palette.red}`,
+                backgroundColor: isDarkTech
+                  ? 'rgba(122, 28, 50, 0.4)'
+                  : surfaceIsDark
+                    ? 'rgba(255,255,255,0.08)'
+                    : '#F2F2F2',
+                border: isDarkTech ? `1.5px solid ${dt.creamBorder}` : 'none',
+                borderLeft: isDarkTech
+                  ? `1.5px solid ${dt.creamBorder}`
+                  : `8px solid ${palette.red}`,
                 padding: inNarrowColumn ? '20px 22px' : '28px 32px',
-                borderRadius: 4,
+                borderRadius: isDarkTech ? 14 : 4,
+                boxShadow: isDarkTech ? '0 0 24px rgba(253, 230, 196, 0.1)' : 'none',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 14,
@@ -650,14 +825,27 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                 gap: 14,
               }}
             >
-              {items.map((stat, idx) => (
+              {items.map((stat, idx) => {
+                const dtAccents = [dt.cyan, dt.coral, dt.softBlue, dt.creamBorder];
+                return (
                 <div
                   key={idx}
                   style={{
-                    backgroundColor: surfaceIsDark ? 'rgba(255,255,255,0.1)' : '#F2F2F2',
-                    borderTop: `5px solid ${idx % 2 === 0 ? palette.red : palette.navy}`,
+                    backgroundColor: isDarkTech
+                      ? dt.cardSurface
+                      : surfaceIsDark
+                        ? 'rgba(255,255,255,0.1)'
+                        : '#F2F2F2',
+                    border: isDarkTech ? `1px solid ${dt.frameBorder}` : 'none',
+                    borderTop: `${isDarkTech ? 3 : 5}px solid ${
+                      isDarkTech
+                        ? dtAccents[idx % dtAccents.length]
+                        : idx % 2 === 0
+                          ? palette.red
+                          : palette.navy
+                    }`,
                     padding: '20px 18px',
-                    borderRadius: 4,
+                    borderRadius: isDarkTech ? 12 : 4,
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 6,
@@ -669,7 +857,11 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                       fontSize: inNarrowColumn ? 32 : 42,
                       fontWeight: 800,
                       lineHeight: 1.05,
-                      color: surfaceIsDark ? '#FFFFFF' : palette.cardText,
+                      color: isDarkTech
+                        ? '#DCE8F7'
+                        : surfaceIsDark
+                          ? '#FFFFFF'
+                          : palette.cardText,
                     }}
                   >
                     {stat.value}
@@ -686,7 +878,8 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                     {stat.label}
                   </span>
                 </div>
-              ))}
+              );
+              })}
             </div>
           );
         }
@@ -711,10 +904,27 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
                 style={{
                   display: 'inline-block',
                   padding: inNarrowColumn ? '14px 24px' : '18px 36px',
-                  borderRadius: 4,
-                  backgroundColor: isOutline ? 'transparent' : accent,
-                  border: isOutline ? `3px solid ${inkPrimary}` : 'none',
-                  color: isOutline ? inkPrimary : accentFg,
+                  borderRadius: isDarkTech ? 999 : 4,
+                  backgroundColor: isOutline
+                    ? 'transparent'
+                    : isDarkTech
+                      ? dt.burgundyNode
+                      : accent,
+                  border: isOutline
+                    ? `2px solid ${isDarkTech ? dt.cyan : inkPrimary}`
+                    : isDarkTech
+                      ? `1.5px solid ${dt.creamBorder}`
+                      : 'none',
+                  color: isOutline
+                    ? isDarkTech
+                      ? dt.cyan
+                      : inkPrimary
+                    : isDarkTech
+                      ? dt.textPrimary
+                      : accentFg,
+                  boxShadow: isDarkTech
+                    ? '0 0 24px rgba(253, 230, 196, 0.16)'
+                    : 'none',
                   fontFamily: brand.fontHeading,
                   fontSize: Math.round(24 * colFactor),
                   fontWeight: 800,
@@ -867,6 +1077,37 @@ export const DynamicBlocksRenderer: React.FC<DynamicBlocksRendererProps> = React
               red={palette.red}
               charcoal={palette.charcoal}
             />
+          </div>
+        </div>
+      );
+    }
+
+    if (isDarkTech) {
+      return (
+        <div
+          style={{
+            flex: 1,
+            minHeight: 0,
+            padding: `${pad.y}px ${pad.x}px`,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+          }}
+        >
+          <div
+            style={{
+              flex: 1,
+              minHeight: 0,
+              backgroundColor: 'rgba(18, 20, 23, 0.72)',
+              borderRadius: 16,
+              border: `1.5px solid ${dt.frameBorder}`,
+              boxShadow: '0 0 38px rgba(220, 232, 247, 0.045)',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'visible',
+            }}
+          >
+            {innerContent}
           </div>
         </div>
       );

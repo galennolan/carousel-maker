@@ -1187,6 +1187,7 @@ export const DynamicBlocksEditor: React.FC<DynamicBlocksEditorProps> = ({
             >
               <option value="direct">Langsung di Kanvas</option>
               <option value="ubsi-card">Kartu Putih (UBSI Card)</option>
+              <option value="dark-technical">Dark Technical Carousel</option>
             </Select>
           </div>
           <div className="space-y-1">

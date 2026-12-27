@@ -50,6 +50,7 @@ export type LockedComponentType = 'brand-header' | 'brand-footer' | 'campus-badg
 export interface TemplateInitialSlide {
   layoutId: string;
   backgroundId?: string;
+  visualStyle?: VisualStyleVariant;
   values: Record<string, string>;
 }
 
@@ -60,6 +61,7 @@ export interface TemplateConfig {
   version: string;
   description: string;
   aspectRatioLabel: string;
+  defaultVisualStyle?: VisualStyleVariant;
   dimensions: {
     width: number;
     height: number;
@@ -77,7 +79,11 @@ export interface TemplateConfig {
 
 export type BackgroundPattern = 'none' | 'grid' | 'dots' | 'lines' | 'corner-frame';
 
-export type VisualStyleVariant = 'ubsi-card' | 'bold-poster' | 'editorial';
+export type VisualStyleVariant =
+  | 'ubsi-card'
+  | 'bold-poster'
+  | 'editorial'
+  | 'dark-technical';
 
 export interface SlideBackgroundOverride {
   mode?: 'preset' | 'custom-color' | 'gradient' | 'image';
@@ -257,7 +263,7 @@ export interface SlideBlockLayout {
   verticalAlign?: 'top' | 'center' | 'bottom' | 'space-between';
   gap?: number;
   padding?: 'sm' | 'md' | 'lg';
-  containerStyle?: 'direct' | 'ubsi-card';
+  containerStyle?: 'direct' | 'ubsi-card' | 'dark-technical';
 }
 
 export interface SlideData {

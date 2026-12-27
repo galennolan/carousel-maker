@@ -1717,15 +1717,19 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                         Terapkan ke Semua Slide
                       </button>
                     </div>
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <div className="grid grid-cols-2 gap-1.5">
                       {(
                         [
                           { id: 'ubsi-card', label: 'UBSI Card' },
                           { id: 'bold-poster', label: 'Bold Poster' },
                           { id: 'editorial', label: 'Editorial' },
+                          { id: 'dark-technical', label: 'Dark Technical' },
                         ] as const
                       ).map((st) => {
-                        const active = (activeSlide.visualStyle ?? 'ubsi-card') === st.id;
+                        const active =
+                          (activeSlide.visualStyle ??
+                            template.defaultVisualStyle ??
+                            'ubsi-card') === st.id;
                         return (
                           <button
                             key={st.id}
