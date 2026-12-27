@@ -1,6 +1,8 @@
 import {
+  BRAND_PRESETS,
   CURRENT_BRAND_GUIDELINE_VERSION,
   DEFAULT_BRAND_CONFIG,
+  applyBrandPreset,
   type AssetRecord,
   type BrandConfig,
   type ProjectRecord,
@@ -127,6 +129,32 @@ export async function getBrandConfig(): Promise<BrandConfig> {
       };
       await saveBrandConfig(migrated);
       return migrated;
+    }
+
+    // Sync older Joyo Alkes / CumanGitu.com saved presets to exact logo-matched colors & public logos
+    if (
+      existing.shortName === 'JOYO' &&
+      existing.primaryColor.toUpperCase() === '#0062B3' &&
+      !existing.defaultLogoUrl
+    ) {
+      const joyoPreset = BRAND_PRESETS.find((p) => p.id === 'joyo-alkes');
+      if (joyoPreset) {
+        const migrated = applyBrandPreset(joyoPreset, existing);
+        await saveBrandConfig(migrated);
+        return migrated;
+      }
+    }
+    if (
+      existing.shortName === 'CGCOM' &&
+      existing.primaryColor.toUpperCase() === '#FFC800' &&
+      !existing.defaultLogoUrl
+    ) {
+      const cgPreset = BRAND_PRESETS.find((p) => p.id === 'cumangitucom');
+      if (cgPreset) {
+        const migrated = applyBrandPreset(cgPreset, existing);
+        await saveBrandConfig(migrated);
+        return migrated;
+      }
     }
 
     return { ...DEFAULT_BRAND_CONFIG, ...existing };

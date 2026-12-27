@@ -431,6 +431,10 @@ export interface BrandConfig {
   shortName: string;
   tagline: string;
   logoAssetId: string | null;
+  /** Optional static default logo path in /public (used when logoAssetId is null) */
+  defaultLogoUrl?: string | null;
+  /** 'wide' for horizontal wordmark logos (e.g. Joyo Alkes), 'square' for emblem/circle logos */
+  defaultLogoLayout?: 'square' | 'wide';
   accreditationLogoAssetId: string | null;
   taglineLogoAssetId: string | null;
   /** True when user explicitly deletes the default top-right logo (restored on Reset ke BSI) */
@@ -473,6 +477,8 @@ export const DEFAULT_BRAND_CONFIG: BrandConfig = {
   shortName: 'UBSI',
   tagline: 'Kuliah...? BSI Aja !!',
   logoAssetId: null,
+  defaultLogoUrl: '/UBSI.png',
+  defaultLogoLayout: 'square',
   accreditationLogoAssetId: null,
   taglineLogoAssetId: null,
   hideRightHeaderLogo: false,
@@ -508,6 +514,8 @@ export const BRAND_PRESETS: BrandPreset[] = [
       shortName: 'UBSI',
       tagline: 'Kuliah...? BSI Aja !!',
       logoAssetId: null,
+      defaultLogoUrl: '/UBSI.png',
+      defaultLogoLayout: 'square',
       accreditationLogoAssetId: null,
       taglineLogoAssetId: null,
       hideRightHeaderLogo: false,
@@ -527,18 +535,20 @@ export const BRAND_PRESETS: BrandPreset[] = [
   {
     id: 'joyo-alkes',
     label: 'Joyo Alkes',
-    description: 'Rajanya Alat Kesehatan (logo kanan atas otomatis OFF)',
+    description: 'Rajanya Alat Kesehatan (warna & logo Joyo Alkes, logo kanan OFF)',
     config: {
       institutionName: 'Joyo Alkes',
       shortName: 'JOYO',
       tagline: 'Rajanya Alat Kesehatan',
       logoAssetId: null,
+      defaultLogoUrl: '/joyoalkes.png',
+      defaultLogoLayout: 'wide',
       accreditationLogoAssetId: null,
       taglineLogoAssetId: null,
       hideRightHeaderLogo: true,
-      primaryColor: '#0062B3',
-      secondaryColor: '#00325C',
-      accentColor: '#F50000',
+      primaryColor: '#0038A0', // Biru Royal logo Joyo Alkes
+      secondaryColor: '#001E5A', // Biru Gelap Medis logo
+      accentColor: '#C81924', // Merah Medis "alkes" pada logo
       fontHeading: '"Inter", system-ui, -apple-system, sans-serif',
       fontBody: '"Segoe UI", system-ui, -apple-system, sans-serif',
       website: 'joyoalkes',
@@ -552,18 +562,20 @@ export const BRAND_PRESETS: BrandPreset[] = [
   {
     id: 'cumangitucom',
     label: 'CumanGitu.com',
-    description: 'Edukasi AI & karya digital (logo kanan atas otomatis OFF)',
+    description: 'Edukasi AI & karya digital (warna & logo CG, logo kanan OFF)',
     config: {
       institutionName: 'CumanGitu.com',
       shortName: 'CGCOM',
       tagline: 'Pahami AI. Bangun Karya. Ciptakan Peluang.',
       logoAssetId: null,
+      defaultLogoUrl: '/cumangitucom.png',
+      defaultLogoLayout: 'square',
       accreditationLogoAssetId: null,
       taglineLogoAssetId: null,
       hideRightHeaderLogo: true,
-      primaryColor: '#FFC800',
-      secondaryColor: '#C81919',
-      accentColor: '#000000',
+      primaryColor: '#001347', // Deep Navy lingkaran logo CG
+      secondaryColor: '#0B215C', // Navy Sekunder logo CG
+      accentColor: '#FAD900', // Kuning Cerah huruf CG pada logo
       fontHeading: '"Inter", system-ui, -apple-system, sans-serif',
       fontBody: '"Segoe UI", system-ui, -apple-system, sans-serif',
       website: 'cumangitu.com',
@@ -575,6 +587,23 @@ export const BRAND_PRESETS: BrandPreset[] = [
     },
   },
 ];
+
+export function resolveBrandDefaultLogo(brand: BrandConfig): {
+  url: string | null;
+  layout: 'square' | 'wide';
+} {
+  if (brand.defaultLogoUrl !== undefined) {
+    return {
+      url: brand.defaultLogoUrl,
+      layout: brand.defaultLogoLayout ?? 'square',
+    };
+  }
+  const code = (brand.shortName || '').toUpperCase();
+  if (code === 'UBSI') return { url: '/UBSI.png', layout: 'square' };
+  if (code === 'JOYO') return { url: '/joyoalkes.png', layout: 'wide' };
+  if (code === 'CGCOM') return { url: '/cumangitucom.png', layout: 'square' };
+  return { url: null, layout: 'square' };
+}
 
 export function applyBrandPreset(
   preset: BrandPreset,

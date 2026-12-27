@@ -65,6 +65,7 @@ import {
   brandBackgroundToOverride,
   getAllBrandBackgrounds,
   isDynamicSlide,
+  resolveBrandDefaultLogo,
   type BackgroundPattern,
   type BrandBackgroundItem,
   type BrandConfig,
@@ -2424,24 +2425,32 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                   </div>
 
                   <div className="grid grid-cols-3 gap-2">
-                    {(
+                    {(() => {
+                      const defaultMainLogo = resolveBrandDefaultLogo(brand);
+                      return (
                       [
                         {
                           field: 'logoAssetId' as const,
-                          label: 'Logo UBSI',
+                          label: `Logo ${brand.shortName}`,
                           url: mainLogoPreviewUrl,
+                          staticDefaultUrl: defaultMainLogo.url,
+                          isWideDefault: defaultMainLogo.layout === 'wide',
                           ref: mainLogoInputRef,
                         },
                         {
                           field: 'accreditationLogoAssetId' as const,
                           label: 'Kanan Atas',
                           url: accLogoPreviewUrl,
+                          staticDefaultUrl: null,
+                          isWideDefault: false,
                           ref: accLogoInputRef,
                         },
                         {
                           field: 'taglineLogoAssetId' as const,
                           label: 'Tambahan',
                           url: kdkLogoPreviewUrl,
+                          staticDefaultUrl: null,
+                          isWideDefault: false,
                           ref: kdkLogoInputRef,
                         },
                       ]
@@ -2456,12 +2465,22 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                       return (
                         <div key={item.field} className="space-y-1">
                           <div
-                            className="flex h-11 w-full items-center justify-center overflow-hidden rounded-md p-1.5"
-                            style={{ backgroundColor: brand.primaryColor || '#0B023E' }}
+                            className="flex h-11 w-full items-center justify-center overflow-hidden rounded-md border border-slate-200/70 p-1.5"
+                            style={{
+                              backgroundColor: item.isWideDefault && !item.url
+                                ? '#FFFFFF'
+                                : brand.primaryColor || '#0B023E',
+                            }}
                           >
                             {item.url ? (
                               <img
                                 src={item.url}
+                                alt={item.label}
+                                className="max-h-full max-w-full object-contain"
+                              />
+                            ) : item.staticDefaultUrl ? (
+                              <img
+                                src={item.staticDefaultUrl}
                                 alt={item.label}
                                 className="max-h-full max-w-full object-contain"
                               />
@@ -2524,7 +2543,8 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                           </div>
                         </div>
                       );
-                    })}
+                    });
+                    })()}
                   </div>
                 </div>
               </div>

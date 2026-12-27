@@ -1,5 +1,12 @@
-const CACHE_NAME = 'campus-content-studio-v11';
-const CORE_ASSETS = ['/', '/index.html', '/manifest.json'];
+const CACHE_NAME = 'campus-content-studio-v12';
+const CORE_ASSETS = [
+  '/',
+  '/index.html',
+  '/manifest.json',
+  '/UBSI.png',
+  '/joyoalkes.png',
+  '/cumangitucom.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

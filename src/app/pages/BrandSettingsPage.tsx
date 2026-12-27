@@ -42,6 +42,7 @@ import {
   FONT_OPTIONS,
   applyBrandPreset,
   findBrandBackground,
+  resolveBrandDefaultLogo,
   type BrandBackgroundItem,
   type BrandConfig,
   type BrandPreset,
@@ -133,6 +134,7 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
   const [uploadingBg, setUploadingBg] = useState(false);
 
   const logoUrl = useAssetUrl(draft.logoAssetId, 'thumbnail');
+  const defaultMainLogo = resolveBrandDefaultLogo(draft);
   const accreditationLogoUrl = useAssetUrl(draft.accreditationLogoAssetId, 'thumbnail');
   const taglineLogoUrl = useAssetUrl(draft.taglineLogoAssetId, 'thumbnail');
   const previewTemplate = TEMPLATES[0];
@@ -383,11 +385,29 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
                   >
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className="truncate text-xs font-bold text-slate-900">
-                          {preset.label}
-                        </span>
+                        <div className="flex min-w-0 items-center gap-2">
+                          {preset.config.defaultLogoUrl ? (
+                            <div
+                              className={cn(
+                                'flex h-7 flex-shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 px-1',
+                                preset.config.defaultLogoLayout === 'wide'
+                                  ? 'w-14 bg-white'
+                                  : 'w-7 bg-slate-50'
+                              )}
+                            >
+                              <img
+                                src={preset.config.defaultLogoUrl}
+                                alt={preset.label}
+                                className="max-h-full max-w-full object-contain"
+                              />
+                            </div>
+                          ) : null}
+                          <span className="truncate text-xs font-bold text-slate-900">
+                            {preset.label}
+                          </span>
+                        </div>
                         {isActive ? (
-                          <span className="rounded-full bg-ubsi-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                          <span className="flex-shrink-0 rounded-full bg-ubsi-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
                             Aktif
                           </span>
                         ) : null}
@@ -605,9 +625,13 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
                 [
                   {
                     field: 'logoAssetId' as const,
-                    title: 'Logo Utama UBSI',
-                    hint: 'Kiri Header',
+                    title: `Logo Utama (${draft.shortName})`,
+                    hint: defaultMainLogo.url
+                      ? `Default: public${defaultMainLogo.url}`
+                      : 'Kiri Header',
                     url: logoUrl,
+                    staticDefaultUrl: defaultMainLogo.url,
+                    isWideDefault: defaultMainLogo.layout === 'wide',
                     ref: logoInputRef,
                     fallback: (draft.shortName || 'UBSI').slice(0, 4).toUpperCase(),
                   },
@@ -616,6 +640,8 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
                     title: 'Logo Kanan Atas',
                     hint: 'Default: public/kanan_atas.png',
                     url: accreditationLogoUrl,
+                    staticDefaultUrl: null,
+                    isWideDefault: false,
                     ref: accreditationInputRef,
                     fallback: 'kanan_atas.png',
                   },
@@ -624,6 +650,8 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
                     title: 'Logo Kanan 2 (Opsional)',
                     hint: 'Jika dipisah dari kanan_atas.png',
                     url: taglineLogoUrl,
+                    staticDefaultUrl: null,
+                    isWideDefault: false,
                     ref: taglineLogoInputRef,
                     fallback: 'Opsional',
                   },
@@ -645,14 +673,24 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
                         </div>
                       </div>
 
-                      {/* Dark navy preview backdrop so white transparent PNG logos are clearly visible */}
+                      {/* Backdrop adapts to white for wide dark-ink logos, or brand primary color */}
                       <div
-                        className="flex h-16 w-full items-center justify-center overflow-hidden rounded-lg p-2"
-                        style={{ backgroundColor: draft.primaryColor || '#0B023E' }}
+                        className="flex h-16 w-full items-center justify-center overflow-hidden rounded-lg border border-slate-200/70 p-2"
+                        style={{
+                          backgroundColor: item.isWideDefault && !item.url
+                            ? '#FFFFFF'
+                            : draft.primaryColor || '#0B023E',
+                        }}
                       >
                         {item.url ? (
                           <img
                             src={item.url}
+                            alt={item.title}
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        ) : item.staticDefaultUrl ? (
+                          <img
+                            src={item.staticDefaultUrl}
                             alt={item.title}
                             className="max-h-full max-w-full object-contain"
                           />

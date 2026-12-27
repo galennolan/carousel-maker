@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { isColorDark } from '@/components/canvas/canvasPalette';
 import { useAssetUrl } from '@/hooks/useAssetUrl';
-import type { BrandConfig, SlideFooterOverride } from '@/types/studio';
+import {
+  resolveBrandDefaultLogo,
+  type BrandConfig,
+  type SlideFooterOverride,
+} from '@/types/studio';
 
 interface BrandElementProps {
   brand: BrandConfig;
@@ -210,12 +215,24 @@ export const LockedBrandHeader: React.FC<BrandElementProps> = React.memo(
 
     // Default top-right image: /kanan_atas.png (placed in public/kanan_atas.png)
     const [kananAtasMissing, setKananAtasMissing] = useState(false);
+    const defaultLogo = resolveBrandDefaultLogo(brand);
+    const [defaultLogoMissing, setDefaultLogoMissing] = useState(false);
 
-    const inkColor = isDarkBackground ? '#FFFFFF' : '#0B023E';
+    useEffect(() => {
+      setDefaultLogoMissing(false);
+    }, [defaultLogo.url]);
+
+    const brandLightInk = isColorDark(brand.primaryColor || '#0B023E')
+      ? brand.primaryColor || '#0B023E'
+      : isColorDark(brand.secondaryColor || '#1A1A1A')
+        ? brand.secondaryColor || '#1A1A1A'
+        : '#0B023E';
+    const inkColor = isDarkBackground ? '#FFFFFF' : brandLightInk;
     const dividerColor = isDarkBackground ? 'rgba(255,255,255,0.45)' : 'rgba(11,2,62,0.28)';
     const [tagLine1, tagLine2] = splitTagline(brand.tagline);
 
     const hasCustomRightUploads = Boolean(accreditationUrl || taglineLogoUrl);
+    const isCircleBrand = defaultLogo.url === '/cumangitucom.png';
 
     return (
       <div
@@ -238,12 +255,57 @@ export const LockedBrandHeader: React.FC<BrandElementProps> = React.memo(
               src={logoUrl}
               alt={brand.shortName}
               style={{
-                width: 74,
-                height: 78,
+                height: 76,
+                maxWidth: 220,
                 objectFit: 'contain',
                 borderRadius: 6,
               }}
             />
+          ) : defaultLogo.url && !defaultLogoMissing ? (
+            defaultLogo.layout === 'wide' ? (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  height: 72,
+                  padding: isDarkBackground ? '8px 14px' : '2px 0',
+                  borderRadius: isDarkBackground ? 10 : 0,
+                  backgroundColor: isDarkBackground ? '#FFFFFF' : 'transparent',
+                  boxSizing: 'border-box',
+                }}
+              >
+                <img
+                  src={defaultLogo.url}
+                  alt={brand.institutionName}
+                  onError={() => setDefaultLogoMissing(true)}
+                  style={{
+                    height: isDarkBackground ? 54 : 62,
+                    width: 'auto',
+                    maxWidth: 235,
+                    objectFit: 'contain',
+                    display: 'block',
+                  }}
+                />
+              </div>
+            ) : (
+              <img
+                src={defaultLogo.url}
+                alt={brand.institutionName}
+                onError={() => setDefaultLogoMissing(true)}
+                style={{
+                  width: 76,
+                  height: 76,
+                  objectFit: 'contain',
+                  borderRadius: isCircleBrand ? '50%' : 8,
+                  border:
+                    isCircleBrand && isDarkBackground
+                      ? '2.5px solid rgba(250, 217, 0, 0.55)'
+                      : 'none',
+                  display: 'block',
+                }}
+              />
+            )
           ) : (
             <DefaultBrandLogoBadge brand={brand} />
           )}
@@ -400,7 +462,12 @@ export const LockedBrandFooter: React.FC<BrandElementProps> = React.memo(
       return <div style={{ height: 34, flexShrink: 0 }} />;
     }
 
-    const inkColor = isDarkBackground ? '#FFFFFF' : '#0B023E';
+    const brandLightInk = isColorDark(brand.primaryColor || '#0B023E')
+      ? brand.primaryColor || '#0B023E'
+      : isColorDark(brand.secondaryColor || '#1A1A1A')
+        ? brand.secondaryColor || '#1A1A1A'
+        : '#0B023E';
+    const inkColor = isDarkBackground ? '#FFFFFF' : brandLightInk;
     const showIcons = footerOverride?.showSocials !== false;
 
     const websiteVal =
