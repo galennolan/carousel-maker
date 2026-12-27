@@ -4,7 +4,7 @@ import { toCanvas } from 'html-to-image';
 import JSZip from 'jszip';
 import { SlideCanvas } from '@/components/canvas/SlideCanvas';
 import { padSlideNumber, slugify } from '@/lib/utils';
-import { extractAssetId } from '@/storage/assetManager';
+import { collectBlockAssetIds, extractAssetId } from '@/storage/assetManager';
 import { getAsset } from '@/storage/db';
 import {
   findBrandBackground,
@@ -99,6 +99,7 @@ async function renderSlideToBlob(
     const id = extractAssetId(val);
     if (id) assetIds.add(id);
   }
+  collectBlockAssetIds(slide.blocks, assetIds);
 
   const assetOverrides: Record<string, string> = {};
 

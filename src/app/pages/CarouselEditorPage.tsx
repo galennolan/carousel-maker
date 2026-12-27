@@ -27,6 +27,11 @@ import {
 } from 'lucide-react';
 import { ScaledSlidePreview } from '@/components/canvas/ScaledSlidePreview';
 import { AiContentAssistantPanel } from '@/components/editor/AiContentAssistantPanel';
+import {
+  DynamicBlocksEditor,
+  DynamicImageQuickUploadList,
+  flattenImageBlocks,
+} from '@/components/editor/DynamicBlocksEditor';
 import { LayerStylePanel } from '@/components/editor/LayerStylePanel';
 import {
   Badge,
@@ -57,11 +62,14 @@ import {
   MIN_SLIDES,
   brandBackgroundToOverride,
   getAllBrandBackgrounds,
+  isDynamicSlide,
   type BackgroundPattern,
   type BrandBackgroundItem,
   type BrandConfig,
   type ProjectRecord,
   type SlideBackgroundOverride,
+  type SlideBlock,
+  type SlideBlockLayout,
   type SlideData,
   type SlideFooterOverride,
   type SlideImageLayerStyle,
@@ -83,6 +91,88 @@ interface CarouselEditorPageProps {
 }
 
 const MAX_HISTORY = 35;
+
+function getSlidePreviewTitle(slide: SlideData): string {
+  if (isDynamicSlide(slide)) {
+    const walk = (blocks: SlideBlock[]): string | null => {
+      for (const b of blocks) {
+        if (b.type === 'heading' && b.text.trim()) return b.text.trim();
+        if (b.type === 'columns') {
+          const found = walk([...b.left, ...b.right]);
+          if (found) return found;
+        }
+      }
+      for (const b of blocks) {
+        if ((b.type === 'badge' || b.type === 'quote' || b.type === 'text') && b.text.trim()) {
+          return b.text.trim();
+        }
+      }
+      return null;
+    };
+    return walk(slide.blocks!) ?? '(Slide AI Dinamis)';
+  }
+  return slide.values.headline || '(Tanpa judul)';
+}
+
+function slideHasImage(slide: SlideData): boolean {
+  if (isDynamicSlide(slide)) {
+    return flattenImageBlocks(slide.blocks!).some((b) => Boolean(b.assetRef));
+  }
+  return Boolean(slide.values.image);
+}
+
+function updateBlockInList(
+  blocks: SlideBlock[],
+  blockId: string,
+  updater: (b: SlideBlock) => SlideBlock
+): SlideBlock[] {
+  return blocks.map((b) => {
+    if (b.id === blockId) return updater(b);
+    if (b.type === 'columns') {
+      return {
+        ...b,
+        left: b.left.map((child) =>
+          child.id === blockId ? (updater(child) as typeof child) : child
+        ),
+        right: b.right.map((child) =>
+          child.id === blockId ? (updater(child) as typeof child) : child
+        ),
+      };
+    }
+    return b;
+  });
+}
+
+function cloneBlocksWithFreshIds(blocks: SlideBlock[]): SlideBlock[] {
+  return blocks.map((b) => {
+    if (b.type === 'columns') {
+      return {
+        ...b,
+        id: generateId('blk'),
+        left: cloneBlocksWithFreshIds(b.left) as typeof b.left,
+        right: cloneBlocksWithFreshIds(b.right) as typeof b.right,
+      };
+    }
+    if (b.type === 'image' || b.type === 'png-cutout') {
+      return {
+        ...b,
+        id: generateId('blk'),
+        imagePosition: b.imagePosition ? { ...b.imagePosition } : undefined,
+        imageLayerStyle: b.imageLayerStyle ? { ...b.imageLayerStyle } : undefined,
+      };
+    }
+    if (b.type === 'list') {
+      return { ...b, id: generateId('blk'), items: [...b.items] };
+    }
+    if (b.type === 'info-grid') {
+      return { ...b, id: generateId('blk'), items: b.items.map((it) => ({ ...it })) };
+    }
+    if (b.type === 'stats') {
+      return { ...b, id: generateId('blk'), items: b.items.map((it) => ({ ...it })) };
+    }
+    return { ...b, id: generateId('blk') };
+  });
+}
 
 const EDITORIAL_BG_SWATCHES = [
   { name: 'Visionary Navy (UBSI)', hex: '#0B023E' },
@@ -374,6 +464,9 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
   }, [handleUndo, handleRedo, onSaveProject]);
 
   // Slide Operations
+  const blockUploadInputRef = useRef<HTMLInputElement>(null);
+  const pendingUploadBlockIdRef = useRef<string | null>(null);
+
   const handleApplyAiData = useCallback(
     (updatedSlides: SlideData[], updatedTitle?: string) => {
       commitChange((prev) => ({
@@ -381,9 +474,123 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
         title: updatedTitle ?? prev.title,
         slides: updatedSlides,
       }));
+      setActiveSlideIndex((idx) => Math.min(idx, Math.max(0, updatedSlides.length - 1)));
     },
     [commitChange]
   );
+
+  const handleUpdateBlocks = useCallback(
+    (nextBlocks: SlideBlock[]) => {
+      commitChange((prev) => ({
+        ...prev,
+        slides: prev.slides.map((s, i) =>
+          i === activeSlideIndex ? { ...s, blocks: nextBlocks } : s
+        ),
+      }));
+    },
+    [activeSlideIndex, commitChange]
+  );
+
+  const handleUpdateBlockLayout = useCallback(
+    (nextLayout: SlideBlockLayout) => {
+      commitChange((prev) => ({
+        ...prev,
+        slides: prev.slides.map((s, i) =>
+          i === activeSlideIndex ? { ...s, blockLayout: nextLayout } : s
+        ),
+      }));
+    },
+    [activeSlideIndex, commitChange]
+  );
+
+  const handleUpdateBlockById = useCallback(
+    (blockId: string, nextBlock: SlideBlock) => {
+      commitChange((prev) => ({
+        ...prev,
+        slides: prev.slides.map((s, i) => {
+          if (i !== activeSlideIndex || !s.blocks) return s;
+          return {
+            ...s,
+            blocks: updateBlockInList(s.blocks, blockId, () => nextBlock),
+          };
+        }),
+      }));
+    },
+    [activeSlideIndex, commitChange]
+  );
+
+  const handleBlockImagePositionChange = useCallback(
+    (blockId: string, pos: SlideImagePosition, commit: boolean) => {
+      commitChange(
+        (prev) => ({
+          ...prev,
+          slides: prev.slides.map((s, i) => {
+            if (i !== activeSlideIndex || !s.blocks) return s;
+            return {
+              ...s,
+              blocks: updateBlockInList(s.blocks, blockId, (b) =>
+                b.type === 'image' || b.type === 'png-cutout'
+                  ? { ...b, imagePosition: pos }
+                  : b
+              ),
+            };
+          }),
+        }),
+        commit
+      );
+    },
+    [activeSlideIndex, commitChange]
+  );
+
+  const handleBlockPlaceholderClick = useCallback((blockId: string) => {
+    pendingUploadBlockIdRef.current = blockId;
+    blockUploadInputRef.current?.click();
+  }, []);
+
+  const handleBlockFileInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const targetBlockId = pendingUploadBlockIdRef.current;
+    if (!file || !targetBlockId) return;
+    try {
+      const asset = await importImageAsset(file);
+      const ref = toAssetRef(asset.id);
+      commitChange((prev) => ({
+        ...prev,
+        slides: prev.slides.map((s, i) => {
+          if (i !== activeSlideIndex || !s.blocks) return s;
+          return {
+            ...s,
+            blocks: updateBlockInList(s.blocks, targetBlockId, (b) =>
+              b.type === 'image' || b.type === 'png-cutout'
+                ? { ...b, assetRef: ref }
+                : b
+            ),
+          };
+        }),
+      }));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Gagal mengunggah gambar.');
+    } finally {
+      pendingUploadBlockIdRef.current = null;
+      if (blockUploadInputRef.current) blockUploadInputRef.current.value = '';
+    }
+  };
+
+  const handleSwitchToFixedTemplate = useCallback(() => {
+    if (
+      !window.confirm(
+        'Kembalikan slide ini ke layout template tetap? Susunan blok AI pada slide ini akan diganti dengan slot template.'
+      )
+    ) {
+      return;
+    }
+    commitChange((prev) => ({
+      ...prev,
+      slides: prev.slides.map((s, i) =>
+        i === activeSlideIndex ? { ...s, blocks: undefined, blockLayout: undefined } : s
+      ),
+    }));
+  }, [activeSlideIndex, commitChange]);
 
   const handleUpdateSlot = (key: string, value: string) => {
     commitChange((prev) => ({
@@ -696,6 +903,8 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
         ? { ...target.backgroundOverride }
         : undefined,
       footerOverride: target.footerOverride ? { ...target.footerOverride } : undefined,
+      blocks: target.blocks ? cloneBlocksWithFreshIds(target.blocks) : undefined,
+      blockLayout: target.blockLayout ? { ...target.blockLayout } : undefined,
     };
     commitChange((prev) => {
       const nextSlides = [...prev.slides];
@@ -776,14 +985,17 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
     }
   };
 
-  // Count overflow warnings on current slide
+  // Count overflow warnings on current slide (fixed template slides only; dynamic slides show live canvas warning)
   const overflowSlots = useMemo(() => {
+    if (isDynamicSlide(activeSlide)) return [];
     return activeLayout.slots.filter((slot) => {
       if (!slot.maxLength) return false;
       const val = activeSlide?.values[slot.key] ?? '';
       return val.length > slot.maxLength;
     });
   }, [activeLayout.slots, activeSlide]);
+
+  const activeIsDynamic = isDynamicSlide(activeSlide);
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-slate-100">
@@ -933,10 +1145,12 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                         </span>
                       </div>
                       <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                        {layoutMeta?.name ?? slide.layoutId}
+                        {isDynamicSlide(slide)
+                          ? `AI Dinamis (${slide.blocks!.length} blok)`
+                          : (layoutMeta?.name ?? slide.layoutId)}
                       </p>
                       <p className="mt-1 line-clamp-2 text-[11px] font-medium text-slate-700">
-                        {slide.values.headline || '(Tanpa judul)'}
+                        {getSlidePreviewTitle(slide)}
                       </p>
                     </div>
                   </div>
@@ -1001,7 +1215,11 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
               <Badge variant="default">
                 Slide {padSlideNumber(activeSlideIndex)} / {padSlideNumber(project.slides.length - 1)}
               </Badge>
-              <span className="truncate max-w-[140px] sm:max-w-none">{activeLayout.name}</span>
+              <span className="truncate max-w-[140px] sm:max-w-none">
+                {activeIsDynamic
+                  ? `Layout Dinamis AI (${activeSlide.blocks!.length} blok)`
+                  : activeLayout.name}
+              </span>
               <span className="hidden sm:inline">•</span>
               <span className="hidden sm:inline">
                 {template.dimensions.width} × {template.dimensions.height} px
@@ -1027,6 +1245,15 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
             </div>
           </div>
 
+          {/* Hidden file input for clicking image/PNG placeholders directly on canvas */}
+          <input
+            ref={blockUploadInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="hidden"
+            onChange={handleBlockFileInputChange}
+          />
+
           {/* Active Slide Only — Full Precision Preview (Interactive Free-Flow Image Drag) */}
           <div className="my-3 flex flex-1 items-center justify-center sm:my-4">
             <div className="overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-slate-900/10">
@@ -1040,6 +1267,8 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                 imageQuality="thumbnail"
                 interactive={true}
                 onImagePositionChange={handleImagePositionChange}
+                onBlockImagePositionChange={handleBlockImagePositionChange}
+                onBlockPlaceholderClick={handleBlockPlaceholderClick}
               />
             </div>
           </div>
@@ -1074,9 +1303,11 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
           <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[11px] text-slate-600 shadow-sm sm:flex">
             <Lock className="h-3.5 w-3.5 text-ubsi-600" />
             <span>
-              {activeSlide.values.image
-                ? 'Tips: Tarik langsung gambar di kanvas untuk pindah posisi bebas, atau tarik sudut merah untuk resize.'
-                : `Logo & header mengikuti Brand Settings (${brand.shortName}). Background, layer & footer dapat diubah di panel kanan.`}
+              {slideHasImage(activeSlide)
+                ? 'Tips: Tarik langsung gambar di kanvas untuk geser/crop/free-flow, atau tarik sudut merah untuk resize.'
+                : activeIsDynamic
+                  ? 'Mode Layout Dinamis AI aktif — klik placeholder foto di kanvas untuk unggah, atau ubah blok di mode Manual.'
+                  : `Logo & header mengikuti Brand Settings (${brand.shortName}). Background, layer & footer dapat diubah di panel kanan.`}
             </span>
           </div>
         </main>
@@ -1176,8 +1407,13 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                       onSwitchToManual={() => setContentMode('manual')}
                     />
 
-                    {/* Keep Image Slot directly accessible even in AI Mode */}
-                    {activeLayout.slots.some((s) => s.type === 'image') ? (
+                    {/* Keep Image Slot / Dynamic Image Blocks directly accessible even in AI Mode */}
+                    {activeIsDynamic ? (
+                      <DynamicImageQuickUploadList
+                        blocks={activeSlide.blocks!}
+                        onUpdateBlockById={handleUpdateBlockById}
+                      />
+                    ) : activeLayout.slots.some((s) => s.type === 'image') ? (
                       <div className="space-y-3">
                         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                           Gambar Slide {padSlideNumber(activeSlideIndex)}
@@ -1199,7 +1435,8 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                   </>
                 ) : null}
 
-                {/* Slide Layout & Visual Style Picker */}
+                {/* Slide Layout & Visual Style Picker (Fixed Template Slides Only) */}
+                {!activeIsDynamic ? (
                 <div className="space-y-3">
                   <div className="space-y-1.5">
                     <Label>Layout Slide</Label>
@@ -1505,12 +1742,13 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                     </div>
                   </div>
                 </div>
+                ) : null}
 
                 {/* Layer Order & Image Style Manager */}
                 <LayerStylePanel
                   layerOrder={activeSlide.layerOrder}
                   imageLayerStyle={activeSlide.imageLayerStyle}
-                  hasImage={Boolean(activeSlide.values.image)}
+                  hasImage={slideHasImage(activeSlide)}
                   onChangeLayerOrder={handleChangeLayerOrder}
                   onApplyLayerOrderAll={handleApplyLayerOrderAll}
                   onChangeImageStyle={handleChangeImageLayerStyle}
@@ -1977,8 +2215,17 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
 
                 <Separator />
 
-                {/* Dynamic Editable Slots (shown in Manual Mode) */}
+                {/* Dynamic Blocks Editor OR Fixed Template Slots (shown in Manual Mode) */}
                 {contentMode === 'manual' ? (
+                  activeIsDynamic ? (
+                    <DynamicBlocksEditor
+                      blocks={activeSlide.blocks!}
+                      blockLayout={activeSlide.blockLayout}
+                      onChangeBlocks={handleUpdateBlocks}
+                      onChangeBlockLayout={handleUpdateBlockLayout}
+                      onSwitchToFixedTemplate={handleSwitchToFixedTemplate}
+                    />
+                  ) : (
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -2052,6 +2299,7 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
                       );
                     })}
                   </div>
+                  )
                 ) : null}
 
                 <Separator />

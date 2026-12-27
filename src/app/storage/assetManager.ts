@@ -1,6 +1,6 @@
 import { generateId } from '@/lib/utils';
 import { getAsset, saveAsset } from '@/storage/db';
-import type { AssetRecord } from '@/types/studio';
+import type { AssetRecord, SlideBlock } from '@/types/studio';
 
 const MAX_CACHE_ENTRIES = 36;
 const THUMBNAIL_MAX_DIM = 540;
@@ -184,6 +184,53 @@ export function extractAssetId(value?: string | null): string | null {
 
 export function toAssetRef(assetId: string): string {
   return `asset:${assetId}`;
+}
+
+/**
+ * Recursively collects every IndexedDB asset ID referenced by dynamic blocks
+ * (including image & png-cutout blocks nested inside columns).
+ */
+export function collectBlockAssetIds(
+  blocks: SlideBlock[] | undefined,
+  out: Set<string>
+): void {
+  if (!blocks) return;
+  for (const b of blocks) {
+    if (b.type === 'image' || b.type === 'png-cutout') {
+      const id = extractAssetId(b.assetRef);
+      if (id) out.add(id);
+    } else if (b.type === 'columns') {
+      collectBlockAssetIds(b.left, out);
+      collectBlockAssetIds(b.right, out);
+    }
+  }
+}
+
+/**
+ * Recursively remaps asset references inside dynamic blocks when importing a ZIP project.
+ */
+export function remapBlockAssetRefs(
+  blocks: SlideBlock[] | undefined,
+  idMap: Map<string, string>
+): SlideBlock[] | undefined {
+  if (!blocks) return undefined;
+  return blocks.map((b) => {
+    if (b.type === 'image' || b.type === 'png-cutout') {
+      const oldId = extractAssetId(b.assetRef);
+      if (oldId && idMap.has(oldId)) {
+        return { ...b, assetRef: toAssetRef(idMap.get(oldId)!) };
+      }
+      return b;
+    }
+    if (b.type === 'columns') {
+      return {
+        ...b,
+        left: remapBlockAssetRefs(b.left, idMap) as typeof b.left,
+        right: remapBlockAssetRefs(b.right, idMap) as typeof b.right,
+      };
+    }
+    return b;
+  });
 }
 
 /**

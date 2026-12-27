@@ -138,6 +138,128 @@ export interface SlideImageLayerStyle {
   opacity?: number;
 }
 
+export type BlockAlign = 'left' | 'center' | 'right';
+
+interface SlideBlockBase {
+  id: string;
+}
+
+export interface BadgeBlock extends SlideBlockBase {
+  type: 'badge';
+  text: string;
+  tone?: 'accent' | 'navy' | 'outline' | 'light';
+  align?: BlockAlign;
+}
+
+export interface HeadingBlock extends SlideBlockBase {
+  type: 'heading';
+  text: string;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  align?: BlockAlign;
+  accentBar?: boolean;
+}
+
+export interface TextBlock extends SlideBlockBase {
+  type: 'text';
+  text: string;
+  size?: 'sm' | 'md' | 'lg';
+  tone?: 'default' | 'muted';
+  align?: BlockAlign;
+}
+
+export interface ListBlock extends SlideBlockBase {
+  type: 'list';
+  items: string[];
+  style?: 'bullet' | 'numbered' | 'check';
+}
+
+export interface CodeBlock extends SlideBlockBase {
+  type: 'code';
+  code: string;
+  language?: string;
+  filename?: string;
+  theme?: 'dark' | 'light';
+}
+
+export interface ImageBlock extends SlideBlockBase {
+  type: 'image';
+  assetRef?: string;
+  placeholder: string;
+  height?: number;
+  caption?: string;
+  borderRadius?: number;
+  imagePosition?: SlideImagePosition;
+  imageLayerStyle?: SlideImageLayerStyle;
+}
+
+export interface PngCutoutBlock extends SlideBlockBase {
+  type: 'png-cutout';
+  assetRef?: string;
+  placeholder: string;
+  height?: number;
+  overlapPx?: number;
+  align?: 'center' | 'right' | 'left';
+  imagePosition?: SlideImagePosition;
+  imageLayerStyle?: SlideImageLayerStyle;
+}
+
+export interface InfoGridBlock extends SlideBlockBase {
+  type: 'info-grid';
+  columns?: 2 | 3;
+  items: Array<{ label: string; value: string }>;
+}
+
+export interface QuoteBlock extends SlideBlockBase {
+  type: 'quote';
+  text: string;
+  author?: string;
+  role?: string;
+}
+
+export interface StatsBlock extends SlideBlockBase {
+  type: 'stats';
+  items: Array<{ value: string; label: string }>;
+}
+
+export interface CtaBlock extends SlideBlockBase {
+  type: 'cta';
+  text: string;
+  subtext?: string;
+  style?: 'solid' | 'outline';
+  align?: BlockAlign;
+}
+
+export type LeafSlideBlock =
+  | BadgeBlock
+  | HeadingBlock
+  | TextBlock
+  | ListBlock
+  | CodeBlock
+  | ImageBlock
+  | PngCutoutBlock
+  | InfoGridBlock
+  | QuoteBlock
+  | StatsBlock
+  | CtaBlock;
+
+export interface ColumnsBlock extends SlideBlockBase {
+  type: 'columns';
+  ratio?: '50-50' | '60-40' | '40-60';
+  gap?: number;
+  verticalAlign?: 'top' | 'center' | 'bottom';
+  left: LeafSlideBlock[];
+  right: LeafSlideBlock[];
+}
+
+export type SlideBlock = LeafSlideBlock | ColumnsBlock;
+
+export interface SlideBlockLayout {
+  verticalAlign?: 'top' | 'center' | 'bottom' | 'space-between';
+  gap?: number;
+  padding?: 'sm' | 'md' | 'lg';
+  containerStyle?: 'direct' | 'ubsi-card';
+}
+
 export interface SlideData {
   id: string;
   layoutId: string;
@@ -153,9 +275,17 @@ export interface SlideData {
   layerOrder?: SlideLayerId[];
   /** Visual styling for image layer (shadow, border radius, opacity) */
   imageLayerStyle?: SlideImageLayerStyle;
+  /** Optional declarative AI-driven layout blocks (overrides fixed template layout when present) */
+  blocks?: SlideBlock[];
+  /** Slide-level layout settings for declarative AI blocks */
+  blockLayout?: SlideBlockLayout;
   values: Record<string, string>;
   backgroundOverride?: SlideBackgroundOverride;
   footerOverride?: SlideFooterOverride;
+}
+
+export function isDynamicSlide(slide?: SlideData | null): boolean {
+  return Boolean(slide?.blocks && slide.blocks.length > 0);
 }
 
 export interface ProjectRecord {

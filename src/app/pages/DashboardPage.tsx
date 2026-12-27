@@ -5,6 +5,7 @@ import {
   Layers,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ interface DashboardPageProps {
   brand: BrandConfig;
   onOpenProject: (project: ProjectRecord) => void;
   onCreateFromTemplate: (template: TemplateConfig) => void;
+  onCreateDynamicAiProject: () => void;
   onDuplicateProject: (project: ProjectRecord) => void;
   onDeleteProject: (project: ProjectRecord) => void;
   onImportProjectZip: (file: File) => Promise<void>;
@@ -30,6 +32,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   brand,
   onOpenProject,
   onCreateFromTemplate,
+  onCreateDynamicAiProject,
   onDuplicateProject,
   onDeleteProject,
   onImportProjectZip,
@@ -90,6 +93,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           >
             <Upload className="h-4 w-4" />
             {importing ? 'Mengimpor...' : 'Import ZIP'}
+          </Button>
+          <Button variant="secondary" onClick={onCreateDynamicAiProject}>
+            <Sparkles className="h-4 w-4 text-ubsi-700" />
+            Buat dengan AI Layout
           </Button>
           <Button onClick={onNavigateGallery}>
             <Plus className="h-4 w-4" />

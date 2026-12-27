@@ -7,6 +7,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { importProjectZip } from '@/export/projectZip';
+import { createStarterDynamicSlide } from '@/lib/dynamicLayoutJson';
 import { cn, generateId } from '@/lib/utils';
 import { BrandSettingsPage } from '@/pages/BrandSettingsPage';
 import { CarouselEditorPage } from '@/pages/CarouselEditorPage';
@@ -73,6 +74,25 @@ export const App: React.FC = () => {
 
   const handleCreateFromTemplate = async (template: TemplateConfig) => {
     const fresh = createProjectFromTemplate(template);
+    const saved = await saveProject(fresh);
+    setProjects((prev) => [saved, ...prev]);
+    setActiveProjectId(saved.id);
+    setView('editor');
+  };
+
+  const handleCreateDynamicAiProject = async () => {
+    const baseTemplate = getTemplateById('ubsi-official') ?? TEMPLATES[0];
+    const now = Date.now();
+    const fresh: ProjectRecord = {
+      id: generateId('proj'),
+      title: 'Carousel AI Layout Baru',
+      templateId: baseTemplate.id,
+      templateVersion: baseTemplate.version,
+      dimensions: { ...baseTemplate.dimensions },
+      slides: [createStarterDynamicSlide(baseTemplate, brand)],
+      createdAt: now,
+      updatedAt: now,
+    };
     const saved = await saveProject(fresh);
     setProjects((prev) => [saved, ...prev]);
     setActiveProjectId(saved.id);
@@ -284,6 +304,7 @@ export const App: React.FC = () => {
             brand={brand}
             onOpenProject={handleOpenProject}
             onCreateFromTemplate={handleCreateFromTemplate}
+            onCreateDynamicAiProject={handleCreateDynamicAiProject}
             onDuplicateProject={handleDuplicateProject}
             onDeleteProject={handleDeleteProject}
             onImportProjectZip={handleImportProjectZip}

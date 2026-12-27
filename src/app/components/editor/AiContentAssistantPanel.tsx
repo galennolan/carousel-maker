@@ -7,9 +7,11 @@ import {
   ClipboardPaste,
   Copy,
   FileJson,
+  LayoutGrid,
   Pencil,
   Sparkles,
   Trash2,
+  Wand2,
 } from 'lucide-react';
 import { Badge, Button, Label, Textarea } from '@/components/ui/primitives';
 import {
@@ -17,10 +19,26 @@ import {
   getTextSlots,
   parseAndApplyAiJson,
   type AiPromptScope,
-  type JsonImportResult,
+  type JsonValidationError,
 } from '@/lib/aiPromptGenerator';
+import {
+  generateDynamicLayoutPrompt,
+  parseAndApplyDynamicLayoutJson,
+} from '@/lib/dynamicLayoutJson';
 import { cn, padSlideNumber } from '@/lib/utils';
 import type { BrandConfig, ProjectRecord, SlideData, TemplateConfig } from '@/types/studio';
+
+type AiAssistantSubMode = 'dynamic-layout' | 'template-slots';
+
+interface UnifiedImportResult {
+  ok: boolean;
+  mode: AiAssistantSubMode;
+  errors: JsonValidationError[];
+  warnings: string[];
+  appliedSlideCount: number;
+  appliedItemCount: number;
+  imagePlaceholderCount?: number;
+}
 
 interface AiContentAssistantPanelProps {
   template: TemplateConfig;
@@ -31,6 +49,8 @@ interface AiContentAssistantPanelProps {
   onSwitchToManual: () => void;
 }
 
+const SLIDE_COUNT_OPTIONS = [3, 5, 7, 10] as const;
+
 export const AiContentAssistantPanel: React.FC<AiContentAssistantPanelProps> = ({
   template,
   project,
@@ -39,13 +59,15 @@ export const AiContentAssistantPanel: React.FC<AiContentAssistantPanelProps> = (
   onApplyAiData,
   onSwitchToManual,
 }) => {
+  const [subMode, setSubMode] = useState<AiAssistantSubMode>('dynamic-layout');
   const [scope, setScope] = useState<AiPromptScope>('all-slides');
+  const [desiredSlideCount, setDesiredSlideCount] = useState<number>(5);
   const [topicContext, setTopicContext] = useState('');
   const [copied, setCopied] = useState(false);
   const [showFullPrompt, setShowFullPrompt] = useState(false);
 
   const [jsonInput, setJsonInput] = useState('');
-  const [lastResult, setLastResult] = useState<JsonImportResult | null>(null);
+  const [lastResult, setLastResult] = useState<UnifiedImportResult | null>(null);
 
   const activeSlide = project.slides[activeSlideIndex] ?? project.slides[0];
   const activeLayout = useMemo(
@@ -65,18 +87,34 @@ export const AiContentAssistantPanel: React.FC<AiContentAssistantPanelProps> = (
     }, 0);
   }, [scope, activeLayout, project.slides, template.slideLayouts]);
 
-  const generatedPrompt = useMemo(
-    () =>
-      generateTemplateAiPrompt({
-        template,
-        project,
+  const generatedPrompt = useMemo(() => {
+    if (subMode === 'dynamic-layout') {
+      return generateDynamicLayoutPrompt({
         brand,
         activeSlideIndex,
         scope,
+        slideCount: desiredSlideCount,
         topicContext,
-      }),
-    [template, project, brand, activeSlideIndex, scope, topicContext]
-  );
+      });
+    }
+    return generateTemplateAiPrompt({
+      template,
+      project,
+      brand,
+      activeSlideIndex,
+      scope,
+      topicContext,
+    });
+  }, [
+    subMode,
+    template,
+    project,
+    brand,
+    activeSlideIndex,
+    scope,
+    desiredSlideCount,
+    topicContext,
+  ]);
 
   const handleCopyPrompt = async () => {
     try {
@@ -84,7 +122,6 @@ export const AiContentAssistantPanel: React.FC<AiContentAssistantPanelProps> = (
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
-      // Fallback for older/non-secure contexts
       const ta = document.createElement('textarea');
       ta.value = generatedPrompt;
       document.body.appendChild(ta);
@@ -109,13 +146,42 @@ export const AiContentAssistantPanel: React.FC<AiContentAssistantPanelProps> = (
   };
 
   const handleImportJson = () => {
+    if (subMode === 'dynamic-layout') {
+      const result = parseAndApplyDynamicLayoutJson({
+        rawJson: jsonInput,
+        template,
+        project,
+        activeSlideIndex,
+      });
+      setLastResult({
+        ok: result.ok,
+        mode: 'dynamic-layout',
+        errors: result.errors,
+        warnings: result.warnings,
+        appliedSlideCount: result.appliedSlideCount,
+        appliedItemCount: result.appliedBlockCount,
+        imagePlaceholderCount: result.imagePlaceholderCount,
+      });
+      if (result.ok && result.updatedSlides) {
+        onApplyAiData(result.updatedSlides, result.updatedTitle);
+      }
+      return;
+    }
+
     const result = parseAndApplyAiJson({
       rawJson: jsonInput,
       template,
       project,
       activeSlideIndex,
     });
-    setLastResult(result);
+    setLastResult({
+      ok: result.ok,
+      mode: 'template-slots',
+      errors: result.errors,
+      warnings: result.warnings,
+      appliedSlideCount: result.appliedSlideCount,
+      appliedItemCount: result.appliedFieldCount,
+    });
 
     if (result.ok && result.updatedSlides) {
       onApplyAiData(result.updatedSlides, result.updatedTitle);
@@ -124,26 +190,82 @@ export const AiContentAssistantPanel: React.FC<AiContentAssistantPanelProps> = (
 
   return (
     <div className="space-y-4">
-      {/* Compact Step Banner */}
-      <div className="rounded-xl border border-ubsi-200 bg-ubsi-50/70 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-ubsi-800">
-            <Sparkles className="h-3.5 w-3.5 text-ubsi-600" />
-            Alur Cepat AI → JSON
-          </div>
-          <Badge variant="default">{detectedFieldCount} field terdeteksi</Badge>
+      {/* AI Sub-Mode Switcher: Dynamic Layout vs Fixed Template Slots */}
+      <div className="space-y-1.5">
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setSubMode('dynamic-layout');
+              setLastResult(null);
+            }}
+            className={cn(
+              'flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-bold transition-all',
+              subMode === 'dynamic-layout'
+                ? 'bg-ubsi-700 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            )}
+          >
+            <Wand2 className="h-3.5 w-3.5" />
+            Layout Dinamis AI
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSubMode('template-slots');
+              setLastResult(null);
+            }}
+            className={cn(
+              'flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-bold transition-all',
+              subMode === 'template-slots'
+                ? 'bg-white text-ubsi-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            )}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" />
+            Isi Slot Template
+          </button>
         </div>
-        <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-          <strong>1.</strong> Copy Prompt → <strong>2.</strong> Jalankan di ChatGPT / Gemini /
-          Claude → <strong>3.</strong> Paste JSON di bawah → konten otomatis terisi ke desain.
-        </p>
+
+        {/* Compact Info Banner */}
+        <div className="rounded-xl border border-ubsi-200 bg-ubsi-50/70 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-ubsi-800">
+              <Sparkles className="h-3.5 w-3.5 text-ubsi-600" />
+              {subMode === 'dynamic-layout'
+                ? 'AI Menentukan Layout & Konten'
+                : 'Alur Cepat AI → Slot Template'}
+            </div>
+            <Badge variant="default">
+              {subMode === 'dynamic-layout'
+                ? '12 tipe blok'
+                : `${detectedFieldCount} field`}
+            </Badge>
+          </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+            {subMode === 'dynamic-layout' ? (
+              <>
+                AI menyusun sendiri tata letak teks, list, blok <strong>kode</strong>,{' '}
+                <strong>kolom</strong>, <strong>foto</strong>, hingga{' '}
+                <strong>PNG cutout</strong> via JSON. Copy Prompt → Paste JSON di bawah.
+              </>
+            ) : (
+              <>
+                <strong>1.</strong> Copy Prompt → <strong>2.</strong> Jalankan di ChatGPT /
+                Gemini / Claude → <strong>3.</strong> Paste JSON untuk mengisi slot template tetap.
+              </>
+            )}
+          </p>
+        </div>
       </div>
 
       {/* Step 1: Dynamic Prompt Generator */}
       <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3">
         <div className="flex items-center justify-between gap-2">
           <Label className="text-slate-900">1. Prompt AI Otomatis</Label>
-          <span className="text-[10px] font-medium text-slate-400">{template.name}</span>
+          <span className="text-[10px] font-medium text-slate-400">
+            {subMode === 'dynamic-layout' ? brand.shortName : template.name}
+          </span>
         </div>
 
         {/* Scope Selector */}
@@ -158,7 +280,9 @@ export const AiContentAssistantPanel: React.FC<AiContentAssistantPanelProps> = (
                 : 'text-slate-600 hover:text-slate-900'
             )}
           >
-            Semua Slide ({project.slides.length})
+            {subMode === 'dynamic-layout'
+              ? `Multi-Slide (${desiredSlideCount})`
+              : `Semua Slide (${project.slides.length})`}
           </button>
           <button
             type="button"
@@ -174,16 +298,44 @@ export const AiContentAssistantPanel: React.FC<AiContentAssistantPanelProps> = (
           </button>
         </div>
 
+        {/* Desired Slide Count (Dynamic Layout + Multi-Slide) */}
+        {subMode === 'dynamic-layout' && scope === 'all-slides' ? (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-slate-600">Target Jumlah Slide</span>
+            <div className="flex items-center gap-1">
+              {SLIDE_COUNT_OPTIONS.map((cnt) => (
+                <button
+                  key={cnt}
+                  type="button"
+                  onClick={() => setDesiredSlideCount(cnt)}
+                  className={cn(
+                    'rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors',
+                    desiredSlideCount === cnt
+                      ? 'border-ubsi-700 bg-ubsi-50 text-ubsi-700'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                  )}
+                >
+                  {cnt}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         {/* Optional Topic Context */}
         <div className="space-y-1">
           <span className="text-[11px] font-medium text-slate-600">
-            Topik / Detail Singkat (Opsional, otomatis masuk ke prompt)
+            Topik / Detail Materi (Opsional, otomatis masuk ke prompt)
           </span>
           <Textarea
             rows={2}
             value={topicContext}
             onChange={(e) => setTopicContext(e.target.value)}
-            placeholder="Contoh: Kisah alumni Fadila Chika (Telesales di Teleperformance), atau Info Workshop AI UBSI Surakarta tgl 25 Mei..."
+            placeholder={
+              subMode === 'dynamic-layout'
+                ? 'Contoh: Tutorial Python dasar untuk maba Informatika (pakai blok kode & tips), atau Profil Alumni berprestasi pakai PNG cutout...'
+                : 'Contoh: Kisah alumni Fadila Chika (Telesales di Teleperformance), atau Info Workshop AI UBSI Surakarta...'
+            }
             className="min-h-[60px] text-xs"
           />
         </div>
@@ -267,7 +419,11 @@ export const AiContentAssistantPanel: React.FC<AiContentAssistantPanelProps> = (
             setJsonInput(e.target.value);
             if (lastResult) setLastResult(null);
           }}
-          placeholder={'Tempel output JSON dari ChatGPT / Gemini / Claude di sini...\nContoh:\n{\n  "slides": [ { "headline": "...", "subtitle": "..." } ]\n}'}
+          placeholder={
+            subMode === 'dynamic-layout'
+              ? 'Tempel JSON Layout Dinamis dari ChatGPT / Gemini / Claude di sini...\nContoh:\n{\n  "projectTitle": "...",\n  "slides": [\n    { "blocks": [ { "type": "heading", "text": "..." } ] }\n  ]\n}'
+              : 'Tempel output JSON slot template di sini...\nContoh:\n{\n  "slides": [ { "headline": "...", "subtitle": "..." } ]\n}'
+          }
           className="min-h-[128px] font-mono text-[11px] leading-relaxed"
         />
 
@@ -278,7 +434,9 @@ export const AiContentAssistantPanel: React.FC<AiContentAssistantPanelProps> = (
           disabled={!jsonInput.trim()}
         >
           <Sparkles className="h-4 w-4" />
-          Terapkan JSON ke Template
+          {subMode === 'dynamic-layout'
+            ? 'Render Layout & Konten dari JSON'
+            : 'Terapkan JSON ke Template'}
         </Button>
 
         {/* Validation Errors */}
@@ -289,11 +447,16 @@ export const AiContentAssistantPanel: React.FC<AiContentAssistantPanelProps> = (
               JSON Tidak Valid — Perlu Diperbaiki
             </div>
             <ul className="list-disc space-y-1 pl-4 text-[11px] leading-relaxed">
-              {lastResult.errors.map((err, i) => (
+              {lastResult.errors.slice(0, 6).map((err, i) => (
                 <li key={i}>
                   <span className="font-mono font-semibold">[{err.path}]</span> {err.message}
                 </li>
               ))}
+              {lastResult.errors.length > 6 ? (
+                <li className="italic">
+                  ...dan {lastResult.errors.length - 6} error lainnya.
+                </li>
+              ) : null}
             </ul>
           </div>
         ) : null}
@@ -303,15 +466,23 @@ export const AiContentAssistantPanel: React.FC<AiContentAssistantPanelProps> = (
           <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
             <div className="flex items-center gap-1.5 font-bold text-emerald-800">
               <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-600" />
-              Berhasil diterapkan ke {lastResult.appliedSlideCount} slide (
-              {lastResult.appliedFieldCount} field)!
+              {lastResult.mode === 'dynamic-layout'
+                ? `Berhasil merender ${lastResult.appliedSlideCount} slide (${lastResult.appliedItemCount} blok komponen)!`
+                : `Berhasil diterapkan ke ${lastResult.appliedSlideCount} slide (${lastResult.appliedItemCount} field)!`}
             </div>
+
+            {lastResult.imagePlaceholderCount && lastResult.imagePlaceholderCount > 0 ? (
+              <p className="text-[11px] text-emerald-800">
+                Ada <strong>{lastResult.imagePlaceholderCount} slot foto/PNG</strong> siap diisi —
+                klik langsung kotak placeholder di kanvas atau unggah lewat panel di bawah.
+              </p>
+            ) : null}
 
             {lastResult.warnings.length > 0 ? (
               <div className="space-y-1 rounded border border-amber-200 bg-amber-50 p-2 text-[11px] text-amber-800">
                 <div className="flex items-center gap-1 font-semibold">
                   <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 text-amber-600" />
-                  Catatan batas karakter:
+                  Catatan layout & keterbacaan:
                 </div>
                 <ul className="list-disc space-y-0.5 pl-4">
                   {lastResult.warnings.slice(0, 4).map((w, i) => (
@@ -328,7 +499,9 @@ export const AiContentAssistantPanel: React.FC<AiContentAssistantPanelProps> = (
               onClick={onSwitchToManual}
             >
               <Pencil className="h-3.5 w-3.5" />
-              Edit Hasil Secara Manual
+              {lastResult.mode === 'dynamic-layout'
+                ? 'Edit / Susun Blok Secara Manual'
+                : 'Edit Hasil Secara Manual'}
             </Button>
           </div>
         ) : null}

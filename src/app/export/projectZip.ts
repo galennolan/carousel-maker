@@ -1,6 +1,12 @@
 import JSZip from 'jszip';
 import { generateId, slugify } from '@/lib/utils';
-import { extractAssetId, importRawBlobAsset, toAssetRef } from '@/storage/assetManager';
+import {
+  collectBlockAssetIds,
+  extractAssetId,
+  importRawBlobAsset,
+  remapBlockAssetRefs,
+  toAssetRef,
+} from '@/storage/assetManager';
 import { getAsset, saveProject } from '@/storage/db';
 import type { BrandConfig, ProjectRecord } from '@/types/studio';
 
@@ -32,6 +38,7 @@ export async function exportProjectZip(
       const id = extractAssetId(val);
       if (id) assetIds.add(id);
     }
+    collectBlockAssetIds(slide.blocks, assetIds);
   }
 
   const assetsFolder = zip.folder('assets');
@@ -56,7 +63,7 @@ export async function exportProjectZip(
     'project.json',
     JSON.stringify(
       {
-        schemaVersion: '1.0',
+        schemaVersion: '1.1',
         exportedAt: Date.now(),
         project,
         brandSnapshot: {
@@ -139,6 +146,7 @@ export async function importProjectZip(file: File): Promise<ProjectRecord> {
       id: generateId('slide'),
       values: nextValues,
       backgroundOverride: nextBgOverride,
+      blocks: remapBlockAssetRefs(slide.blocks, idMap),
     };
   });
 
