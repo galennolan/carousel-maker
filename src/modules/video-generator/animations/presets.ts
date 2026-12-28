@@ -10,6 +10,8 @@ export interface LayerAnimationParams {
   presetOut?: AnimationPreset;
   duration?: number;
   delay?: number;
+  /** Optional subtle ambient idle float amplitude in px (e.g. 6) so elements stay alive after entrance */
+  ambientFloatPx?: number;
 }
 
 export interface ComputedMotionStyle {
@@ -17,10 +19,12 @@ export interface ComputedMotionStyle {
   transform: string;
   progress: number;
   clipPath?: string;
+  filter?: string;
+  textShadow?: string;
 }
 
 /**
- * Deterministic frame-based entrance/exit motion envelope for any video layer.
+ * Deterministic frame-based entrance, ambient idle, and exit motion envelope for any video layer.
  */
 export function computeLayerMotion(params: LayerAnimationParams): ComputedMotionStyle {
   const {
@@ -31,6 +35,7 @@ export function computeLayerMotion(params: LayerAnimationParams): ComputedMotion
     presetOut,
     duration = 20,
     delay = 0,
+    ambientFloatPx = 0,
   } = params;
 
   const safeDur = Math.max(1, Math.round(duration));
@@ -52,11 +57,23 @@ export function computeLayerMotion(params: LayerAnimationParams): ComputedMotion
           config: { damping: 14, stiffness: 130, mass: 0.9 },
         });
 
+  const bouncySpring =
+    localFrame < 0
+      ? 0
+      : spring({
+          frame: localFrame,
+          fps,
+          durationInFrames: Math.max(16, safeDur),
+          config: { damping: 9, stiffness: 185, mass: 0.75 },
+        });
+
   let opacity = 1;
   let tx = 0;
   let ty = 0;
   let scale = 1;
   let clipPath: string | undefined;
+  let filter: string | undefined;
+  let textShadow: string | undefined;
 
   switch (presetIn) {
     case 'none':
@@ -101,6 +118,43 @@ export function computeLayerMotion(params: LayerAnimationParams): ComputedMotion
       opacity = linearProgress;
       scale = interpolate(springProgress, [0, 1], [0.76, 1]);
       break;
+    case 'blur-reveal': {
+      opacity = linearProgress;
+      const blurPx = interpolate(linearProgress, [0, 1], [14, 0]);
+      scale = interpolate(linearProgress, [0, 1], [1.08, 1]);
+      if (blurPx > 0.2) filter = `blur(${blurPx.toFixed(1)}px)`;
+      break;
+    }
+    case 'pop-bounce': {
+      opacity = interpolate(localFrame, [0, 6], [0, 1], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      });
+      scale = interpolate(bouncySpring, [0, 1], [0.58, 1]);
+      ty = interpolate(bouncySpring, [0, 1], [42, 0]);
+      break;
+    }
+    case 'glitch-in': {
+      opacity = interpolate(localFrame, [0, 4], [0, 1], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      });
+      if (localFrame >= 0 && localFrame < Math.min(14, safeDur)) {
+        const intensity = 1 - localFrame / Math.min(14, safeDur);
+        const jitter = Math.sin(localFrame * 19.3) * 16 * intensity;
+        tx = jitter;
+        const rgbOff = Math.max(2, Math.round(8 * intensity));
+        textShadow = `${rgbOff}px 0 0 rgba(76, 201, 216, 0.85), ${-rgbOff}px 0 0 rgba(244, 151, 166, 0.85)`;
+      }
+      break;
+    }
+    case 'mask-rise': {
+      opacity = localFrame < 0 ? 0 : 1;
+      const hiddenBottom = Math.round((1 - linearProgress) * 100);
+      clipPath = `inset(0 0 ${hiddenBottom}% 0)`;
+      ty = interpolate(linearProgress, [0, 1], [46, 0]);
+      break;
+    }
     case 'image-reveal':
     case 'shape-reveal': {
       opacity = localFrame < 0 ? 0 : 1;
@@ -124,6 +178,12 @@ export function computeLayerMotion(params: LayerAnimationParams): ComputedMotion
     case 'animated-border':
       opacity = localFrame < 0 ? 0 : 1;
       break;
+  }
+
+  // Subtle ambient idle float after entrance completes so screen never feels frozen!
+  if (ambientFloatPx > 0 && localFrame > safeDur * 0.5) {
+    const settle = Math.min(1, (localFrame - safeDur * 0.5) / 20);
+    ty += Math.sin((frame / Math.max(1, fps)) * 2.1 + delay * 0.15) * ambientFloatPx * settle;
   }
 
   // Optional exit animation
@@ -154,6 +214,8 @@ export function computeLayerMotion(params: LayerAnimationParams): ComputedMotion
     transform: transforms.join(' '),
     progress: linearProgress,
     clipPath,
+    filter,
+    textShadow,
   };
 }
 
@@ -165,5 +227,7 @@ export function buildMotionCss(
     opacity: Math.max(0, Math.min(1, motion.opacity * baseOpacity)),
     transform: motion.transform || undefined,
     clipPath: motion.clipPath,
+    filter: motion.filter,
+    textShadow: motion.textShadow,
   };
 }

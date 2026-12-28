@@ -2,16 +2,20 @@ import React, { useRef, useState } from 'react';
 import { Music, Plus, Sliders, Subtitles, Trash2, Upload } from 'lucide-react';
 import { Button, Input, Label, Select, Separator, Textarea } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
+import { ANIMATION_STYLE_DESCRIPTIONS } from '../core/scenePrompt';
 import { uploadLocalVideoAsset, type LocalRendererHealth } from '../renderer/render';
 import {
   ANIMATION_PRESETS,
+  ANIMATION_STYLES,
   CHART_VARIANTS,
   DIAGRAM_VARIANTS,
   ICON_NAMES,
   SHAPE_KINDS,
   TRANSITION_PRESETS,
   type AnimationPreset,
+  type AnimationStyleId,
   type MotionVideoDocument,
+  type SubtitleStyleId,
   type TransitionPreset,
   type VideoLayer,
   type VideoScene,
@@ -217,6 +221,24 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     className="h-8 bg-white text-xs"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1">
+                <span className="text-[10.5px] font-medium text-slate-600">
+                  Subtitle Scene Ini (Otomatis Sinkron)
+                </span>
+                <Textarea
+                  rows={2}
+                  value={scene.subtitle ?? ''}
+                  onChange={(e) =>
+                    patchScene((s) => ({
+                      ...s,
+                      subtitle: e.target.value || undefined,
+                    }))
+                  }
+                  placeholder="Tulis kalimat narasi untuk karaoke subtitle scene ini..."
+                  className="min-h-[52px] bg-white text-[11px]"
+                />
               </div>
             </div>
 
@@ -1028,6 +1050,50 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     <option value="60">60 fps</option>
                   </Select>
                 </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            <div className="space-y-2">
+              <Label>Gaya Animasi &amp; Subtitle</Label>
+              <div className="space-y-1.5">
+                <Select
+                  value={doc.config.animationStyle ?? 'tech-dynamic'}
+                  onChange={(e) =>
+                    onUpdateDocument((prev) => ({
+                      ...prev,
+                      config: {
+                        ...prev.config,
+                        animationStyle: e.target.value as AnimationStyleId,
+                      },
+                    }))
+                  }
+                  className="h-8 text-xs"
+                >
+                  {ANIMATION_STYLES.map((st) => (
+                    <option key={st} value={st}>
+                      {ANIMATION_STYLE_DESCRIPTIONS[st].label}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  value={doc.config.subtitleStyle ?? 'karaoke'}
+                  onChange={(e) =>
+                    onUpdateDocument((prev) => ({
+                      ...prev,
+                      config: {
+                        ...prev.config,
+                        subtitleStyle: e.target.value as SubtitleStyleId,
+                      },
+                    }))
+                  }
+                  className="h-8 text-xs"
+                >
+                  <option value="karaoke">Subtitle: Karaoke Highlight (3–5 kata)</option>
+                  <option value="classic">Subtitle: Classic Bar</option>
+                  <option value="off">Subtitle: Nonaktif</option>
+                </Select>
               </div>
             </div>
 

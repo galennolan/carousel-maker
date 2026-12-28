@@ -102,7 +102,12 @@ export const CodeLayer: React.FC<CodeLayerProps> = ({
   const isTerminal = layer.variant === 'terminal';
   const fontSize = style.fontSize ?? 22;
   const accent = style.accentColor ?? theme.accent;
-  const highlightSet = new Set(layer.highlightLines ?? []);
+  const highlightList = layer.highlightLines ?? [];
+  const activeHighlightLine =
+    highlightList.length > 1
+      ? highlightList[Math.floor((frame / Math.max(1, fps)) / 1.4) % highlightList.length]
+      : highlightList[0];
+  const cursorVisible = Math.floor(frame / 10) % 2 === 0;
 
   // Optional typing effect across characters
   const displayedCode = layer.typing
@@ -207,7 +212,9 @@ export const CodeLayer: React.FC<CodeLayerProps> = ({
         >
           {lines.map((line, i) => {
             const lineNum = i + 1;
-            const isHighlighted = highlightSet.has(lineNum);
+            const isHighlighted =
+              highlightList.length > 0 && lineNum === activeHighlightLine;
+            const isLastLine = i === lines.length - 1;
             return (
               <div
                 key={i}
@@ -219,7 +226,7 @@ export const CodeLayer: React.FC<CodeLayerProps> = ({
                   marginLeft: -10,
                   marginRight: -10,
                   borderRadius: 6,
-                  backgroundColor: isHighlighted ? `${accent}22` : 'transparent',
+                  backgroundColor: isHighlighted ? `${accent}26` : 'transparent',
                   borderLeft: isHighlighted ? `3px solid ${accent}` : '3px solid transparent',
                 }}
               >
@@ -235,6 +242,18 @@ export const CodeLayer: React.FC<CodeLayerProps> = ({
                 </span>
                 <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', flex: 1 }}>
                   {highlightLineTokens(line, isDark)}
+                  {isLastLine && cursorVisible ? (
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        width: 10,
+                        height: Math.round(fontSize * 0.9),
+                        backgroundColor: accent,
+                        marginLeft: 4,
+                        verticalAlign: 'middle',
+                      }}
+                    />
+                  ) : null}
                 </span>
               </div>
             );

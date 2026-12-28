@@ -16,6 +16,7 @@ export interface CompiledScene {
   durationInFrames: number;
   durationSec: number;
   background: string;
+  subtitle?: string;
   layers: VideoLayer[];
   enterTransition: {
     type: TransitionPreset;
@@ -96,6 +97,7 @@ export function compileVideoTimeline(doc: MotionVideoDocument): CompiledTimeline
       durationInFrames,
       durationSec: scene.duration,
       background: scene.background ?? doc.config.background,
+      subtitle: scene.subtitle,
       layers: sortedLayers,
       enterTransition: {
         type: enterType,

@@ -9,6 +9,7 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
+  Settings2,
   SlidersHorizontal,
 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
@@ -36,12 +37,19 @@ import { JsonImporter } from './JsonImporter';
 import { RenderPanel } from './RenderPanel';
 import { SceneList } from './SceneList';
 import { VideoPreview } from './VideoPreview';
+import { VideoSetupWizard, type VideoSetupDraft } from './VideoSetupWizard';
 
 const STORAGE_PREF_KEY = 'ccs_video_generator_prefs_v2';
 const DEFAULT_DEMO_DOC = embeddingDemoRaw as MotionVideoDocument;
 
 interface VideoDashboardProps {
   onBackDashboard?: () => void;
+}
+
+interface SceneBriefState {
+  title: string;
+  discussion: string;
+  imageSrc?: string;
 }
 
 function createDefaultLayer(type: VideoLayer['type']): VideoLayer {
@@ -52,16 +60,16 @@ function createDefaultLayer(type: VideoLayer['type']): VideoLayer {
         id,
         type: 'text',
         text: 'Teks Baru',
-        position: { x: 540, y: 960 },
+        position: { x: 540, y: 900 },
         style: { fontSize: 56, fontWeight: 800, align: 'center', color: '#F3F4F6' },
-        animation: { in: 'spring-up', duration: 20, delay: 0 },
+        animation: { in: 'mask-rise', duration: 20, delay: 0 },
       };
     case 'shape':
       return {
         id,
         type: 'shape',
         shape: 'rectangle',
-        position: { x: 540, y: 960 },
+        position: { x: 540, y: 900 },
         size: { width: 420, height: 180 },
         style: { fill: 'transparent', stroke: '#4CC9D8', strokeWidth: 4, borderRadius: 16 },
         animation: { in: 'animated-border', duration: 24, delay: 0 },
@@ -72,17 +80,17 @@ function createDefaultLayer(type: VideoLayer['type']): VideoLayer {
         type: 'image',
         mediaType: 'icon',
         iconName: 'sparkles',
-        position: { x: 540, y: 600 },
+        position: { x: 540, y: 580 },
         size: { width: 140, height: 140 },
         style: { color: '#4CC9D8', borderRadius: 24 },
-        animation: { in: 'scale-in', duration: 20, delay: 0 },
+        animation: { in: 'pop-bounce', duration: 20, delay: 0 },
       };
     case 'diagram':
       return {
         id,
         type: 'diagram',
         variant: 'process',
-        position: { x: 540, y: 960 },
+        position: { x: 540, y: 920 },
         size: { width: 880, height: 240 },
         nodes: [
           { id: 'n1', label: 'Input' },
@@ -97,13 +105,13 @@ function createDefaultLayer(type: VideoLayer['type']): VideoLayer {
         type: 'chart',
         variant: 'bar',
         title: 'Metrik Perbandingan',
-        position: { x: 540, y: 1120 },
+        position: { x: 540, y: 1100 },
         size: { width: 880, height: 420 },
         data: [
           { label: 'Model A', value: 78, suffix: '%' },
           { label: 'Model B', value: 92, suffix: '%' },
         ],
-        animation: { in: 'slide-up', duration: 28, delay: 6 },
+        animation: { in: 'pop-bounce', duration: 28, delay: 6 },
       };
     case 'code':
       return {
@@ -114,7 +122,7 @@ function createDefaultLayer(type: VideoLayer['type']): VideoLayer {
         filename: 'demo.py',
         typing: true,
         code: 'print("Halo Motion Video!")',
-        position: { x: 540, y: 1080 },
+        position: { x: 540, y: 1060 },
         size: { width: 880, height: 320 },
         style: { theme: 'dark', fontSize: 26 },
         animation: { in: 'slide-up', duration: 22, delay: 4 },
@@ -122,14 +130,107 @@ function createDefaultLayer(type: VideoLayer['type']): VideoLayer {
   }
 }
 
+function buildStarterSceneFromPlan(params: {
+  id: string;
+  index: number;
+  title: string;
+  discussion: string;
+  duration: number;
+  imageSrc?: string;
+  width: number;
+  height: number;
+  background: string;
+  accent: string;
+  text: string;
+}): VideoScene {
+  const { id, index, title, discussion, duration, imageSrc, width, height, background, accent, text } =
+    params;
+  const cx = Math.round(width / 2);
+  const layers: VideoLayer[] = [
+    {
+      id: `${id}-tag`,
+      type: 'text',
+      text: `SCENE ${String(index + 1).padStart(2, '0')}`,
+      position: { x: cx, y: Math.round(height * 0.16) },
+      style: {
+        fontSize: 26,
+        fontWeight: 800,
+        color: accent,
+        align: 'center',
+        letterSpacing: 3,
+      },
+      animation: { in: 'blur-reveal', duration: 16, delay: 0 },
+    },
+    {
+      id: `${id}-title`,
+      type: 'text',
+      text: title.trim() || `Scene ${index + 1}`,
+      position: { x: cx, y: Math.round(height * 0.28) },
+      style: {
+        fontSize: 64,
+        fontWeight: 800,
+        color: text,
+        align: 'center',
+        maxWidth: Math.round(width * 0.84),
+      },
+      animation: { in: 'mask-rise', duration: 22, delay: 6 },
+    },
+  ];
+
+  if (imageSrc?.trim()) {
+    layers.push({
+      id: `${id}-img`,
+      type: 'image',
+      mediaType: 'image',
+      src: imageSrc.trim(),
+      position: { x: cx, y: Math.round(height * 0.54) },
+      size: { width: Math.round(width * 0.72), height: Math.round(height * 0.28) },
+      style: { borderRadius: 18, objectFit: 'cover', shadow: true },
+      animation: { in: 'image-reveal', duration: 24, delay: 14 },
+    });
+  }
+
+  layers.push({
+    id: `${id}-body`,
+    type: 'text',
+    text:
+      discussion.trim() ||
+      'Salin Prompt AI di panel kiri untuk menghasilkan visual motion graphics khusus scene ini.',
+    position: { x: cx, y: Math.round(height * (imageSrc?.trim() ? 0.76 : 0.56)) },
+    style: {
+      fontSize: 34,
+      fontWeight: 500,
+      color: text,
+      align: 'center',
+      maxWidth: Math.round(width * 0.82),
+      lineHeight: 1.45,
+    },
+    animation: { in: 'spring-up', duration: 22, delay: 18 },
+  });
+
+  return {
+    id,
+    name: title.trim() || `Scene ${index + 1}`,
+    duration,
+    background,
+    subtitle: discussion.trim()
+      ? discussion.trim().slice(0, 140)
+      : `${title.trim() || `Scene ${index + 1}`} — siap digenerate lewat Prompt AI.`,
+    layers,
+    transition: { type: 'slide-push', duration: 15, direction: 'left' },
+  };
+}
+
 export const VideoDashboard: React.FC<VideoDashboardProps> = ({
   onBackDashboard,
 }) => {
+  const [stage, setStage] = useState<'setup' | 'studio'>('setup');
   const [rawJson, setRawJson] = useState<string>(() =>
     JSON.stringify(DEFAULT_DEMO_DOC, null, 2)
   );
   const [validDoc, setValidDoc] = useState<MotionVideoDocument>(DEFAULT_DEMO_DOC);
   const [activeSceneIndex, setActiveSceneIndex] = useState(0);
+  const [completedSceneIds, setCompletedSceneIds] = useState<string[]>([]);
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(
     DEFAULT_DEMO_DOC.scenes[0]?.layers[0]?.id ?? null
   );
@@ -137,15 +238,12 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
   const [showLeftPanel, setShowLeftPanel] = useState(true);
   const [showRightPanel, setShowRightPanel] = useState(true);
 
-  // Per-scene directed AI brief state (judul & pembahasan tersimpan per scene ID)
-  const [sceneBriefs, setSceneBriefs] = useState<
-    Record<string, { title: string; discussion: string }>
-  >(() => {
-    const initial: Record<string, { title: string; discussion: string }> = {};
+  const [sceneBriefs, setSceneBriefs] = useState<Record<string, SceneBriefState>>(() => {
+    const initial: Record<string, SceneBriefState> = {};
     DEFAULT_DEMO_DOC.scenes.forEach((s, idx) => {
       initial[s.id] = {
         title: s.name || `Scene ${idx + 1}`,
-        discussion: '',
+        discussion: s.subtitle || '',
       };
     });
     return initial;
@@ -187,50 +285,104 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
     }
   }, [quality]);
 
-  const activeBrief = activeScene
+  const currentSetupDraft: VideoSetupDraft = useMemo(
+    () => ({
+      title: validDoc.meta.title,
+      width: validDoc.config.width,
+      height: validDoc.config.height,
+      fps: validDoc.config.fps,
+      animationStyle: validDoc.config.animationStyle ?? 'tech-dynamic',
+      subtitleStyle: validDoc.config.subtitleStyle ?? 'karaoke',
+      background: validDoc.config.background,
+      primary: validDoc.theme.primary,
+      accent: validDoc.theme.accent,
+      text: validDoc.theme.text,
+      font: validDoc.theme.font,
+      scenes: validDoc.scenes.map((sc, idx) => ({
+        id: sc.id,
+        title: sceneBriefs[sc.id]?.title ?? sc.name ?? `Scene ${idx + 1}`,
+        discussion: sceneBriefs[sc.id]?.discussion ?? sc.subtitle ?? '',
+        duration: sc.duration,
+        imageSrc: sceneBriefs[sc.id]?.imageSrc,
+      })),
+    }),
+    [validDoc, sceneBriefs]
+  );
+
+  const handleCompleteSetup = (draft: VideoSetupDraft) => {
+    const nextBriefs: Record<string, SceneBriefState> = {};
+    const existingById = new Map(validDoc.scenes.map((s) => [s.id, s]));
+
+    const builtScenes: VideoScene[] = draft.scenes.map((plan, idx) => {
+      nextBriefs[plan.id] = {
+        title: plan.title,
+        discussion: plan.discussion,
+        imageSrc: plan.imageSrc,
+      };
+
+      const existing = existingById.get(plan.id);
+      // Preserve rich layers if scene already had JSON applied, otherwise build crisp starter scene
+      if (existing && completedSceneIds.includes(plan.id)) {
+        return {
+          ...existing,
+          name: plan.title || existing.name,
+          duration: plan.duration,
+          background: draft.background,
+        };
+      }
+      return buildStarterSceneFromPlan({
+        id: plan.id,
+        index: idx,
+        title: plan.title,
+        discussion: plan.discussion,
+        duration: plan.duration,
+        imageSrc: plan.imageSrc,
+        width: draft.width,
+        height: draft.height,
+        background: draft.background,
+        accent: draft.accent,
+        text: draft.text,
+      });
+    });
+
+    const nextDoc: MotionVideoDocument = {
+      ...validDoc,
+      meta: {
+        ...validDoc.meta,
+        title: draft.title.trim() || 'Video Motion Baru',
+      },
+      config: {
+        width: draft.width,
+        height: draft.height,
+        fps: draft.fps,
+        background: draft.background,
+        animationStyle: draft.animationStyle,
+        subtitleStyle: draft.subtitleStyle,
+      },
+      theme: {
+        ...validDoc.theme,
+        font: draft.font,
+        primary: draft.primary,
+        accent: draft.accent,
+        text: draft.text,
+      },
+      scenes: builtScenes,
+    };
+
+    setSceneBriefs(nextBriefs);
+    setValidDoc(nextDoc);
+    setRawJson(JSON.stringify(nextDoc, null, 2));
+    setActiveSceneIndex(0);
+    setSelectedLayerId(builtScenes[0]?.layers[0]?.id ?? null);
+    setStage('studio');
+  };
+
+  const activeBrief: SceneBriefState = activeScene
     ? sceneBriefs[activeScene.id] ?? {
         title: activeScene.name || `Scene ${activeSceneIndex + 1}`,
-        discussion: '',
+        discussion: activeScene.subtitle ?? '',
       }
     : { title: '', discussion: '' };
-
-  const handleSceneTitleChange = (val: string) => {
-    if (!activeScene) return;
-    setSceneBriefs((prev) => ({
-      ...prev,
-      [activeScene.id]: {
-        title: val,
-        discussion: prev[activeScene.id]?.discussion ?? '',
-      },
-    }));
-    // Also keep scene.name synced in JSON
-    handleUpdateDocument((prev) => ({
-      ...prev,
-      scenes: prev.scenes.map((s, i) =>
-        i === activeSceneIndex ? { ...s, name: val } : s
-      ),
-    }));
-  };
-
-  const handleSceneDiscussionChange = (val: string) => {
-    if (!activeScene) return;
-    setSceneBriefs((prev) => ({
-      ...prev,
-      [activeScene.id]: {
-        title: prev[activeScene.id]?.title ?? activeScene.name ?? '',
-        discussion: val,
-      },
-    }));
-  };
-
-  const handleRawJsonChange = useCallback((nextRaw: string) => {
-    setRawJson(nextRaw);
-    const parsed = parseVideoJson(nextRaw);
-    if (parsed.valid && parsed.data) {
-      setValidDoc(parsed.data);
-      setActiveSceneIndex((idx) => Math.min(idx, parsed.data!.scenes.length - 1));
-    }
-  }, []);
 
   const handleUpdateDocument = useCallback(
     (updater: (doc: MotionVideoDocument) => MotionVideoDocument) => {
@@ -245,62 +397,96 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
     []
   );
 
+  const handleSceneTitleChange = (val: string) => {
+    if (!activeScene) return;
+    setSceneBriefs((prev) => ({
+      ...prev,
+      [activeScene.id]: {
+        ...(prev[activeScene.id] ?? { discussion: '' }),
+        title: val,
+      },
+    }));
+    handleUpdateDocument((prev) => ({
+      ...prev,
+      scenes: prev.scenes.map((s, i) =>
+        i === activeSceneIndex ? { ...s, name: val } : s
+      ),
+    }));
+  };
+
+  const handleSceneDiscussionChange = (val: string) => {
+    if (!activeScene) return;
+    setSceneBriefs((prev) => ({
+      ...prev,
+      [activeScene.id]: {
+        ...(prev[activeScene.id] ?? { title: activeScene.name ?? '' }),
+        discussion: val,
+      },
+    }));
+  };
+
+  const handleSceneImageSrcChange = (val: string) => {
+    if (!activeScene) return;
+    setSceneBriefs((prev) => ({
+      ...prev,
+      [activeScene.id]: {
+        ...(prev[activeScene.id] ?? { title: activeScene.name ?? '', discussion: '' }),
+        imageSrc: val || undefined,
+      },
+    }));
+  };
+
+  const handleRawJsonChange = useCallback((nextRaw: string) => {
+    setRawJson(nextRaw);
+    const parsed = parseVideoJson(nextRaw);
+    if (parsed.valid && parsed.data) {
+      setValidDoc(parsed.data);
+      setActiveSceneIndex((idx) => Math.min(idx, parsed.data!.scenes.length - 1));
+    }
+  }, []);
+
   const handleApplySingleScene = useCallback(
-    (incomingScene: VideoScene, subtitleText?: string) => {
+    (incomingScene: VideoScene, subtitleText?: string, advanceNext = false) => {
+      const currentTarget = validDoc.scenes[activeSceneIndex];
+      const keptId = currentTarget?.id ?? incomingScene.id;
+
       handleUpdateDocument((prev) => {
-        const currentTarget = prev.scenes[activeSceneIndex];
-        const keptId = currentTarget?.id ?? incomingScene.id;
         const normalizedScene: VideoScene = {
           ...incomingScene,
           id: keptId,
           name: incomingScene.name || activeBrief.title || currentTarget?.name,
+          subtitle: subtitleText ?? incomingScene.subtitle ?? currentTarget?.subtitle,
         };
-        const nextScenes = prev.scenes.map((s, i) =>
-          i === activeSceneIndex ? normalizedScene : s
-        );
-
-        let nextSubtitles = prev.subtitles;
-        if (subtitleText) {
-          let startSec = 0;
-          for (let i = 0; i < activeSceneIndex; i++) {
-            startSec += nextScenes[i].duration;
-          }
-          const endSec = Number((startSec + Math.max(0.5, normalizedScene.duration - 0.3)).toFixed(1));
-          const subId = `sub-${keptId}`;
-          const existing = prev.subtitles ?? [];
-          const hasSub = existing.some((c) => c.id === subId);
-          nextSubtitles = hasSub
-            ? existing.map((c) =>
-                c.id === subId
-                  ? { ...c, startSec: Number((startSec + 0.3).toFixed(1)), endSec, text: subtitleText }
-                  : c
-              )
-            : [
-                ...existing,
-                {
-                  id: subId,
-                  startSec: Number((startSec + 0.3).toFixed(1)),
-                  endSec,
-                  text: subtitleText,
-                },
-              ];
-        }
-
         return {
           ...prev,
-          scenes: nextScenes,
-          subtitles: nextSubtitles,
+          scenes: prev.scenes.map((s, i) =>
+            i === activeSceneIndex ? normalizedScene : s
+          ),
         };
       });
-      setSelectedLayerId(incomingScene.layers[0]?.id ?? null);
+
+      setCompletedSceneIds((prev) => (prev.includes(keptId) ? prev : [...prev, keptId]));
+
+      if (advanceNext && activeSceneIndex < validDoc.scenes.length - 1) {
+        const nextIdx = activeSceneIndex + 1;
+        setActiveSceneIndex(nextIdx);
+        const nextScene = timeline.scenes[nextIdx];
+        if (nextScene) {
+          setSelectedLayerId(nextScene.layers[0]?.id ?? null);
+          playerRef.current?.seekTo(nextScene.startFrame);
+        }
+      } else {
+        setSelectedLayerId(incomingScene.layers[0]?.id ?? null);
+      }
     },
-    [activeSceneIndex, activeBrief.title, handleUpdateDocument]
+    [validDoc.scenes, activeSceneIndex, activeBrief.title, handleUpdateDocument, timeline.scenes]
   );
 
   const handleApplyFullDocument = useCallback((nextDoc: MotionVideoDocument) => {
     setValidDoc(nextDoc);
     setRawJson(JSON.stringify(nextDoc, null, 2));
     setActiveSceneIndex(0);
+    setCompletedSceneIds(nextDoc.scenes.map((s) => s.id));
     setSelectedLayerId(nextDoc.scenes[0]?.layers[0]?.id ?? null);
     playerRef.current?.seekTo(0);
   }, []);
@@ -347,8 +533,9 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
       name: defaultTitle,
       duration: 5,
       background: validDoc.config.background,
+      subtitle: '',
       layers: [firstLayer],
-      transition: { type: 'fade', duration: 15 },
+      transition: { type: 'slide-push', duration: 15, direction: 'left' },
     };
     const insertIdx = activeSceneIndex + 1;
     setSceneBriefs((prev) => ({
@@ -468,6 +655,18 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
     abortControllerRef.current?.abort();
   };
 
+  if (stage === 'setup') {
+    return (
+      <VideoSetupWizard
+        initialDraft={currentSetupDraft}
+        health={health}
+        onBackDashboard={onBackDashboard}
+        onSkipToStudio={() => setStage('studio')}
+        onCompleteSetup={handleCompleteSetup}
+      />
+    );
+  }
+
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-slate-100">
       {/* Compact Full-Width Top Header (Sidebar Auto-Hidden!) */}
@@ -497,42 +696,54 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
           </span>
         </div>
 
-        {/* Desktop Panel Collapse Toggles for Maximum Preview Space */}
-        <div className="hidden items-center gap-1.5 lg:flex">
+        <div className="flex items-center gap-1.5">
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
-            className="h-8 px-2 text-[11px]"
-            onClick={() => setShowLeftPanel((v) => !v)}
-            title={showLeftPanel ? 'Sembunyikan Panel Kiri' : 'Tampilkan Panel Kiri'}
+            className="h-8 px-2.5 text-[11px]"
+            onClick={() => setStage('setup')}
+            title="Ubah Settingan Awal, Outline Pembahasan Scene, Gaya Animasi & Warna"
           >
-            {showLeftPanel ? (
-              <PanelLeftClose className="h-4 w-4" />
-            ) : (
-              <PanelLeftOpen className="h-4 w-4" />
-            )}
-            Panel Scene
+            <Settings2 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Settingan Awal</span>
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 px-2 text-[11px]"
-            onClick={() => setShowRightPanel((v) => !v)}
-            title={showRightPanel ? 'Sembunyikan Panel Kanan' : 'Tampilkan Panel Kanan'}
-          >
-            {showRightPanel ? (
-              <PanelRightClose className="h-4 w-4" />
-            ) : (
-              <PanelRightOpen className="h-4 w-4" />
-            )}
-            Inspector
-          </Button>
+
+          <div className="hidden items-center gap-1 lg:flex">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 px-2 text-[11px]"
+              onClick={() => setShowLeftPanel((v) => !v)}
+              title={showLeftPanel ? 'Sembunyikan Panel Kiri' : 'Tampilkan Panel Kiri'}
+            >
+              {showLeftPanel ? (
+                <PanelLeftClose className="h-4 w-4" />
+              ) : (
+                <PanelLeftOpen className="h-4 w-4" />
+              )}
+              Scene
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 px-2 text-[11px]"
+              onClick={() => setShowRightPanel((v) => !v)}
+              title={showRightPanel ? 'Sembunyikan Panel Kanan' : 'Tampilkan Panel Kanan'}
+            >
+              {showRightPanel ? (
+                <PanelRightClose className="h-4 w-4" />
+              ) : (
+                <PanelRightOpen className="h-4 w-4" />
+              )}
+              Inspector
+            </Button>
+          </div>
         </div>
       </header>
 
       {/* Main 3-Column Body */}
       <div className="flex min-h-0 flex-1 overflow-hidden pb-11 lg:pb-0">
-        {/* LEFT PANEL: Per-Scene AI Prompt + JSON Importer + Scene List + Layer List */}
+        {/* LEFT PANEL: Guided Per-Scene AI Prompt + JSON + Scene List + Layer List */}
         <aside
           className={cn(
             'flex-shrink-0 flex-col border-r border-slate-200 bg-white lg:w-80',
@@ -544,10 +755,14 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
             <JsonImporter
               document={validDoc}
               activeSceneIndex={activeSceneIndex}
+              completedSceneIds={completedSceneIds}
               sceneTitle={activeBrief.title}
               sceneDiscussion={activeBrief.discussion}
+              sceneImageSrc={activeBrief.imageSrc}
               onSceneTitleChange={handleSceneTitleChange}
               onSceneDiscussionChange={handleSceneDiscussionChange}
+              onSceneImageSrcChange={handleSceneImageSrcChange}
+              onSelectScene={handleSelectScene}
               onApplySingleScene={handleApplySingleScene}
               onApplyFullDocument={handleApplyFullDocument}
               rawJson={rawJson}

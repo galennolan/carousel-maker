@@ -270,6 +270,10 @@ export const DiagramLayer: React.FC<DiagramLayerProps> = ({
 
             const curX2 = x1 + (x2 - x1) * progress;
             const curY2 = y1 + (y2 - y1) * progress;
+            // Moving data pulse dot traveling along each finished connector!
+            const pulseT = ((frame / Math.max(1, fps)) * 0.75 + idx * 0.27) % 1;
+            const pulseX = x1 + (x2 - x1) * pulseT;
+            const pulseY = y1 + (y2 - y1) * pulseT;
 
             return (
               <g key={`${edge.from}_${edge.to}_${idx}`} opacity={progress > 0.02 ? 1 : 0}>
@@ -283,6 +287,15 @@ export const DiagramLayer: React.FC<DiagramLayerProps> = ({
                   strokeDasharray={edge.dashed ? '8 6' : undefined}
                   markerEnd={progress > 0.85 ? `url(#${markerId})` : undefined}
                 />
+                {progress > 0.95 ? (
+                  <circle
+                    cx={pulseX}
+                    cy={pulseY}
+                    r={6.5}
+                    fill={accentColor}
+                    opacity={0.92}
+                  />
+                ) : null}
                 {edge.label && progress > 0.6 ? (
                   <g opacity={(progress - 0.6) / 0.4}>
                     <rect
@@ -324,7 +337,9 @@ export const DiagramLayer: React.FC<DiagramLayerProps> = ({
                     durationInFrames: 18,
                     config: { damping: 14, stiffness: 140 },
                   });
-            const nodeScale = interpolate(sp, [0, 1], [0.78, 1]);
+            const nodeScale =
+              interpolate(sp, [0, 1], [0.78, 1]) *
+              (node.highlight ? 1 + Math.sin((frame / Math.max(1, fps)) * 3.2 + idx) * 0.025 : 1);
             const nodeOpacity = interpolate(nodeFrame, [0, 8], [0, 1], {
               extrapolateLeft: 'clamp',
               extrapolateRight: 'clamp',

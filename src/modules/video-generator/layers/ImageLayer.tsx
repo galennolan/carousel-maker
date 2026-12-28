@@ -117,6 +117,7 @@ export const ImageLayer: React.FC<ImageLayerProps> = ({
     presetOut: layer.animation?.out,
     duration: layer.animation?.duration ?? 22,
     delay: layer.animation?.delay ?? 0,
+    ambientFloatPx: layer.mediaType === 'icon' ? 7 : 0,
   });
 
   const { width, height } = layer.size;

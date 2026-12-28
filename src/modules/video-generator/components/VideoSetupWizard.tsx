@@ -1,0 +1,550 @@
+import React, { useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Film,
+  Image as ImageIcon,
+  Palette,
+  Play,
+  Plus,
+  Sparkles,
+  Trash2,
+  Upload,
+  Wand2,
+} from 'lucide-react';
+import { Badge, Button, Card, Input, Label, Select, Textarea } from '@/components/ui/primitives';
+import { cn, generateId } from '@/lib/utils';
+import { ANIMATION_STYLE_DESCRIPTIONS } from '../core/scenePrompt';
+import { uploadLocalVideoAsset, type LocalRendererHealth } from '../renderer/render';
+import {
+  ANIMATION_STYLES,
+  type AnimationStyleId,
+  type SubtitleStyleId,
+} from '../schemas/video.schema';
+
+export interface ScenePlanItem {
+  id: string;
+  title: string;
+  discussion: string;
+  duration: number;
+  imageSrc?: string;
+}
+
+export interface VideoSetupDraft {
+  title: string;
+  width: number;
+  height: number;
+  fps: number;
+  animationStyle: AnimationStyleId;
+  subtitleStyle: SubtitleStyleId;
+  background: string;
+  primary: string;
+  accent: string;
+  text: string;
+  font: string;
+  scenes: ScenePlanItem[];
+}
+
+interface VideoSetupWizardProps {
+  initialDraft: VideoSetupDraft;
+  health: LocalRendererHealth;
+  onBackDashboard?: () => void;
+  onSkipToStudio: () => void;
+  onCompleteSetup: (draft: VideoSetupDraft) => void;
+}
+
+const COLOR_PRESETS = [
+  {
+    id: 'dark-tech',
+    name: 'Dark Technical',
+    background: '#090A0B',
+    primary: '#1E293B',
+    accent: '#4CC9D8',
+    text: '#F3F4F6',
+  },
+  {
+    id: 'ubsi',
+    name: 'UBSI Resmi',
+    background: '#0B023E',
+    primary: '#1A1154',
+    accent: '#DF0B2B',
+    text: '#FFFFFF',
+  },
+  {
+    id: 'cumangitu',
+    name: 'CumanGitu.com',
+    background: '#001347',
+    primary: '#0B215C',
+    accent: '#FAD900',
+    text: '#FFFFFF',
+  },
+  {
+    id: 'joyoalkes',
+    name: 'Joyo Alkes',
+    background: '#FFFFFF',
+    primary: '#0038A0',
+    accent: '#C81924',
+    text: '#001E5A',
+  },
+];
+
+export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
+  initialDraft,
+  health,
+  onBackDashboard,
+  onSkipToStudio,
+  onCompleteSetup,
+}) => {
+  const [draft, setDraft] = useState<VideoSetupDraft>(initialDraft);
+  const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const pendingUploadSceneIdxRef = useRef<number>(0);
+
+  const updateScene = (idx: number, patch: Partial<ScenePlanItem>) => {
+    setDraft((prev) => ({
+      ...prev,
+      scenes: prev.scenes.map((s, i) => (i === idx ? { ...s, ...patch } : s)),
+    }));
+  };
+
+  const addScene = () => {
+    setDraft((prev) => ({
+      ...prev,
+      scenes: [
+        ...prev.scenes,
+        {
+          id: generateId('scene'),
+          title: `Scene ${String(prev.scenes.length + 1).padStart(2, '0')}`,
+          discussion: '',
+          duration: 5,
+        },
+      ],
+    }));
+  };
+
+  const removeScene = (idx: number) => {
+    if (draft.scenes.length <= 1) return;
+    setDraft((prev) => ({
+      ...prev,
+      scenes: prev.scenes.filter((_, i) => i !== idx),
+    }));
+  };
+
+  const handleUploadSceneImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const targetIdx = pendingUploadSceneIdxRef.current;
+    if (!file) return;
+    setUploadingIdx(targetIdx);
+    try {
+      const saved = await uploadLocalVideoAsset(file);
+      updateScene(targetIdx, { imageSrc: saved.path });
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Gagal mengunggah gambar lokal.');
+    } finally {
+      setUploadingIdx(null);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  const totalSec = draft.scenes.reduce((sum, s) => sum + (Number(s.duration) || 5), 0);
+
+  return (
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-slate-50">
+      {/* Top Bar */}
+      <header className="flex h-13 flex-shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2">
+        <div className="flex items-center gap-2.5">
+          {onBackDashboard ? (
+            <>
+              <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={onBackDashboard}>
+                <ArrowLeft className="h-4 w-4" />
+                Dashboard
+              </Button>
+              <div className="h-4 w-px bg-slate-200" />
+            </>
+          ) : null}
+          <Film className="h-4 w-4 text-ubsi-600" />
+          <span className="text-sm font-bold text-slate-900">
+            Settingan Awal Motion Video
+          </span>
+          <Badge variant="default" className="hidden sm:inline-flex">
+            Tahap 1 dari 2
+          </Badge>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={onSkipToStudio}>
+            <Play className="h-3.5 w-3.5" />
+            Buka Studio / Demo
+          </Button>
+          <Button size="sm" onClick={() => onCompleteSetup(draft)}>
+            Lanjut Produksi Scene
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </header>
+
+      {/* Main Scrollable Setup Content */}
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <div className="mx-auto max-w-5xl space-y-6">
+          {/* Intro Banner */}
+          <div className="rounded-2xl border border-ubsi-200 bg-gradient-to-r from-ubsi-50 to-white p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-1.5 text-sm font-bold text-ubsi-800">
+                  <Sparkles className="h-4 w-4 text-ubsi-600" />
+                  Rencanakan Video &amp; Pembahasan Tiap Scene
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Atur judul, <strong>gaya animasi</strong>, <strong>palet warna</strong>, dan{' '}
+                  <strong>pembahasan Scene 1 sampai akhir</strong> di sini. Setelah klik{' '}
+                  <strong>Lanjut Produksi Scene</strong>, setiap scene otomatis memiliki prompt AI
+                  terarah untuk menghasilkan JSON-nya satu per satu.
+                </p>
+              </div>
+              <Badge variant="outline">
+                {draft.scenes.length} Scene • Est. {totalSec} detik
+              </Badge>
+            </div>
+          </div>
+
+          {/* Section 1: Global Settings + Animation Style + Color Palette */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            {/* Left: Title, Format, Subtitle, Animation Style */}
+            <Card className="space-y-4 p-4 sm:p-5 lg:col-span-7">
+              <div className="space-y-1.5">
+                <Label>Judul Utama Video</Label>
+                <Input
+                  value={draft.title}
+                  onChange={(e) => setDraft((p) => ({ ...p, title: e.target.value }))}
+                  placeholder="Contoh: Mengenal Embedding dalam NLP"
+                />
+              </div>
+
+              {/* Animation Style Selector */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-1.5">
+                  <Wand2 className="h-3.5 w-3.5 text-ubsi-600" />
+                  Pilihan Gaya Animasi
+                </Label>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {ANIMATION_STYLES.map((styleId) => {
+                    const info = ANIMATION_STYLE_DESCRIPTIONS[styleId];
+                    const active = draft.animationStyle === styleId;
+                    return (
+                      <button
+                        key={styleId}
+                        type="button"
+                        onClick={() => setDraft((p) => ({ ...p, animationStyle: styleId }))}
+                        className={cn(
+                          'rounded-xl border p-3 text-left transition-all',
+                          active
+                            ? 'border-ubsi-600 bg-ubsi-50/70 ring-2 ring-ubsi-600/30'
+                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                        )}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-slate-900">{info.label}</span>
+                          {active ? (
+                            <span className="rounded-full bg-ubsi-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                              Dipilih
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="mt-1 text-[11px] leading-snug text-slate-500">
+                          {info.tagline}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Resolution & Subtitle Style */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>Format &amp; Rasio Video</Label>
+                  <div className="grid grid-cols-3 gap-1">
+                    {[
+                      { label: '9:16 Reels', w: 1080, h: 1920 },
+                      { label: '16:9 YT', w: 1920, h: 1080 },
+                      { label: '1:1 Feed', w: 1080, h: 1080 },
+                    ].map((r) => {
+                      const active = draft.width === r.w && draft.height === r.h;
+                      return (
+                        <button
+                          key={r.label}
+                          type="button"
+                          onClick={() => setDraft((p) => ({ ...p, width: r.w, height: r.h }))}
+                          className={cn(
+                            'rounded-lg border py-1.5 text-[11px] font-semibold',
+                            active
+                              ? 'border-ubsi-600 bg-ubsi-600 text-white'
+                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                          )}
+                        >
+                          {r.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label>Gaya Subtitle Otomatis</Label>
+                  <Select
+                    value={draft.subtitleStyle}
+                    onChange={(e) =>
+                      setDraft((p) => ({
+                        ...p,
+                        subtitleStyle: e.target.value as SubtitleStyleId,
+                      }))
+                    }
+                    className="h-9 text-xs"
+                  >
+                    <option value="karaoke">Karaoke Highlight (3–5 kata aktif)</option>
+                    <option value="classic">Classic Bar (1 kalimat rapi)</option>
+                    <option value="off">Nonaktif (Tanpa Subtitle)</option>
+                  </Select>
+                </div>
+              </div>
+            </Card>
+
+            {/* Right: Color Presets & Custom Palette */}
+            <Card className="space-y-4 p-4 sm:p-5 lg:col-span-5">
+              <Label className="flex items-center gap-1.5">
+                <Palette className="h-3.5 w-3.5 text-ubsi-600" />
+                Palet Warna &amp; Tema Video
+              </Label>
+
+              <div className="grid grid-cols-2 gap-2">
+                {COLOR_PRESETS.map((cp) => {
+                  const active =
+                    draft.background.toLowerCase() === cp.background.toLowerCase() &&
+                    draft.accent.toLowerCase() === cp.accent.toLowerCase();
+                  return (
+                    <button
+                      key={cp.id}
+                      type="button"
+                      onClick={() =>
+                        setDraft((p) => ({
+                          ...p,
+                          background: cp.background,
+                          primary: cp.primary,
+                          accent: cp.accent,
+                          text: cp.text,
+                        }))
+                      }
+                      className={cn(
+                        'flex items-center justify-between gap-2 rounded-lg border p-2 text-left text-xs font-semibold transition-all',
+                        active
+                          ? 'border-ubsi-600 bg-ubsi-50 text-ubsi-800 ring-1 ring-ubsi-600'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      )}
+                    >
+                      <span className="truncate">{cp.name}</span>
+                      <div className="flex items-center gap-1">
+                        <span
+                          className="h-3.5 w-3.5 rounded-full border border-slate-300"
+                          style={{ backgroundColor: cp.background }}
+                        />
+                        <span
+                          className="h-3.5 w-3.5 rounded-full border border-slate-300"
+                          style={{ backgroundColor: cp.accent }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                {(
+                  [
+                    { key: 'background', label: 'Background' },
+                    { key: 'primary', label: 'Primary' },
+                    { key: 'accent', label: 'Accent / Highlight' },
+                    { key: 'text', label: 'Warna Teks' },
+                  ] as const
+                ).map((item) => (
+                  <div key={item.key} className="space-y-1">
+                    <span className="text-[11px] font-medium text-slate-600">{item.label}</span>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="color"
+                        value={draft[item.key]}
+                        onChange={(e) =>
+                          setDraft((p) => ({ ...p, [item.key]: e.target.value }))
+                        }
+                        className="h-8 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5"
+                      />
+                      <Input
+                        value={draft[item.key]}
+                        onChange={(e) =>
+                          setDraft((p) => ({ ...p, [item.key]: e.target.value }))
+                        }
+                        className="h-8 font-mono text-[11px] uppercase"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-1">
+                <span className="text-[11px] font-medium text-slate-600">Font &amp; FPS</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <Select
+                    value={draft.font}
+                    onChange={(e) => setDraft((p) => ({ ...p, font: e.target.value }))}
+                    className="h-8 text-xs"
+                  >
+                    <option value="Inter">Inter (Offline)</option>
+                    <option value="Segoe UI">Segoe UI</option>
+                    <option value="Georgia">Georgia</option>
+                    <option value="Consolas">Consolas</option>
+                  </Select>
+                  <Select
+                    value={String(draft.fps)}
+                    onChange={(e) =>
+                      setDraft((p) => ({ ...p, fps: Number(e.target.value) || 30 }))
+                    }
+                    className="h-8 text-xs"
+                  >
+                    <option value="24">24 FPS</option>
+                    <option value="30">30 FPS (Default)</option>
+                  </Select>
+                </div>
+              </div>
+            </Card>
+          </div>
+
+          {/* Section 2: Scene-by-Scene Storyboard Planner (Scene 1, 2, 3, 4...) */}
+          <Card className="space-y-4 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Outline Pembahasan per Scene ({draft.scenes.length} Scene)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Isi judul &amp; topik pembahasan setiap scene (plus gambar lokal opsional). Setiap
+                  scene akan langsung punya prompt AI khusus di tahap berikutnya.
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={addScene}>
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Scene
+              </Button>
+            </div>
+
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              className="hidden"
+              onChange={handleUploadSceneImage}
+            />
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {draft.scenes.map((sc, idx) => (
+                <div
+                  key={sc.id}
+                  className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ubsi-600 text-[11px] font-bold text-white">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className="text-xs font-bold text-slate-800">
+                        Scene {idx + 1}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1">
+                        <Input
+                          type="number"
+                          min={1}
+                          max={60}
+                          step={0.5}
+                          value={sc.duration}
+                          onChange={(e) =>
+                            updateScene(idx, {
+                              duration: Math.max(1, Number(e.target.value) || 5),
+                            })
+                          }
+                          className="h-7 w-14 bg-white px-1.5 text-center text-xs"
+                        />
+                        <span className="text-[11px] text-slate-500">dtk</span>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={draft.scenes.length <= 1}
+                        onClick={() => removeScene(idx)}
+                        title="Hapus scene"
+                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <Input
+                    value={sc.title}
+                    onChange={(e) => updateScene(idx, { title: e.target.value })}
+                    placeholder={`Judul Scene ${idx + 1} (mis: Hook Pembuka / Penjelasan Token)`}
+                    className="h-8 bg-white text-xs font-semibold"
+                  />
+
+                  <Textarea
+                    rows={2}
+                    value={sc.discussion}
+                    onChange={(e) => updateScene(idx, { discussion: e.target.value })}
+                    placeholder="Tulis pembahasan / poin utama / contoh kode / chart yang diinginkan untuk scene ini..."
+                    className="min-h-[60px] bg-white text-xs"
+                  />
+
+                  <div className="flex items-center gap-1.5">
+                    <ImageIcon className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" />
+                    <Input
+                      value={sc.imageSrc ?? ''}
+                      onChange={(e) =>
+                        updateScene(idx, { imageSrc: e.target.value || undefined })
+                      }
+                      placeholder="Opsional gambar lokal: video-assets/foto.png"
+                      className="h-7 bg-white font-mono text-[10.5px]"
+                    />
+                    {health.available ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 bg-white px-2 text-[10.5px]"
+                        disabled={uploadingIdx === idx}
+                        onClick={() => {
+                          pendingUploadSceneIdxRef.current = idx;
+                          fileRef.current?.click();
+                        }}
+                      >
+                        <Upload className="h-3 w-3" />
+                        {uploadingIdx === idx ? '...' : 'Upload'}
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4">
+              <Button variant="outline" onClick={onSkipToStudio}>
+                Pakai Contoh Demo Langsung
+              </Button>
+              <Button onClick={() => onCompleteSetup(draft)}>
+                <Sparkles className="h-4 w-4" />
+                Lanjut ke Produksi Scene 01 →
+              </Button>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+};

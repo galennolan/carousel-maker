@@ -27,6 +27,7 @@ export function computeSceneTransitionStyle(params: {
   let ty = 0;
   let scale = 1;
   let clipPath: string | undefined;
+  let blurPx = 0;
 
   // Enter envelope
   if (enter.type !== 'none' && enter.durationInFrames > 0 && frame < enter.durationInFrames) {
@@ -40,17 +41,22 @@ export function computeSceneTransitionStyle(params: {
       case 'fade':
         opacity *= p;
         break;
-      case 'slide': {
-        opacity *= Math.min(1, p * 1.4);
-        if (enter.direction === 'left') tx += (1 - p) * width * 0.25;
-        if (enter.direction === 'right') tx -= (1 - p) * width * 0.25;
-        if (enter.direction === 'up') ty += (1 - p) * height * 0.2;
-        if (enter.direction === 'down') ty -= (1 - p) * height * 0.2;
+      case 'slide':
+      case 'slide-push': {
+        const factor = enter.type === 'slide-push' ? 0.52 : 0.25;
+        opacity *= Math.min(1, p * 1.45);
+        if (enter.direction === 'left') tx += (1 - p) * width * factor;
+        if (enter.direction === 'right') tx -= (1 - p) * width * factor;
+        if (enter.direction === 'up') ty += (1 - p) * height * factor * 0.8;
+        if (enter.direction === 'down') ty -= (1 - p) * height * factor * 0.8;
+        if (enter.type === 'slide-push') blurPx = Math.max(blurPx, (1 - p) * 5);
         break;
       }
       case 'zoom':
+      case 'zoom-blur':
         opacity *= p;
-        scale *= interpolate(p, [0, 1], [1.08, 1]);
+        scale *= interpolate(p, [0, 1], [enter.type === 'zoom-blur' ? 1.15 : 1.08, 1]);
+        if (enter.type === 'zoom-blur') blurPx = Math.max(blurPx, (1 - p) * 10);
         break;
       case 'wipe': {
         const remain = Math.round((1 - p) * 100);
@@ -80,17 +86,22 @@ export function computeSceneTransitionStyle(params: {
       case 'fade':
         opacity *= 1 - p;
         break;
-      case 'slide': {
+      case 'slide':
+      case 'slide-push': {
+        const factor = exit.type === 'slide-push' ? 0.45 : 0.22;
         opacity *= Math.max(0, 1 - p * 1.15);
-        if (exit.direction === 'left') tx -= p * width * 0.22;
-        if (exit.direction === 'right') tx += p * width * 0.22;
-        if (exit.direction === 'up') ty -= p * height * 0.18;
-        if (exit.direction === 'down') ty += p * height * 0.18;
+        if (exit.direction === 'left') tx -= p * width * factor;
+        if (exit.direction === 'right') tx += p * width * factor;
+        if (exit.direction === 'up') ty -= p * height * factor * 0.8;
+        if (exit.direction === 'down') ty += p * height * factor * 0.8;
+        if (exit.type === 'slide-push') blurPx = Math.max(blurPx, p * 5);
         break;
       }
       case 'zoom':
+      case 'zoom-blur':
         opacity *= 1 - p;
-        scale *= interpolate(p, [0, 1], [1, 0.94]);
+        scale *= interpolate(p, [0, 1], [1, exit.type === 'zoom-blur' ? 0.88 : 0.94]);
+        if (exit.type === 'zoom-blur') blurPx = Math.max(blurPx, p * 9);
         break;
       case 'wipe': {
         const covered = Math.round(p * 100);
@@ -108,5 +119,6 @@ export function computeSceneTransitionStyle(params: {
     opacity: Math.max(0, Math.min(1, opacity)),
     transform: transforms.length ? transforms.join(' ') : undefined,
     clipPath,
+    filter: blurPx > 0.3 ? `blur(${blurPx.toFixed(1)}px)` : undefined,
   };
 }

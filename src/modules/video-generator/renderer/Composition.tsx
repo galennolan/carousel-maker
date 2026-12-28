@@ -28,14 +28,24 @@ export const MotionVideoComposition: React.FC<MotionVideoCompositionProps> = ({
   const { fps, durationInFrames } = useVideoConfig();
 
   const timeline = useMemo(() => compileVideoTimeline(doc), [doc]);
+  const animationStyle = doc.config.animationStyle ?? 'tech-dynamic';
+  const subtitleStyle = doc.config.subtitleStyle ?? 'karaoke';
 
-  const activeSubtitle = useMemo(
+  const currentScene = useMemo(
     () =>
-      timeline.subtitles.find(
-        (cue) => frame >= cue.startFrame && frame <= cue.endFrame
+      timeline.scenes.find(
+        (sc) => frame >= sc.startFrame && frame < sc.endFrame
       ),
-    [timeline.subtitles, frame]
+    [timeline.scenes, frame]
   );
+
+  // Only show legacy root subtitles if current scene doesn't have its own synced scene.subtitle
+  const activeLegacySubtitle = useMemo(() => {
+    if (subtitleStyle === 'off' || currentScene?.subtitle) return undefined;
+    return timeline.subtitles.find(
+      (cue) => frame >= cue.startFrame && frame <= cue.endFrame
+    );
+  }, [subtitleStyle, currentScene?.subtitle, timeline.subtitles, frame]);
 
   const progressPct = Math.min(
     100,
@@ -79,19 +89,24 @@ export const MotionVideoComposition: React.FC<MotionVideoCompositionProps> = ({
             key={scene.id}
             durationInFrames={scene.durationInFrames}
           >
-            <SceneRenderer scene={scene} theme={doc.theme} />
+            <SceneRenderer
+              scene={scene}
+              theme={doc.theme}
+              animationStyle={animationStyle}
+              subtitleStyle={subtitleStyle}
+            />
           </Series.Sequence>
         ))}
       </Series>
 
-      {/* Optional Synced Subtitle Overlay */}
-      {activeSubtitle ? (
+      {/* Legacy Root Subtitles Fallback (only when scene.subtitle is not set) */}
+      {activeLegacySubtitle ? (
         <div
           style={{
             position: 'absolute',
             left: 56,
             right: 56,
-            bottom: 84,
+            bottom: 72,
             display: 'flex',
             justifyContent: 'center',
             pointerEvents: 'none',
@@ -103,9 +118,9 @@ export const MotionVideoComposition: React.FC<MotionVideoCompositionProps> = ({
               backgroundColor: 'rgba(9, 10, 11, 0.84)',
               border: '1.5px solid rgba(255, 255, 255, 0.16)',
               borderRadius: 14,
-              padding: '16px 28px',
+              padding: '14px 26px',
               color: '#F3F4F6',
-              fontSize: 32,
+              fontSize: 30,
               fontWeight: 600,
               lineHeight: 1.35,
               textAlign: 'center',
@@ -113,7 +128,7 @@ export const MotionVideoComposition: React.FC<MotionVideoCompositionProps> = ({
               boxShadow: '0 10px 28px rgba(0, 0, 0, 0.4)',
             }}
           >
-            {activeSubtitle.text}
+            {activeLegacySubtitle.text}
           </div>
         </div>
       ) : null}

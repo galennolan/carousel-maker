@@ -12,6 +12,10 @@ export const ANIMATION_PRESETS = [
   'slide-right',
   'spring-up',
   'scale-in',
+  'blur-reveal',
+  'pop-bounce',
+  'glitch-in',
+  'mask-rise',
   'typewriter',
   'kinetic-typography',
   'word-highlight',
@@ -23,12 +27,26 @@ export const ANIMATION_PRESETS = [
 
 export type AnimationPreset = (typeof ANIMATION_PRESETS)[number];
 
+export const ANIMATION_STYLES = [
+  'tech-dynamic',
+  'kinetic-energetic',
+  'minimalist-editorial',
+  'dark-glitch',
+] as const;
+
+export type AnimationStyleId = (typeof ANIMATION_STYLES)[number];
+
+export const SUBTITLE_STYLES = ['karaoke', 'classic', 'off'] as const;
+export type SubtitleStyleId = (typeof SUBTITLE_STYLES)[number];
+
 export const TRANSITION_PRESETS = [
   'none',
   'fade',
   'slide',
   'zoom',
   'wipe',
+  'zoom-blur',
+  'slide-push',
 ] as const;
 
 export type TransitionPreset = (typeof TRANSITION_PRESETS)[number];
@@ -314,6 +332,8 @@ export const videoSceneSchema = z.object({
     .min(0.5, 'Durasi scene minimal 0.5 detik.')
     .max(120, 'Durasi scene maksimal 120 detik.'),
   background: colorSchema.optional(),
+  /** Per-scene synced subtitle text (auto-follows scene timing & word-by-word highlight!) */
+  subtitle: z.string().trim().max(400).optional(),
   layers: z.array(videoLayerSchema).min(1, 'Setiap scene minimal memiliki 1 layer.').max(30),
   transition: sceneTransitionSchema.optional(),
 });
@@ -350,6 +370,8 @@ export const motionVideoSchema = z
       height: z.number().int().min(360).max(2160).default(1920),
       fps: z.number().int().min(15).max(60).default(30),
       background: colorSchema.default('#090A0B'),
+      animationStyle: z.enum(ANIMATION_STYLES).default('tech-dynamic'),
+      subtitleStyle: z.enum(SUBTITLE_STYLES).default('karaoke'),
     }),
     theme: z.object({
       font: z.string().trim().min(1).default('Inter'),

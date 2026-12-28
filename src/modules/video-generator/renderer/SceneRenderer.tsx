@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { computeSceneTransitionStyle } from '../animations/transitions';
 import type { CompiledScene } from '../core/compiler';
 import { ChartLayer } from '../layers/ChartLayer';
@@ -8,16 +8,337 @@ import { DiagramLayer } from '../layers/DiagramLayer';
 import { ImageLayer } from '../layers/ImageLayer';
 import { ShapeLayer } from '../layers/ShapeLayer';
 import { TextLayer } from '../layers/TextLayer';
-import type { MotionVideoDocument, VideoLayer } from '../schemas/video.schema';
+import type {
+  AnimationStyleId,
+  MotionVideoDocument,
+  SubtitleStyleId,
+  VideoLayer,
+} from '../schemas/video.schema';
 
 interface SceneRendererProps {
   scene: CompiledScene;
   theme: MotionVideoDocument['theme'];
+  animationStyle: AnimationStyleId;
+  subtitleStyle: SubtitleStyleId;
 }
 
-export const SceneRenderer: React.FC<SceneRendererProps> = ({ scene, theme }) => {
+function isHexLight(hex: string): boolean {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16) || 0;
+  const g = parseInt(clean.slice(2, 4), 16) || 0;
+  const b = parseInt(clean.slice(4, 6), 16) || 0;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 >= 0.55;
+}
+
+/**
+ * Animated ambient backdrop per animationStyle so scenes always have depth & life.
+ */
+const AnimatedSceneBackdrop: React.FC<{
+  styleId: AnimationStyleId;
+  accent: string;
+  primary: string;
+  frame: number;
+  fps: number;
+  width: number;
+  height: number;
+}> = ({ styleId, accent, primary, frame, fps, width, height }) => {
+  const t = frame / Math.max(1, fps);
+
+  if (styleId === 'minimalist-editorial') {
+    const breathe = 0.14 + Math.sin(t * 1.4) * 0.04;
+    return (
+      <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: '28%',
+            width: Math.round(width * 1.1),
+            height: Math.round(width * 1.1),
+            transform: 'translate(-50%, -50%)',
+            borderRadius: '50%',
+            background: `radial-gradient(circle, ${accent} 0%, transparent 68%)`,
+            opacity: breathe,
+          }}
+        />
+      </AbsoluteFill>
+    );
+  }
+
+  if (styleId === 'kinetic-energetic') {
+    const ox1 = Math.sin(t * 1.3) * 90;
+    const oy1 = Math.cos(t * 1.1) * 70;
+    const ox2 = Math.cos(t * 1.0) * 110;
+    const oy2 = Math.sin(t * 1.4) * 80;
+    return (
+      <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
+        <div
+          style={{
+            position: 'absolute',
+            left: width * 0.18 + ox1,
+            top: height * 0.22 + oy1,
+            width: 540,
+            height: 540,
+            transform: 'translate(-50%, -50%)',
+            borderRadius: '50%',
+            background: `radial-gradient(circle, ${accent} 0%, transparent 66%)`,
+            opacity: 0.22,
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            left: width * 0.82 + ox2,
+            top: height * 0.78 + oy2,
+            width: 600,
+            height: 600,
+            transform: 'translate(-50%, -50%)',
+            borderRadius: '50%',
+            background: `radial-gradient(circle, ${primary} 0%, transparent 66%)`,
+            opacity: 0.34,
+          }}
+        />
+      </AbsoluteFill>
+    );
+  }
+
+  if (styleId === 'dark-glitch') {
+    const scanY = ((frame * 9) % (height + 240)) - 120;
+    const gridShift = (frame * 0.8) % 64;
+    return (
+      <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
+        <div
+          style={{
+            position: 'absolute',
+            inset: -64,
+            backgroundImage: `linear-gradient(to right, rgba(76,201,216,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(76,201,216,0.08) 1px, transparent 1px)`,
+            backgroundSize: '64px 64px',
+            transform: `translate3d(0, ${gridShift.toFixed(1)}px, 0)`,
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: scanY,
+            height: 110,
+            background: `linear-gradient(180deg, transparent 0%, ${accent}22 50%, transparent 100%)`,
+          }}
+        />
+      </AbsoluteFill>
+    );
+  }
+
+  // Default: 'tech-dynamic' — subtle moving parallax dot-grid + dual soft spotlight
+  const gx = Math.sin(t * 0.9) * 80;
+  const gy = Math.cos(t * 0.8) * 65;
+  const gridOffset = (frame * 0.5) % 52;
+  return (
+    <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
+      <div
+        style={{
+          position: 'absolute',
+          inset: -52,
+          backgroundImage: 'radial-gradient(rgba(255,255,255,0.09) 1.5px, transparent 1.5px)',
+          backgroundSize: '52px 52px',
+          transform: `translate3d(${(-gridOffset * 0.5).toFixed(1)}px, ${(-gridOffset).toFixed(1)}px, 0)`,
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          left: width * 0.25 + gx,
+          top: height * 0.2 + gy,
+          width: 640,
+          height: 640,
+          transform: 'translate(-50%, -50%)',
+          borderRadius: '50%',
+          background: `radial-gradient(circle, ${accent} 0%, transparent 68%)`,
+          opacity: 0.16,
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          left: width * 0.78 - gx * 0.8,
+          top: height * 0.82 - gy * 0.8,
+          width: 580,
+          height: 580,
+          transform: 'translate(-50%, -50%)',
+          borderRadius: '50%',
+          background: `radial-gradient(circle, ${primary} 0%, transparent 68%)`,
+          opacity: 0.26,
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
+
+/**
+ * Per-scene synced subtitle overlay (never drifts out of sync when scenes change!).
+ * Supports 'karaoke' (Reels/TikTok 4-word dynamic chunks with active-word highlight) and 'classic'.
+ */
+const SceneSubtitleOverlay: React.FC<{
+  text: string;
+  subtitleStyle: SubtitleStyleId;
+  accent: string;
+  frame: number;
+  fps: number;
+  durationInFrames: number;
+}> = ({ text, subtitleStyle, accent, frame, fps, durationInFrames }) => {
+  if (subtitleStyle === 'off' || !text.trim()) return null;
+
+  const padFrames = Math.min(10, Math.floor(durationInFrames * 0.08));
+  const activeStart = padFrames;
+  const activeEnd = Math.max(activeStart + 1, durationInFrames - padFrames);
+  if (frame < activeStart || frame > activeEnd) return null;
+
+  const fadeIn = interpolate(frame, [activeStart, activeStart + 8], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const fadeOut = interpolate(frame, [activeEnd - 8, activeEnd], [1, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const envelopeOpacity = Math.min(fadeIn, fadeOut);
+  const accentTextColor = isHexLight(accent) ? '#090A0B' : '#FFFFFF';
+
+  if (subtitleStyle === 'classic') {
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: 48,
+          right: 48,
+          bottom: 72,
+          display: 'flex',
+          justifyContent: 'center',
+          pointerEvents: 'none',
+          zIndex: 82,
+          opacity: envelopeOpacity,
+        }}
+      >
+        <div
+          style={{
+            backgroundColor: 'rgba(9, 10, 11, 0.86)',
+            border: '1.5px solid rgba(255, 255, 255, 0.16)',
+            borderRadius: 14,
+            padding: '14px 26px',
+            color: '#F3F4F6',
+            fontSize: 30,
+            fontWeight: 600,
+            lineHeight: 1.35,
+            textAlign: 'center',
+            maxWidth: '94%',
+            boxShadow: '0 10px 28px rgba(0, 0, 0, 0.45)',
+          }}
+        >
+          {text}
+        </div>
+      </div>
+    );
+  }
+
+  // Dynamic Reels / TikTok Karaoke Mode: 4 words per chunk with spring pop & active-word highlight
+  const words = text.trim().split(/\s+/);
+  const chunkSize = words.length <= 6 ? words.length : 4;
+  const chunks: string[][] = [];
+  for (let i = 0; i < words.length; i += chunkSize) {
+    chunks.push(words.slice(i, i + chunkSize));
+  }
+
+  const activeDuration = Math.max(1, activeEnd - activeStart);
+  const progress = (frame - activeStart) / activeDuration;
+  const totalWords = Math.max(1, words.length);
+  const activeGlobalWordIdx = Math.min(
+    totalWords - 1,
+    Math.floor(progress * totalWords)
+  );
+  const chunkIdx = Math.min(chunks.length - 1, Math.floor(activeGlobalWordIdx / chunkSize));
+  const currentChunk = chunks[chunkIdx] ?? [];
+  const localWordIdx = activeGlobalWordIdx - chunkIdx * chunkSize;
+
+  const chunkStartFrame =
+    activeStart + Math.floor((chunkIdx * chunkSize / totalWords) * activeDuration);
+  const pop = spring({
+    frame: Math.max(0, frame - chunkStartFrame),
+    fps,
+    durationInFrames: 12,
+    config: { damping: 13, stiffness: 190, mass: 0.7 },
+  });
+  const popScale = interpolate(pop, [0, 1], [0.9, 1]);
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: 44,
+        right: 44,
+        bottom: 68,
+        display: 'flex',
+        justifyContent: 'center',
+        pointerEvents: 'none',
+        zIndex: 82,
+        opacity: envelopeOpacity,
+      }}
+    >
+      <div
+        style={{
+          display: 'inline-flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '8px 10px',
+          padding: '14px 24px',
+          borderRadius: 18,
+          backgroundColor: 'rgba(9, 10, 11, 0.82)',
+          border: '1.5px solid rgba(255, 255, 255, 0.14)',
+          boxShadow: '0 14px 36px rgba(0, 0, 0, 0.5)',
+          transform: `scale(${popScale.toFixed(3)})`,
+          maxWidth: '94%',
+        }}
+      >
+        {currentChunk.map((word, idx) => {
+          const isCurrent = idx === localWordIdx;
+          const isPast = idx < localWordIdx;
+          return (
+            <span
+              key={`${chunkIdx}_${idx}`}
+              style={{
+                fontFamily: 'Inter, system-ui, sans-serif',
+                fontSize: isCurrent ? 38 : 34,
+                fontWeight: isCurrent ? 900 : 700,
+                lineHeight: 1.2,
+                padding: isCurrent ? '3px 12px' : '3px 4px',
+                borderRadius: 10,
+                backgroundColor: isCurrent ? accent : 'transparent',
+                color: isCurrent
+                  ? accentTextColor
+                  : isPast
+                    ? '#FFFFFF'
+                    : 'rgba(243, 244, 246, 0.72)',
+              }}
+            >
+              {word}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+export const SceneRenderer: React.FC<SceneRendererProps> = ({
+  scene,
+  theme,
+  animationStyle,
+  subtitleStyle,
+}) => {
   const frame = useCurrentFrame();
-  const { width, height } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
 
   const transitionStyle = computeSceneTransitionStyle({
     frame,
@@ -27,6 +348,20 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({ scene, theme }) =>
     enter: scene.enterTransition,
     exit: scene.exitTransition,
   });
+
+  // Subtle slow camera push (1.00 -> 1.032) so the frame feels alive from start to end
+  const cameraEndScale =
+    animationStyle === 'kinetic-energetic'
+      ? 1.045
+      : animationStyle === 'minimalist-editorial'
+        ? 1.022
+        : 1.032;
+  const cameraScale = interpolate(
+    frame,
+    [0, Math.max(1, scene.durationInFrames)],
+    [1, cameraEndScale],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+  );
 
   const renderLayer = (layer: VideoLayer) => {
     switch (layer.type) {
@@ -94,9 +429,37 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({ scene, theme }) =>
         overflow: 'hidden',
       }}
     >
+      <AnimatedSceneBackdrop
+        styleId={animationStyle}
+        accent={theme.accent}
+        primary={theme.primary}
+        frame={frame}
+        fps={fps}
+        width={width}
+        height={height}
+      />
+
       <AbsoluteFill style={transitionStyle}>
-        {scene.layers.map((layer) => renderLayer(layer))}
+        <AbsoluteFill
+          style={{
+            transform: `scale(${cameraScale.toFixed(4)})`,
+            transformOrigin: 'center center',
+          }}
+        >
+          {scene.layers.map((layer) => renderLayer(layer))}
+        </AbsoluteFill>
       </AbsoluteFill>
+
+      {scene.subtitle ? (
+        <SceneSubtitleOverlay
+          text={scene.subtitle}
+          subtitleStyle={subtitleStyle}
+          accent={theme.accent}
+          frame={frame}
+          fps={fps}
+          durationInFrames={scene.durationInFrames}
+        />
+      ) : null}
     </AbsoluteFill>
   );
 };
