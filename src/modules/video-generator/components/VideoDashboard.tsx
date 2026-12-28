@@ -741,9 +741,9 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
   }
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-slate-100">
-      {/* Compact Full-Width Top Header (Sidebar Auto-Hidden!) */}
-      <header className="flex h-12 flex-shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-2.5 sm:px-4">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#FFFBEB] text-black">
+      {/* Compact Full-Width Top Header (Neubrutalism Chrome — Sidebar Auto-Hidden!) */}
+      <header className="flex h-13 flex-shrink-0 items-center justify-between gap-2 border-b-[3px] border-black bg-[#FFEB3B] px-2.5 py-1.5 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
           {onBackDashboard ? (
             <>
@@ -819,7 +819,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
         {/* LEFT PANEL: Guided Per-Scene AI Prompt + JSON + Scene List + Layer List */}
         <aside
           className={cn(
-            'flex-shrink-0 flex-col border-r border-slate-200 bg-white lg:w-80',
+            'flex-shrink-0 flex-col border-r-[3px] border-black bg-white lg:w-80',
             mobilePane === 'scenes' ? 'flex w-full' : 'hidden',
             showLeftPanel ? 'lg:flex' : 'lg:hidden'
           )}
@@ -893,7 +893,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
         {/* RIGHT PANEL: Scene / Layer / Animation / Audio / Theme Inspector */}
         <aside
           className={cn(
-            'flex-shrink-0 flex-col border-l border-slate-200 bg-white lg:w-80',
+            'flex-shrink-0 flex-col border-l-[3px] border-black bg-white lg:w-80',
             mobilePane === 'inspector' ? 'flex w-full' : 'hidden',
             showRightPanel ? 'lg:flex' : 'lg:hidden'
           )}
@@ -922,7 +922,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
       />
 
       {/* Mobile Sub-Pane Switcher */}
-      <div className="fixed inset-x-0 bottom-0 z-30 grid h-11 grid-cols-3 border-t border-slate-200 bg-white lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 grid h-11 grid-cols-3 border-t-[3px] border-black bg-white lg:hidden">
         {(
           [
             { id: 'preview', label: 'Preview', icon: <Eye className="h-3.5 w-3.5" /> },
@@ -935,8 +935,8 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
             type="button"
             onClick={() => setMobilePane(m.id)}
             className={cn(
-              'flex items-center justify-center gap-1 text-[11px] font-semibold',
-              mobilePane === m.id ? 'text-ubsi-600' : 'text-slate-500'
+              'flex items-center justify-center gap-1 text-[11px] font-bold',
+              mobilePane === m.id ? 'bg-[#FFEB3B] text-black' : 'text-black/75'
             )}
           >
             {m.icon}

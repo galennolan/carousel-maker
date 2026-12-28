@@ -30,6 +30,7 @@ export type AnimationPreset = (typeof ANIMATION_PRESETS)[number];
 export const ANIMATION_STYLES = [
   'tech-dynamic',
   'kinetic-energetic',
+  'neubrutalism',
   'minimalist-editorial',
   'dark-glitch',
 ] as const;

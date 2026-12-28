@@ -2,31 +2,132 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Neubrutalism Design Tokens — WCAG AA compliant (black text on every bright fill; white text only on black) */
+:root {
+  --nb-yellow: #FFEB3B;
+  --nb-red: #FF5252;
+  --nb-blue: #2196F3;
+  --nb-black: #000000;
+  --nb-green: #4CAF50;
+  --nb-orange: #FF9800;
+  --nb-paper: #FFFBEB;
+}
+
 @layer base {
   * {
-    @apply border-slate-200;
+    border-color: var(--nb-black);
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 font-sans;
+    background-color: var(--nb-paper);
+    color: var(--nb-black);
+    font-family: "Space Grotesk", "Inter", system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  a:focus-visible {
+    outline: 3px solid var(--nb-black);
+    outline-offset: 3px;
   }
 }
 
-/* Custom thin scrollbar for compact workspace panels */
+@layer components {
+  .card {
+    border: 3px solid var(--nb-black);
+    border-radius: 0;
+    background: #FFFFFF;
+    box-shadow: 6px 6px 0 var(--nb-black);
+  }
+
+  .card-yellow {
+    border: 3px solid var(--nb-black);
+    border-radius: 0;
+    background: var(--nb-yellow);
+    color: var(--nb-black);
+    box-shadow: 6px 6px 0 var(--nb-black);
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 0.2rem 0.65rem;
+    background: var(--nb-black);
+    color: #FFFFFF;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .highlight {
+    padding: 0 0.45rem;
+    background: var(--nb-yellow);
+    color: var(--nb-black);
+  }
+
+  .button {
+    border: 3px solid var(--nb-black);
+    border-radius: 0;
+    font-weight: 700;
+    background: var(--nb-black);
+    color: #FFFFFF;
+    box-shadow: 4px 4px 0 var(--nb-blue);
+    transition: transform 100ms ease, box-shadow 100ms ease;
+  }
+
+  .button:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--nb-blue);
+  }
+
+  .button:active {
+    transform: translate(4px, 4px);
+    box-shadow: 0 0 0 var(--nb-blue);
+  }
+
+  .input {
+    border: 2px solid var(--nb-black);
+    border-radius: 0;
+    background: #FFFFFF;
+    color: var(--nb-black);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  button,
+  a {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Crisp Neubrutalism scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--nb-paper);
+  border-left: 2px solid var(--nb-black);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
+  background: var(--nb-black);
+  border-radius: 0;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #222222;
 }

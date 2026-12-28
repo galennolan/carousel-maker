@@ -1,3 +1,4 @@
+import { sanitizeNaturalCopy } from './autoSceneBuilder';
 import { compileVideoTimeline } from './compiler';
 import { formatTimecode } from './timeline';
 import type { MotionVideoDocument } from '../schemas/video.schema';
@@ -43,7 +44,7 @@ export const VOICEOVER_TONES: Array<{ id: VoiceoverTone; label: string }> = [
  */
 export function buildCleanTtsScript(doc: MotionVideoDocument): string {
   const lines = doc.scenes
-    .map((sc) => (sc.subtitle?.trim() || sc.name?.trim() || '').trim())
+    .map((sc) => sanitizeNaturalCopy(sc.subtitle?.trim() || sc.name?.trim() || ''))
     .filter(Boolean);
   return lines.join('\n\n');
 }
@@ -75,9 +76,10 @@ export function generateVoiceoverGuidePrompt(params: {
     const endSec = sc.endFrame / Math.max(1, timeline.fps);
     const startTc = formatTimecode(startSec);
     const endTc = formatTimecode(endSec);
-    const line = sc.subtitle?.trim() || sc.name || `Scene ${idx + 1}`;
+    const line = sanitizeNaturalCopy(sc.subtitle?.trim() || sc.name || `Bagian ${idx + 1}`);
+    const cleanName = sanitizeNaturalCopy(sc.name || `Bagian ${idx + 1}`);
     const dur = Number(Math.max(0.5, sc.durationInFrames / Math.max(1, timeline.fps)).toFixed(1));
-    return `- [${startTc} – ${endTc}] (${dur} dtk) Scene ${String(idx + 1).padStart(2, '0')} (${sc.name}): "${line}"`;
+    return `- [${startTc} – ${endTc}] (${dur} dtk) ${cleanName}: "${line}"`;
   });
 
   const brandLine = brand

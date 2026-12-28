@@ -45,6 +45,61 @@ const AnimatedSceneBackdrop: React.FC<{
 }> = ({ styleId, accent, primary, frame, fps, width, height }) => {
   const t = frame / Math.max(1, fps);
 
+  if (styleId === 'neubrutalism') {
+    const shiftX = Math.sin(t * 1.1) * 26;
+    const shiftY = Math.cos(t * 1.3) * 20;
+    return (
+      <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
+        {/* Crisp black dot grid on flat paper background — zero gradients, zero blur */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage: 'radial-gradient(rgba(0,0,0,0.16) 2px, transparent 2px)',
+            backgroundSize: '36px 36px',
+          }}
+        />
+        {/* Playful hard-bordered Neubrutalism corner blocks */}
+        <div
+          style={{
+            position: 'absolute',
+            left: -24 + shiftX,
+            top: height * 0.14 + shiftY,
+            width: 110,
+            height: 110,
+            backgroundColor: '#FFEB3B',
+            border: '4px solid #000000',
+            boxShadow: '8px 8px 0 #000000',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            right: -28 - shiftX,
+            top: height * 0.62 - shiftY,
+            width: 120,
+            height: 120,
+            backgroundColor: '#2196F3',
+            border: '4px solid #000000',
+            boxShadow: '8px 8px 0 #000000',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            left: 36 + shiftY * 0.6,
+            bottom: height * 0.1 + shiftX * 0.4,
+            width: 68,
+            height: 68,
+            backgroundColor: '#FF5252',
+            border: '4px solid #000000',
+            boxShadow: '6px 6px 0 #000000',
+          }}
+        />
+      </AbsoluteFill>
+    );
+  }
+
   if (styleId === 'minimalist-editorial') {
     const breathe = 0.14 + Math.sin(t * 1.4) * 0.04;
     return (
@@ -183,14 +238,27 @@ const AnimatedSceneBackdrop: React.FC<{
 const SceneSubtitleOverlay: React.FC<{
   text: string;
   subtitleStyle: SubtitleStyleId;
+  animationStyle: AnimationStyleId;
   accent: string;
   frame: number;
   fps: number;
   durationInFrames: number;
   width: number;
   height: number;
-}> = ({ text, subtitleStyle, accent, frame, fps, durationInFrames, width, height }) => {
+}> = ({
+  text,
+  subtitleStyle,
+  animationStyle,
+  accent,
+  frame,
+  fps,
+  durationInFrames,
+  width,
+  height,
+}) => {
   if (subtitleStyle === 'off' || !text.trim()) return null;
+
+  const isBrutal = animationStyle === 'neubrutalism';
 
   const isPortrait = height > width;
   const isSquare = height === width;
@@ -237,17 +305,17 @@ const SceneSubtitleOverlay: React.FC<{
       >
         <div
           style={{
-            backgroundColor: 'rgba(9, 10, 11, 0.86)',
-            border: '1.5px solid rgba(255, 255, 255, 0.16)',
-            borderRadius: 14,
+            backgroundColor: isBrutal ? '#FFFFFF' : 'rgba(9, 10, 11, 0.86)',
+            border: isBrutal ? '4px solid #000000' : '1.5px solid rgba(255, 255, 255, 0.16)',
+            borderRadius: isBrutal ? 0 : 14,
             padding: '14px 24px',
-            color: '#F3F4F6',
+            color: isBrutal ? '#000000' : '#F3F4F6',
             fontSize: isPortrait ? 28 : 30,
-            fontWeight: 600,
+            fontWeight: isBrutal ? 700 : 600,
             lineHeight: 1.35,
             textAlign: 'center',
             maxWidth: '100%',
-            boxShadow: '0 10px 28px rgba(0, 0, 0, 0.45)',
+            boxShadow: isBrutal ? '6px 6px 0 #000000' : '0 10px 28px rgba(0, 0, 0, 0.45)',
           }}
         >
           {text}
@@ -307,10 +375,10 @@ const SceneSubtitleOverlay: React.FC<{
           justifyContent: 'center',
           gap: '8px 10px',
           padding: '13px 22px',
-          borderRadius: 18,
-          backgroundColor: 'rgba(9, 10, 11, 0.84)',
-          border: '1.5px solid rgba(255, 255, 255, 0.14)',
-          boxShadow: '0 14px 36px rgba(0, 0, 0, 0.5)',
+          borderRadius: isBrutal ? 0 : 18,
+          backgroundColor: isBrutal ? '#FFFFFF' : 'rgba(9, 10, 11, 0.84)',
+          border: isBrutal ? '4px solid #000000' : '1.5px solid rgba(255, 255, 255, 0.14)',
+          boxShadow: isBrutal ? '8px 8px 0 #000000' : '0 14px 36px rgba(0, 0, 0, 0.5)',
           transform: `scale(${popScale.toFixed(3)})`,
           maxWidth: '100%',
         }}
@@ -322,18 +390,29 @@ const SceneSubtitleOverlay: React.FC<{
             <span
               key={`${chunkIdx}_${idx}`}
               style={{
-                fontFamily: 'Inter, system-ui, sans-serif',
+                fontFamily: isBrutal
+                  ? '"Space Grotesk", Inter, system-ui, sans-serif'
+                  : 'Inter, system-ui, sans-serif',
                 fontSize: isCurrent ? (isPortrait ? 36 : 38) : (isPortrait ? 32 : 34),
                 fontWeight: isCurrent ? 900 : 700,
                 lineHeight: 1.2,
                 padding: isCurrent ? '3px 12px' : '3px 4px',
-                borderRadius: 10,
-                backgroundColor: isCurrent ? accent : 'transparent',
+                borderRadius: isBrutal ? 0 : 10,
+                border: isBrutal && isCurrent ? '3px solid #000000' : undefined,
+                backgroundColor: isCurrent
+                  ? isBrutal
+                    ? '#FFEB3B'
+                    : accent
+                  : 'transparent',
                 color: isCurrent
-                  ? accentTextColor
-                  : isPast
-                    ? '#FFFFFF'
-                    : 'rgba(243, 244, 246, 0.72)',
+                  ? isBrutal
+                    ? '#000000'
+                    : accentTextColor
+                  : isBrutal
+                    ? '#000000'
+                    : isPast
+                      ? '#FFFFFF'
+                      : 'rgba(243, 244, 246, 0.72)',
               }}
             >
               {word}
@@ -468,6 +547,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
         <SceneSubtitleOverlay
           text={scene.subtitle}
           subtitleStyle={subtitleStyle}
+          animationStyle={animationStyle}
           accent={theme.accent}
           frame={frame}
           fps={fps}

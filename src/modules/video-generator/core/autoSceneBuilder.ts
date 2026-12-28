@@ -39,6 +39,39 @@ const DIAGRAM_KEYWORDS =
   /\b(diagram|alur|flow|flowchart|arsitektur|architecture|pipeline|tahap|langkah|step|proses|process|mekanisme|workflow|skema|hubungan|koneksi|cara kerja|->|→)\b/i;
 
 /**
+ * Removes unnatural script-structure prefixes/tags that LLMs often leak into titles or subtitles
+ * (e.g. "Hook: Kenapa AI Penting?", "Kesimpulan - Mulai Sekarang", "[CTA] Daftar yuk!", "Scene 01: ...").
+ */
+export function sanitizeNaturalCopy(raw: string): string {
+  if (!raw) return '';
+  let text = raw.trim();
+
+  // Strip bracketed structure tags at start or end: [Hook], (Kesimpulan), 【CTA】
+  text = text
+    .replace(
+      /^(?:\[|\(|【)\s*(?:hook|opening|intro|pembukaan|pendahuluan|isi|masalah|problem|solusi|solution|penjelasan|pembahasan|contoh|demo|kesimpulan|penutup|closing|outro|cta|call\s*to\s*action|scene\s*\d*|slide\s*\d*|bagian\s*\d*)\s*(?:\]|\)|】)\s*[:\-–—|]*\s*/gi,
+      ''
+    )
+    .replace(
+      /\s*(?:\[|\(|【)\s*(?:hook|opening|intro|pembukaan|pendahuluan|kesimpulan|penutup|closing|outro|cta|call\s*to\s*action)\s*(?:\]|\)|】)\s*$/gi,
+      ''
+    );
+
+  // Strip leading structure labels followed by ":", "-", "–", "—", or "|"
+  // Loop up to 2 times to handle nested prefixes like "Scene 1 - Hook: ..."
+  for (let i = 0; i < 2; i++) {
+    const next = text.replace(
+      /^(?:scene\s*\d+|slide\s*\d+|bagian\s*\d+|tahap\s*\d+|hook|opening|intro|pembukaan|pendahuluan|latar\s*belakang|isi\s*materi|isi|masalah|problem|solusi|solution|penjelasan|pembahasan|contoh\s*kasus|contoh|demo|kesimpulan\s*(?:&|dan)?\s*cta|kesimpulan|rangkuman|penutup\s*(?:&|dan)?\s*cta|penutup|closing|outro|call\s*to\s*action|cta)\s*(?:[:\-–—|]|(?=\s+[A-Z]))\s*/i,
+      ''
+    );
+    if (next === text) break;
+    text = next.trim();
+  }
+
+  return text.trim();
+}
+
+/**
  * Strips leading production-directive verbs (e.g. "Tampilkan diagram...", "Jelaskan 3 langkah...")
  * so director instructions NEVER leak onto the actual video canvas!
  */
@@ -123,6 +156,13 @@ function getStylePresetBundle(style: AnimationStyleId): {
         badgeAnim: 'blur-reveal',
         visualAnim: 'fade-in',
         transition: 'fade',
+      };
+    case 'neubrutalism':
+      return {
+        titleAnim: 'pop-bounce',
+        badgeAnim: 'pop-bounce',
+        visualAnim: 'scale-in',
+        transition: 'slide-push',
       };
     case 'dark-glitch':
       return {
@@ -498,6 +538,8 @@ export function buildImageGenerationPrompt(params: {
   const styleShortMap: Record<AnimationStyleId, string> = {
     'tech-dynamic': 'clean modern tech editorial, soft studio rim light',
     'kinetic-energetic': 'vibrant crisp contemporary editorial, clean lighting',
+    neubrutalism:
+      'bold Neubrutalism editorial illustration, thick black outlines, flat bright primary colors (#FFEB3B, #FF5252, #2196F3), zero gradients, crisp graphic poster feel',
     'minimalist-editorial': 'minimalist Apple Keynote aesthetic, soft diffused light',
     'dark-glitch': 'sleek dark futuristic tech style, crisp neon rim accent',
   };
@@ -573,47 +615,34 @@ export function buildAutoRemotionScene(params: {
   const isLandscape = width > height;
   const isSquare = width === height;
   const presets = getStylePresetBundle(animationStyle);
-  const cleanTitle = title.trim() || `Scene ${index + 1}`;
+  const cleanTitle = sanitizeNaturalCopy(title) || `Topik ${index + 1}`;
   const cleanDiscussion = discussion.trim();
-  const cleanSubtitle = subtitle?.trim() || cleanTitle;
+  const cleanSubtitle = sanitizeNaturalCopy(subtitle ?? '') || cleanTitle;
 
   // Safe-zone Y coordinates respecting Brand Header (top) & IG Reels/TikTok Subtitle Safe Zone (bottom)
-  const tagY = isLandscape ? 162 : isSquare ? 168 : 215;
-  const titleY = isLandscape ? 256 : isSquare ? 268 : 345;
-  const visualCenterY = isLandscape ? 585 : isSquare ? 595 : 890;
+  // No unnatural "SCENE 01" label above title — the top-right badge already shows 01/05 cleanly!
+  const titleY = isLandscape ? 235 : isSquare ? 245 : 315;
+  const visualCenterY = isLandscape ? 575 : isSquare ? 590 : 880;
   const contentWidth = Math.round(width * (isLandscape ? 0.78 : 0.84));
+  const isBrutal = animationStyle === 'neubrutalism';
 
   const layers: VideoLayer[] = [
-    {
-      id: `${id}-tag`,
-      type: 'text',
-      text: `SCENE ${String(index + 1).padStart(2, '0')}`,
-      position: { x: cx, y: tagY },
-      style: {
-        fontSize: isLandscape ? 22 : 26,
-        fontWeight: 800,
-        color: accent,
-        align: 'center',
-        letterSpacing: 3.2,
-      },
-      animation: { in: presets.badgeAnim, duration: 14, delay: 0 },
-    },
     {
       id: `${id}-title`,
       type: 'text',
       text: cleanTitle,
       position: { x: cx, y: titleY },
       style: {
-        fontSize: isLandscape ? 52 : isSquare ? 48 : 62,
+        fontSize: isLandscape ? 54 : isSquare ? 50 : 64,
         fontWeight: 800,
-        color: text,
+        color: isBrutal ? '#000000' : text,
         align: 'center',
         maxWidth: contentWidth,
-        lineHeight: 1.16,
+        lineHeight: 1.14,
         highlightWords: extractHighlightWords(cleanTitle),
-        highlightColor: accent,
+        highlightColor: isBrutal ? '#FFEB3B' : accent,
       },
-      animation: { in: presets.titleAnim, duration: 20, delay: 4 },
+      animation: { in: presets.titleAnim, duration: 20, delay: 2 },
     },
   ];
 

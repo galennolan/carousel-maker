@@ -13,6 +13,7 @@ import {
 } from '../schemas/video.schema';
 import {
   inferVisualTypeFromText,
+  sanitizeNaturalCopy,
   type RemotionVisualKind,
   type SceneImageFormat,
   type SceneVisualType,
@@ -42,6 +43,12 @@ export const ANIMATION_STYLE_DESCRIPTIONS: Record<
     tagline: 'Enerjik ala Reels/TikTok dengan pop-bounce, floating orbs & highlight cepat',
     recommendedAnims: 'pop-bounce, kinetic-typography, word-highlight, scale-in',
     recommendedTransition: 'zoom-blur / slide-push',
+  },
+  neubrutalism: {
+    label: 'Neubrutalism Bold',
+    tagline: 'Playful ala Gumroad/Figma: outline hitam tebal, shadow keras, warna flat cerah',
+    recommendedAnims: 'pop-bounce, scale-in, word-highlight, animated-border',
+    recommendedTransition: 'slide-push / wipe',
   },
   'minimalist-editorial': {
     label: 'Minimalist Editorial',
@@ -127,17 +134,17 @@ export function generateOutlineAiPrompt(params: {
     videoTitle: 'Judul Video yang Menarik & Jelas',
     scenes: [
       {
-        title: 'Hook: Kenapa Topik Ini Penting?',
-        discussion: 'Tampilkan pertanyaan pemantik besar dengan kinetic typography dan ikon utama.',
-        subtitle: 'Tahukah kamu bagaimana AI memahami setiap kata yang kita ketik?',
+        title: 'Kenapa AI Bisa Paham Bahasa Kita?',
+        discussion: 'Pertanyaan pemantik dengan ikon utama dan animasi dinamis.',
+        subtitle: 'Pernah kepikiran gimana AI bisa ngerti setiap kalimat yang kita ketik?',
         duration: 5,
         visualType: 'remotion',
         remotionKind: 'typography',
       },
       {
-        title: 'Visual Produk / Ilustrasi Utama',
-        discussion: 'Tampilkan PNG cutout produk/karakter bergaya modern selaras warna brand.',
-        subtitle: 'Dengan perangkat yang tepat, proses kerja jadi jauh lebih cepat dan akurat.',
+        title: 'Pilih Perangkat yang Tepat',
+        discussion: 'PNG cutout produk bergaya modern selaras warna brand.',
+        subtitle: 'Dengan alat yang pas, kerjaan sehari-hari jadi jauh lebih cepat dan akurat.',
         duration: 5,
         visualType: 'image',
         imageFormat: 'png-cutout',
@@ -145,9 +152,9 @@ export function generateOutlineAiPrompt(params: {
           'Modern sleek digital blood pressure monitor hero object, isolated PNG cutout on pure solid white background, crisp studio rim light, zero text, zero watermark',
       },
       {
-        title: 'Konsep Dasar & Alur Kerja',
+        title: 'Tiga Langkah Kerja di Balik Layar',
         discussion: 'Input Data -> Proses AI -> Hasil Akurat',
-        subtitle: 'Semuanya dimulai dari memecah kalimat menjadi potongan kecil bernama token.',
+        subtitle: 'Semua berawal dari memecah kalimat panjang jadi potongan kecil bernama token.',
         duration: 6,
         visualType: 'remotion',
         remotionKind: 'diagram',
@@ -176,10 +183,11 @@ export function generateOutlineAiPrompt(params: {
     `   - WAJIB sertakan "imagePrompt" (bahasa Inggris, siap paste ke Gemini/Midjourney/ChatGPT Image, selaras palet Brand Strategy aktif, TANPA teks di dalam gambar).`,
     ``,
     `ATURAN WAJIB:`,
-    `1. Buat tepat ${safeCount} scene dengan alur cerita runtut: Scene 1 (Hook/Opening) → Scene tengah (kombinasi visual Remotion & Gambar/PNG bila cocok) → Scene terakhir (Kesimpulan & CTA).`,
-    `2. Setiap scene WAJIB memiliki: "title" (maks 45 kar), "discussion", "subtitle" (1 kalimat narasi 8–15 kata untuk karaoke subtitle), "duration" (4–8 detik), dan "visualType" ("remotion" atau "image").`,
-    `3. Gunakan bahasa Indonesia yang mengalir untuk title, discussion, dan subtitle (khusus "imagePrompt" gunakan bahasa Inggris agar hasil AI image generator maksimal).`,
-    `4. Output WAJIB HANYA JSON valid tanpa teks pengantar atau penjelasan di luar JSON.`,
+    `1. Buat tepat ${safeCount} scene dengan alur cerita mengalir alami: pembuka yang menarik perhatian → penjelasan & contoh visual → penutup & ajakan natural.`,
+    `2. DILARANG KERAS menulis label struktur naskah seperti "Hook:", "Opening:", "Intro:", "Penjelasan:", "Kesimpulan:", "Penutup:", "CTA:", atau "Scene 1:" di dalam "title" maupun "subtitle"! Tulis judul dan narasi secara NATURAL layaknya video kreator asli.`,
+    `3. Setiap scene WAJIB memiliki: "title" (maks 45 kar, natural), "discussion", "subtitle" (1 kalimat narasi spoken-style 8–15 kata yang natural), "duration" (4–8 detik), dan "visualType" ("remotion" atau "image").`,
+    `4. Gunakan bahasa Indonesia yang luwes & natural untuk title, discussion, dan subtitle (khusus "imagePrompt" gunakan bahasa Inggris).`,
+    `5. Output WAJIB HANYA JSON valid tanpa teks pengantar atau penjelasan di luar JSON.`,
     ``,
     `CONTOH FORMAT OUTPUT JSON:`,
     '```json',
@@ -250,8 +258,10 @@ export function parseOutlineJson(rawJson: string): VideoOutlineParseResult {
       return;
     }
     const rec = item as Record<string, unknown>;
-    const title = String(rec.title ?? rec.judul ?? rec.name ?? '').trim();
-    const subtitle = String(rec.subtitle ?? rec.narasi ?? rec.caption ?? '').trim();
+    const rawTitle = String(rec.title ?? rec.judul ?? rec.name ?? '').trim();
+    const rawSubtitle = String(rec.subtitle ?? rec.narasi ?? rec.caption ?? '').trim();
+    const title = sanitizeNaturalCopy(rawTitle);
+    const subtitle = sanitizeNaturalCopy(rawSubtitle);
     const discussion = String(
       rec.discussion ?? rec.pembahasan ?? rec.description ?? subtitle ?? ''
     ).trim();
@@ -468,7 +478,7 @@ export function generateSceneAiPrompt(params: {
     `1. Output WAJIB HANYA 1 objek JSON scene valid (tanpa teks penjelasan di luar JSON).`,
     `2. Jaga posisi aman Y antara 200 s/d ${doc.config.height > doc.config.width ? doc.config.height - 470 : doc.config.height - 230} agar tidak bertabrakan dengan header brand di atas maupun karaoke subtitle (Reels/TikTok Safe Zone) di bawah!`,
     `3. Beri variasi delay bertahap (stagger: 0, 6, 14, 24 frame) agar animasi mengalir dinamis.`,
-    `4. WAJIB sertakan field "subtitle" (1 kalimat jelas 8-15 kata) yang otomatis akan tampil sebagai karaoke subtitle tersinkron pada scene ini.`,
+    `4. WAJIB sertakan field "subtitle" (1 kalimat natural 8-15 kata) dan JANGAN menulis label meta seperti "Hook:", "Kesimpulan:", "CTA:", atau "SCENE 01" pada teks mana pun di layar!`,
     `5. Jangan gunakan URL eksternal (http/https). Semua ID layer harus unik.`,
     ``,
     `CONTOH FORMAT OUTPUT JSON SCENE:`,
@@ -569,10 +579,19 @@ export function parseSingleSceneJson(
     seen.add(lid);
   }
 
+  const sanitizedScene: VideoScene = {
+    ...check.data,
+    name: check.data.name ? sanitizeNaturalCopy(check.data.name) : check.data.name,
+    subtitle: check.data.subtitle ? sanitizeNaturalCopy(check.data.subtitle) : check.data.subtitle,
+    layers: check.data.layers.map((layer) =>
+      layer.type === 'text' ? { ...layer, text: sanitizeNaturalCopy(layer.text) || layer.text } : layer
+    ),
+  };
+
   return {
     valid: true,
-    scene: check.data,
-    subtitleText: check.data.subtitle,
+    scene: sanitizedScene,
+    subtitleText: sanitizedScene.subtitle,
     errors: [],
   };
 }

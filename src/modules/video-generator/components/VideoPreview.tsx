@@ -159,8 +159,8 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
       className={cn(
         'flex min-h-0 flex-1 flex-col items-center justify-between overflow-hidden',
         isFullscreen
-          ? 'fixed inset-0 z-50 bg-slate-950 p-3 sm:p-5'
-          : 'bg-slate-100 p-2.5 sm:p-4'
+          ? 'fixed inset-0 z-50 bg-black p-3 sm:p-5'
+          : 'bg-[#FFFBEB] p-2.5 sm:p-4'
       )}
     >
       {/* Top Preview Controls Bar */}
@@ -256,7 +256,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
         className="my-2 flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"
       >
         <div
-          className="overflow-hidden rounded-xl bg-black shadow-2xl ring-1 ring-slate-900/20"
+          className="overflow-hidden border-4 border-black bg-black shadow-[8px_8px_0_#000000]"
           style={{
             width: Math.round(fittedWidth),
             height: Math.round(fittedHeight),
@@ -298,10 +298,10 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
       {/* Bottom Playback & Scene Navigation Strip */}
       <div
         className={cn(
-          'flex w-full flex-shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 shadow-sm',
+          'flex w-full flex-shrink-0 flex-wrap items-center justify-between gap-2 border-[3px] border-black px-3 py-2 shadow-[4px_4px_0_#000000]',
           isFullscreen
-            ? 'max-w-4xl border-slate-800 bg-slate-900 text-white'
-            : 'max-w-3xl border-slate-200 bg-white'
+            ? 'max-w-4xl bg-black text-white'
+            : 'max-w-3xl bg-white text-black'
         )}
       >
         <div className="flex items-center gap-1.5">
@@ -311,9 +311,10 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
           </Button>
           <Button
             size="icon"
-            variant="ghost"
-            className={cn('h-8 w-8', isFullscreen && 'text-slate-200 hover:bg-slate-800')}
+            variant="outline"
+            className="h-8 w-8"
             title="Ulangi dari awal"
+            aria-label="Ulangi video dari awal"
             onClick={restartPreview}
           >
             <RotateCcw className="h-3.5 w-3.5" />
