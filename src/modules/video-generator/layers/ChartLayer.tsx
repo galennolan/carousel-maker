@@ -11,6 +11,16 @@ interface ChartLayerProps {
 
 const DEFAULT_PALETTE = ['#4CC9D8', '#F497A6', '#8CB4F5', '#FDE6C4', '#A78BFA', '#34D399'];
 
+function isHexLight(hex: string): boolean {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55;
+}
+
 export const ChartLayer: React.FC<ChartLayerProps> = ({
   layer,
   theme,
@@ -41,8 +51,14 @@ export const ChartLayer: React.FC<ChartLayerProps> = ({
   const style = layer.style ?? {};
   const accentColor = style.accentColor ?? theme.accent;
   const textColor = style.textColor ?? theme.text;
-  const gridColor = style.gridColor ?? 'rgba(255,255,255,0.12)';
-  const bgColor = style.backgroundColor ?? 'rgba(18, 20, 23, 0.86)';
+  const isLightTheme = !isHexLight(textColor);
+  const gridColor =
+    style.gridColor ?? (isLightTheme ? 'rgba(15, 23, 42, 0.14)' : 'rgba(255,255,255,0.12)');
+  const bgColor =
+    style.backgroundColor ??
+    (isLightTheme ? 'rgba(255, 255, 255, 0.94)' : 'rgba(18, 20, 23, 0.86)');
+  const cardBorderColor = isLightTheme ? '#CBD5E1' : '#262B30';
+  const counterTileBg = isLightTheme ? 'rgba(15, 23, 42, 0.04)' : 'rgba(255,255,255,0.04)';
   const maxVal =
     layer.maxValue ?? Math.max(1, ...layer.data.map((d) => Math.abs(d.value)));
 
@@ -173,7 +189,7 @@ export const ChartLayer: React.FC<ChartLayerProps> = ({
                   style={{
                     padding: '24px 18px',
                     borderRadius: 14,
-                    backgroundColor: 'rgba(255,255,255,0.04)',
+                    backgroundColor: counterTileBg,
                     borderTop: `4px solid ${col}`,
                     display: 'flex',
                     flexDirection: 'column',
@@ -330,7 +346,7 @@ export const ChartLayer: React.FC<ChartLayerProps> = ({
           width: '100%',
           height: '100%',
           backgroundColor: bgColor,
-          border: '1.5px solid #262B30',
+          border: `1.5px solid ${cardBorderColor}`,
           borderRadius: 16,
           padding: '24px 28px',
           boxSizing: 'border-box',

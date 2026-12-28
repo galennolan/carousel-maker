@@ -271,6 +271,10 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
               compositionWidth={timeline.width}
               compositionHeight={timeline.height}
               fps={timeline.fps}
+              initialFrame={Math.min(
+                36,
+                Math.max(0, Math.floor((timeline.scenes[0]?.durationInFrames ?? 60) * 0.4))
+              )}
               inFrame={previewScope === 'scene' && activeScene ? activeScene.startFrame : undefined}
               outFrame={
                 previewScope === 'scene' && activeScene

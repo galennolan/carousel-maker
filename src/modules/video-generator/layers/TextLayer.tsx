@@ -14,6 +14,16 @@ interface TextLayerProps {
   sceneDurationInFrames: number;
 }
 
+function isHexLight(hex: string): boolean {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return true;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55;
+}
+
 export const TextLayer: React.FC<TextLayerProps> = ({
   layer,
   theme,
@@ -147,7 +157,7 @@ export const TextLayer: React.FC<TextLayerProps> = ({
                   padding: '0 8px',
                   borderRadius: 8,
                   backgroundImage: `linear-gradient(90deg, ${highlightColor} ${Math.round(progress * 100)}%, transparent ${Math.round(progress * 100)}%)`,
-                  color: progress > 0.45 ? '#090A0B' : color,
+                  color: progress > 0.45 ? (isHexLight(highlightColor) ? '#090A0B' : '#FFFFFF') : color,
                 }}
               >
                 {token}

@@ -150,6 +150,16 @@ function layoutDiagramNodes(
   });
 }
 
+function isHexLight(hex: string): boolean {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55;
+}
+
 export const DiagramLayer: React.FC<DiagramLayerProps> = ({
   layer,
   theme,
@@ -172,10 +182,16 @@ export const DiagramLayer: React.FC<DiagramLayerProps> = ({
 
   const { width, height } = layer.size;
   const style = layer.style ?? {};
-  const nodeColor = style.nodeColor ?? theme.surface ?? '#121417';
-  const accentColor = style.accentColor ?? theme.accent;
   const textColor = style.textColor ?? theme.text;
-  const lineColor = style.lineColor ?? '#8CB4F5';
+  const isLightTheme = !isHexLight(textColor);
+  const nodeColor =
+    style.nodeColor ??
+    (isLightTheme ? '#FFFFFF' : theme.surface ?? '#121417');
+  const highlightFill = isLightTheme ? '#EFF6FF' : '#1A2035';
+  const idleStroke = isLightTheme ? '#CBD5E1' : '#262B30';
+  const sublabelColor = isLightTheme ? '#475569' : '#CBD5E1';
+  const accentColor = style.accentColor ?? theme.accent;
+  const lineColor = style.lineColor ?? (isLightTheme ? theme.primary : '#8CB4F5');
   const fontSize = style.fontSize ?? 24;
 
   const placedNodes = layoutDiagramNodes(layer, nodeColor);
@@ -368,8 +384,8 @@ export const DiagramLayer: React.FC<DiagramLayerProps> = ({
                     width={node.w}
                     height={node.h}
                     rx={14}
-                    fill={node.highlight ? '#1A2035' : node.color}
-                    stroke={node.highlight ? accentColor : '#262B30'}
+                    fill={node.highlight ? highlightFill : node.color}
+                    stroke={node.highlight ? accentColor : idleStroke}
                     strokeWidth={node.highlight ? 3 : 2}
                   />
                 )}
@@ -380,14 +396,14 @@ export const DiagramLayer: React.FC<DiagramLayerProps> = ({
                     width={5}
                     height={node.h}
                     rx={2}
-                    fill={node.highlight ? '#F497A6' : accentColor}
+                    fill={node.highlight ? accentColor : lineColor}
                   />
                 ) : null}
                 <text
                   x={0}
                   y={node.sublabel ? -4 : 7}
                   textAnchor="middle"
-                  fill={isCircle && node.highlight ? '#090A0B' : textColor}
+                  fill={isCircle && node.highlight ? (isHexLight(accentColor) ? '#090A0B' : '#FFFFFF') : textColor}
                   fontSize={fontSize}
                   fontWeight={800}
                   fontFamily="Inter, system-ui, sans-serif"
@@ -399,7 +415,7 @@ export const DiagramLayer: React.FC<DiagramLayerProps> = ({
                     x={0}
                     y={24}
                     textAnchor="middle"
-                    fill={isCircle && node.highlight ? '#111827' : '#CBD5E1'}
+                    fill={isCircle && node.highlight ? '#111827' : sublabelColor}
                     fontSize={Math.max(14, fontSize - 7)}
                     fontWeight={500}
                     fontFamily="Consolas, monospace"

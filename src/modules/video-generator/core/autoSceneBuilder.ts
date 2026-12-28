@@ -30,13 +30,26 @@ const PNG_CUTOUT_KEYWORDS =
   /\b(png|cutout|cut-out|transparan|transparent|tanpa background|no background|isolated|objek lepas|produk lepas|karakter lepas|orang berdiri)\b/i;
 
 const CODE_KEYWORDS =
-  /\b(code|kode|coding|python|javascript|typescript|terminal|cli|bash|prompt|json|api|script|sql|html|css|syntax|import |def |const |function |pip |npm )\b/i;
+  /\b(code|kode|coding|python|javascript|typescript|terminal|cli|bash|json|api|script|sql|html|css|syntax|import |def |const |function |pip |npm )\b/i;
 
 const CHART_KEYWORDS =
-  /\b(chart|grafik|statistik|stat|persen|%|perbandingan|metrik|metric|angka|pertumbuhan|growth|score|skor|data|akurasi|benchmark|ranking|bar chart|ring)\b/i;
+  /\b(chart|grafik|statistik|stat|persen|%|perbandingan|metrik|metric|angka|pertumbuhan|growth|score|skor|akurasi|benchmark|ranking|bar chart|pie|counter|vs\.?)\b/i;
 
 const DIAGRAM_KEYWORDS =
-  /\b(diagram|alur|flow|flowchart|arsitektur|architecture|pipeline|tahap|langkah|step|proses|process|mekanisme|workflow|skema|hubungan|koneksi|cara kerja)\b/i;
+  /\b(diagram|alur|flow|flowchart|arsitektur|architecture|pipeline|tahap|langkah|step|proses|process|mekanisme|workflow|skema|hubungan|koneksi|cara kerja|->|→)\b/i;
+
+/**
+ * Strips leading production-directive verbs (e.g. "Tampilkan diagram...", "Jelaskan 3 langkah...")
+ * so director instructions NEVER leak onto the actual video canvas!
+ */
+function stripDirectorPrefix(raw: string): string {
+  return raw
+    .replace(
+      /^(?:tolong\s+)?(?:tampilkan|perlihatkan|buatkan|buat|jelaskan|gunakan|pakai|visualisasikan|ilustrasikan|gambarkan|tunjukkan|sajikan|berikan|munculkan|hadirkan)\s+(?:animasi\s+)?(?:visual\s+)?(?:diagram\s+|flowchart\s+|grafik\s+|chart\s+|kode\s+|snippet\s+|ikon\s+|kinetic\s+typography\s+)?(?:tentang\s+|mengenai\s+|berupa\s+|dengan\s+|untuk\s+|yang\s+)?/i,
+      ''
+    )
+    .trim();
+}
 
 /**
  * Infers whether a scene's visual direction is best handled directly by Remotion
@@ -66,8 +79,6 @@ export function inferVisualTypeFromText(
         ? 'diagram'
         : 'typography';
 
-  // If user explicitly mentions PNG / photo / illustration / product / character -> image
-  // unless they clearly asked for a Remotion-native technical visual without PNG/photo mention.
   const visualType: SceneVisualType = wantsImage ? 'image' : 'remotion';
   const imageFormat: SceneImageFormat = wantsPng ? 'png-cutout' : 'illustration';
 
@@ -79,27 +90,23 @@ export function inferVisualTypeFromText(
  */
 function pickIconForTopic(text: string): IconName {
   const lower = text.toLowerCase();
-  if (/(ai|otak|brain|neural|llm|nlp|embedding|cerdas|pintar)/.test(lower)) return 'brain';
+  if (/(ai|otak|brain|neural|llm|nlp|embedding|cerdas|pintar|model)/.test(lower)) return 'brain';
   if (/(kode|code|python|js|program|dev|terminal|script)/.test(lower)) return 'code';
-  if (/(database|server|sql|penyimpanan|simpan|indexeddb)/.test(lower)) return 'database';
-  if (/(cpu|chip|prosesor|hardware|mesin|komputer|laptop)/.test(lower)) return 'cpu';
-  if (/(cepat|boost|mulai|energi|kilat|otomatis|auto|cta|daftar)/.test(lower)) return 'zap';
-  if (/(jaringan|network|koneksi|global|web|internet|online)/.test(lower)) return 'network';
-  if (/(layer|arsitektur|struktur|komponen|sistem|susunan)/.test(lower)) return 'layers';
-  if (/(cek|check|benar|tips|selesai|hasil|solusi|keunggulan|akreditasi|unggul)/.test(lower))
+  if (/(database|server|sql|penyimpanan|simpan|indexeddb|data)/.test(lower)) return 'database';
+  if (/(cpu|chip|prosesor|hardware|mesin|komputer|laptop|teknologi)/.test(lower)) return 'cpu';
+  if (/(cepat|boost|mulai|energi|kilat|otomatis|auto|cta|daftar|promo)/.test(lower)) return 'zap';
+  if (/(jaringan|network|koneksi|global|web|internet|online|digital)/.test(lower)) return 'network';
+  if (/(layer|arsitektur|struktur|komponen|sistem|susunan|modul)/.test(lower)) return 'layers';
+  if (/(cek|check|benar|tips|selesai|hasil|solusi|keunggulan|akreditasi|unggul|akurat)/.test(lower))
     return 'check';
-  if (/(panah|lanjut|next|alur|step|langkah)/.test(lower)) return 'arrow-right';
+  if (/(panah|lanjut|next|alur|step|langkah|proses)/.test(lower)) return 'arrow-right';
   return 'sparkles';
 }
 
-/**
- * Style-aware animation presets so auto-generated Remotion scenes feel lively & cohesive.
- */
 function getStylePresetBundle(style: AnimationStyleId): {
   titleAnim: AnimationPreset;
   badgeAnim: AnimationPreset;
   visualAnim: AnimationPreset;
-  bodyAnim: AnimationPreset;
   transition: TransitionPreset;
 } {
   switch (style) {
@@ -108,7 +115,6 @@ function getStylePresetBundle(style: AnimationStyleId): {
         titleAnim: 'kinetic-typography',
         badgeAnim: 'pop-bounce',
         visualAnim: 'pop-bounce',
-        bodyAnim: 'spring-up',
         transition: 'zoom-blur',
       };
     case 'minimalist-editorial':
@@ -116,7 +122,6 @@ function getStylePresetBundle(style: AnimationStyleId): {
         titleAnim: 'mask-rise',
         badgeAnim: 'blur-reveal',
         visualAnim: 'fade-in',
-        bodyAnim: 'slide-up',
         transition: 'fade',
       };
     case 'dark-glitch':
@@ -124,7 +129,6 @@ function getStylePresetBundle(style: AnimationStyleId): {
         titleAnim: 'glitch-in',
         badgeAnim: 'blur-reveal',
         visualAnim: 'shape-reveal',
-        bodyAnim: 'slide-up',
         transition: 'wipe',
       };
     case 'tech-dynamic':
@@ -133,129 +137,235 @@ function getStylePresetBundle(style: AnimationStyleId): {
         titleAnim: 'mask-rise',
         badgeAnim: 'blur-reveal',
         visualAnim: 'spring-up',
-        bodyAnim: 'slide-up',
         transition: 'slide-push',
       };
   }
 }
 
 /**
- * Extracts 3-4 clean steps/nodes from discussion text for automatic DiagramLayer generation.
+ * Extracts 2-4 crisp bullet/step labels from discussion text (supporting arrows, colons,
+ * Indonesian flow words like "mulai dari ... lalu ... hingga ...", bullets, and commas).
+ */
+function extractStructuredPoints(discussion: string): string[] {
+  const cleaned = discussion.trim();
+  if (!cleaned) return [];
+
+  // 1. Arrow-separated flow (A -> B -> C or A → B → C)
+  if (/(?:->|→|=>)/.test(cleaned)) {
+    const colonTail = cleaned.includes(':') ? cleaned.split(':').slice(1).join(':') : cleaned;
+    const parts = colonTail
+      .split(/\s*(?:->|→|=>)\s*/)
+      .map((s) => stripDirectorPrefix(s).replace(/^[\d.\-*•\s]+/, '').replace(/[.;]+$/, '').trim())
+      .filter((s) => s.length >= 2);
+    if (parts.length >= 2) return parts.slice(0, 4);
+  }
+
+  // 2. Colon followed by list ("3 keunggulan: A, B, dan C")
+  const colonMatch = cleaned.match(/:\s*(.+)$/);
+  const listSource = colonMatch ? colonMatch[1] : stripDirectorPrefix(cleaned);
+
+  // Only treat as a multi-point list if explicit list delimiters exist (colon, newline, bullet, semicolon, comma, or sequential flow words)
+  const hasExplicitListDelimiters =
+    Boolean(colonMatch) ||
+    /[\n;•|,]|\bmulai\s+dari\b|\blalu\b|\bkemudian\b|\bhingga\b|\bsampai\b/i.test(listSource);
+
+  if (!hasExplicitListDelimiters) {
+    return [];
+  }
+
+  // 3. Indonesian sequential phrasing ("mulai dari X, Y, hingga Z" / "dari X lalu Y sampai Z")
+  const seqCleaned = listSource
+    .replace(/^.*?\bmulai\s+dari\s+/i, '')
+    .replace(/^(?:alur\s+|proses\s+|tahapan\s+|langkah\s+)?(?:dari\s+)/i, '')
+    .replace(/\s+(?:lalu|kemudian|hingga|sampai|dan)\s+/gi, ', ');
+
+  const META_VISUAL_PHRASE =
+    /^(?:kinetic\s+typography|ikon\s+utama|animasi|visual|diagram|flowchart|grafik|chart|background|pertanyaan\s+pemantik)/i;
+
+  const rawItems = seqCleaned
+    .split(/[\n;•|]+|,\s+/)
+    .map((s) =>
+      s
+        .replace(/^[\d.\-*•)\s]+/, '')
+        .replace(/^(?:dan|atau|serta|lalu|kemudian|hingga|sampai)\s+/i, '')
+        .replace(/[.;]+$/, '')
+        .trim()
+    )
+    .filter((s) => s.length >= 3 && s.length <= 56 && !META_VISUAL_PHRASE.test(s));
+
+  if (rawItems.length >= 2) {
+    return rawItems.slice(0, 4);
+  }
+
+  return [];
+}
+
+/**
+ * Builds 3-4 concise diagram nodes from title + discussion (never leaking raw instructions!).
  */
 function extractDiagramNodes(
   title: string,
   discussion: string
 ): Array<{ id: string; label: string; sublabel?: string; highlight?: boolean }> {
-  // 1. Check arrow-separated flow (A -> B -> C or A → B → C)
-  const arrowParts = discussion
-    .split(/\s*(?:->|→|=>|>)\s*/)
-    .map((s) => s.replace(/^[\d.\-*•\s]+/, '').trim())
-    .filter((s) => s.length >= 2 && s.length <= 36);
-
-  if (arrowParts.length >= 2) {
-    const picked = arrowParts.slice(0, 4);
-    return picked.map((label, idx) => ({
-      id: `node-${idx + 1}`,
-      label: label.slice(0, 22),
-      sublabel: `Tahap ${idx + 1}`,
-      highlight: idx === Math.floor(picked.length / 2),
-    }));
-  }
-
-  // 2. Check comma/semicolon/newline bullet items
-  const listParts = discussion
-    .split(/[\n;•|]+|,\s+(?=[A-Z0-9])/)
-    .map((s) => s.replace(/^[\d.\-*•\s]+/, '').trim())
-    .filter((s) => s.length >= 3);
-
-  if (listParts.length >= 3) {
-    return listParts.slice(0, 4).map((part, idx) => {
-      const words = part.split(/\s+/);
-      const label = words.slice(0, 3).join(' ').slice(0, 22);
-      const sublabel = words.length > 3 ? words.slice(3, 6).join(' ').slice(0, 22) : `Step ${idx + 1}`;
+  const points = extractStructuredPoints(discussion);
+  if (points.length >= 2) {
+    return points.slice(0, 4).map((item, idx) => {
+      const words = item.split(/\s+/);
+      const label = words.slice(0, 3).join(' ').slice(0, 24);
+      const sublabel =
+        words.length > 3 ? words.slice(3, 7).join(' ').slice(0, 28) : `Langkah 0${idx + 1}`;
       return {
         id: `node-${idx + 1}`,
         label,
         sublabel,
-        highlight: idx === 1,
+        highlight: idx === Math.floor(points.length / 2),
       };
     });
   }
 
-  // 3. Fallback structured 3-step educational flow based on title
-  const shortTopic = title.replace(/^(scene\s*\d+[:.\-\s]*)/i, '').trim().slice(0, 18) || 'Konsep';
+  const cleanTopic = title
+    .replace(/^(scene\s*\d+[:.\-\s]*)/i, '')
+    .replace(/^(hook|intro|penutup|cta)[:.\-\s]*/i, '')
+    .trim();
+  const topicWords = cleanTopic.split(/\s+/).slice(0, 3).join(' ').slice(0, 22) || 'Konsep Inti';
+
   return [
-    { id: 'node-1', label: 'Input', sublabel: 'Konteks Awal' },
-    { id: 'node-2', label: shortTopic, sublabel: 'Proses Inti', highlight: true },
-    { id: 'node-3', label: 'Output', sublabel: 'Hasil Nyata' },
+    { id: 'node-1', label: '1. Input & Konteks', sublabel: 'Identifikasi masalah' },
+    { id: 'node-2', label: `2. ${topicWords}`, sublabel: 'Proses utama', highlight: true },
+    { id: 'node-3', label: '3. Hasil & Dampak', sublabel: 'Implementasi nyata' },
   ];
 }
 
 /**
- * Extracts numeric metrics from discussion text (e.g., "AI 92%, Manual 54%") or creates clean comparison data.
+ * Extracts numeric metrics (supports years like "2023 45%", "AI: 92%", "A vs B") or creates clean comparison data.
  */
 function extractChartData(
+  title: string,
   discussion: string,
   accent: string,
   primary: string
-): Array<{ label: string; value: number; suffix?: string; color?: string }> {
+): {
+  variant: 'bar' | 'progress' | 'counter';
+  data: Array<{ label: string; value: number; suffix?: string; color?: string }>;
+} {
+  // Match alphanumeric labels including years: "2023 45%", "AI: 92%", "Model A = 88%"
   const matches = Array.from(
-    discussion.matchAll(/([A-Za-z][A-Za-z0-9\s/-]{1,18})[:=\s]+(\d+(?:\.\d+)?)\s*(%|x|jt|rb|k)?/gi)
-  );
+    discussion.matchAll(
+      /([A-Za-z0-9][A-Za-z0-9\s/-]{0,16}?)[:=\s]+(\d+(?:\.\d+)?)\s*(%|x|jt|rb|k|dtk|jam|menit)?(?=[,;\n.]|\s|$)/gi
+    )
+  ).filter((m) => {
+    const lbl = m[1].trim();
+    // Avoid matching standalone leading numbers like "3 langkah"
+    return lbl.length >= 2 && !/^(dan|atau|dengan|untuk|pada|dari|ke|di)$/i.test(lbl);
+  });
+
   if (matches.length >= 2) {
-    return matches.slice(0, 4).map((m, idx) => ({
+    const items = matches.slice(0, 4).map((m, idx) => ({
       label: m[1].trim().slice(0, 16),
       value: Number(m[2]),
       suffix: m[3] || '%',
-      color: idx === matches.length - 1 || idx === 0 ? accent : primary,
+      color: idx === matches.length - 1 ? accent : primary,
     }));
+    const variant =
+      /progress|progres|bar horizontal/i.test(discussion)
+        ? 'progress'
+        : /counter|angka besar|statistik/i.test(discussion)
+          ? 'counter'
+          : 'bar';
+    return { variant, data: items };
   }
 
-  return [
-    { label: 'Sebelum', value: 42, suffix: '%', color: primary },
-    { label: 'Optimasi', value: 74, suffix: '%', color: primary },
-    { label: 'Target', value: 94, suffix: '%', color: accent },
-  ];
+  // Check "X vs Y" comparison pattern
+  const vsMatch = `${title} ${discussion}`.match(
+    /([A-Za-z0-9][A-Za-z0-9\s]{1,14})\s+vs\.?\s+([A-Za-z0-9][A-Za-z0-9\s]{1,14})/i
+  );
+  if (vsMatch) {
+    return {
+      variant: 'bar',
+      data: [
+        { label: vsMatch[1].trim().slice(0, 15), value: 46, suffix: '%', color: primary },
+        { label: vsMatch[2].trim().slice(0, 15), value: 92, suffix: '%', color: accent },
+      ],
+    };
+  }
+
+  return {
+    variant: /counter|statistik/i.test(discussion) ? 'counter' : 'progress',
+    data: [
+      { label: 'Kecepatan', value: 88, suffix: '%', color: primary },
+      { label: 'Efisiensi', value: 94, suffix: '%', color: accent },
+      { label: 'Akurasi', value: 97, suffix: '%', color: accent },
+    ],
+  };
 }
 
 /**
- * Extracts or generates a crisp code snippet for CodeLayer when visual kind is 'code'.
+ * Builds a clean, topic-relevant code snippet for CodeLayer (never echoing raw director instructions).
  */
-function extractCodeSnippet(title: string, discussion: string): {
+function extractCodeSnippet(
+  title: string,
+  discussion: string
+): {
   variant: 'editor' | 'terminal';
   language: string;
   filename: string;
   code: string;
 } {
+  // If discussion includes inline fenced/backtick code, use it directly
+  const inlineCode = discussion.match(/`([^`]{8,180})`/);
   const lower = `${title} ${discussion}`.toLowerCase();
   const isTerminal = /(terminal|cli|bash|npm |pip |git |curl |command)/.test(lower);
+
+  if (inlineCode) {
+    return {
+      variant: isTerminal ? 'terminal' : 'editor',
+      language: isTerminal ? 'bash' : 'python',
+      filename: isTerminal ? 'terminal' : 'snippet.py',
+      code: inlineCode[1].trim(),
+    };
+  }
+
+  const shortComment = title.replace(/^(scene\s*\d+[:.\-\s]*)/i, '').trim().slice(0, 34);
 
   if (isTerminal) {
     return {
       variant: 'terminal',
       language: 'bash',
-      filename: 'terminal',
+      filename: 'terminal — bash',
       code: [
-        `$ # ${title.slice(0, 36)}`,
-        `$ npm install && npm run build`,
-        `✓ Proses selesai dengan cepat & ringan`,
+        `# ${shortComment || 'Jalankan perintah'}`,
+        `npm install && npm run build`,
+        `✓ Build berhasil & siap digunakan`,
       ].join('\n'),
     };
   }
 
-  const isJs = /(javascript|typescript|react|node|const |async |json)/.test(lower);
-  if (isJs) {
+  if (/(embedding|vector|token|nlp|llm|ai|openai|gemini)/.test(lower)) {
+    return {
+      variant: 'editor',
+      language: 'python',
+      filename: 'embedding.py',
+      code: [
+        `# ${shortComment || 'NLP Embedding Demo'}`,
+        `tokens = ["kampus", "digital", "kreatif"]`,
+        `vectors = model.encode(tokens)`,
+        `print("Dimensi:", vectors.shape)`,
+      ].join('\n'),
+    };
+  }
+
+  if (/(javascript|typescript|react|node|json|api|web)/.test(lower)) {
     return {
       variant: 'editor',
       language: 'typescript',
-      filename: 'demo.ts',
+      filename: 'app.ts',
       code: [
-        `// ${title.slice(0, 38)}`,
-        `const result = await processData({`,
-        `  mode: "auto-motion",`,
-        `  status: "ready"`,
+        `// ${shortComment || 'Demo Kode'}`,
+        `const result = await fetchData({`,
+        `  mode: "realtime",`,
+        `  optimized: true,`,
         `});`,
-        `console.log(result);`,
+        `console.log(result.status);`,
       ].join('\n'),
     };
   }
@@ -265,17 +375,14 @@ function extractCodeSnippet(title: string, discussion: string): {
     language: 'python',
     filename: 'main.py',
     code: [
-      `# ${title.slice(0, 38)}`,
-      `data = ["input", "proses", "hasil"]`,
-      `output = [item.upper() for item in data]`,
-      `print("Selesai:", output)`,
+      `# ${shortComment || 'Implementasi Kode'}`,
+      `items = ["input", "proses", "output"]`,
+      `hasil = [x.upper() for x in items]`,
+      `print("Selesai:", hasil)`,
     ].join('\n'),
   };
 }
 
-/**
- * Picks 1-2 punchy keywords from title to highlight in accent color.
- */
 function extractHighlightWords(title: string): string[] {
   const stop = new Set([
     'yang',
@@ -303,7 +410,6 @@ function extractHighlightWords(title: string): string[] {
 
 /**
  * Builds a ready-to-copy AI Image / PNG Generation Prompt aligned with the active Brand Strategy.
- * Works with Gemini Imagen, ChatGPT/DALL-E, Midjourney, Leonardo, Ideogram, etc.
  */
 export function buildImageGenerationPrompt(params: {
   sceneTitle: string;
@@ -324,13 +430,22 @@ export function buildImageGenerationPrompt(params: {
     brand,
   } = params;
 
-  const subject = (customHint?.trim() || sceneDiscussion.trim() || sceneTitle.trim() || 'Modern educational technology visual').trim();
+  const subject = (
+    customHint?.trim() ||
+    sceneDiscussion.trim() ||
+    sceneTitle.trim() ||
+    'Modern educational technology visual'
+  ).trim();
 
   const styleMoodMap: Record<AnimationStyleId, string> = {
-    'tech-dynamic': 'sleek modern tech editorial, soft studio rim light, subtle glassmorphism depth, ultra-clean commercial quality',
-    'kinetic-energetic': 'vibrant modern social media editorial, bold dynamic angle, crisp high-contrast lighting, energetic contemporary look',
-    'minimalist-editorial': 'Apple Keynote minimalist aesthetic, ultra-clean composition, soft diffused gallery lighting, refined premium materials',
-    'dark-glitch': 'futuristic cyber-tech aesthetic, sleek obsidian tones, crisp neon rim highlights, high-precision digital art',
+    'tech-dynamic':
+      'sleek modern tech editorial, soft studio rim light, subtle glassmorphism depth, ultra-clean commercial quality',
+    'kinetic-energetic':
+      'vibrant modern social media editorial, bold dynamic angle, crisp high-contrast lighting, energetic contemporary look',
+    'minimalist-editorial':
+      'Apple Keynote minimalist aesthetic, ultra-clean composition, soft diffused gallery lighting, refined premium materials',
+    'dark-glitch':
+      'futuristic cyber-tech aesthetic, sleek obsidian tones, crisp neon rim highlights, high-precision digital art',
   };
 
   const brandLines = brand
@@ -359,8 +474,8 @@ export function buildImageGenerationPrompt(params: {
 
 /**
  * Automatically builds a rich, stylish Remotion VideoScene directly inside the app!
- * - For visualType === 'remotion': builds real animated Diagrams, Charts, Code/Terminal, or Kinetic Typography + Icons.
- * - For visualType === 'image': builds an on-brand showcase frame ready for uploaded local PNG Cutout or Illustration.
+ * IMPORTANT: `discussion` (Arahan Pembahasan) is ONLY analyzed to construct visuals
+ * (diagrams, charts, code, structured points) and is NEVER printed raw onto the video!
  */
 export function buildAutoRemotionScene(params: {
   id: string;
@@ -407,17 +522,12 @@ export function buildAutoRemotionScene(params: {
   const presets = getStylePresetBundle(animationStyle);
   const cleanTitle = title.trim() || `Scene ${index + 1}`;
   const cleanDiscussion = discussion.trim();
-  const cleanSubtitle =
-    subtitle?.trim() ||
-    (cleanDiscussion
-      ? cleanDiscussion.slice(0, 130)
-      : `${cleanTitle} — visual motion otomatis.`);
+  const cleanSubtitle = subtitle?.trim() || cleanTitle;
 
   // Safe-zone Y coordinates respecting Brand Header (top) & Karaoke Subtitle (bottom)
-  const tagY = isLandscape ? 175 : isSquare ? 180 : 240;
-  const titleY = isLandscape ? 275 : isSquare ? 290 : 380;
-  const visualCenterY = isLandscape ? 580 : isSquare ? 590 : 980;
-  const bodyY = isLandscape ? 830 : isSquare ? 835 : 1420;
+  const tagY = isLandscape ? 168 : isSquare ? 175 : 245;
+  const titleY = isLandscape ? 268 : isSquare ? 285 : 400;
+  const visualCenterY = isLandscape ? 610 : isSquare ? 640 : 1060;
   const contentWidth = Math.round(width * (isLandscape ? 0.78 : 0.86));
 
   const layers: VideoLayer[] = [
@@ -433,7 +543,7 @@ export function buildAutoRemotionScene(params: {
         align: 'center',
         letterSpacing: 3.2,
       },
-      animation: { in: presets.badgeAnim, duration: 15, delay: 0 },
+      animation: { in: presets.badgeAnim, duration: 14, delay: 0 },
     },
     {
       id: `${id}-title`,
@@ -441,24 +551,24 @@ export function buildAutoRemotionScene(params: {
       text: cleanTitle,
       position: { x: cx, y: titleY },
       style: {
-        fontSize: isLandscape ? 52 : isSquare ? 48 : 60,
+        fontSize: isLandscape ? 52 : isSquare ? 48 : 62,
         fontWeight: 800,
         color: text,
         align: 'center',
         maxWidth: contentWidth,
-        lineHeight: 1.15,
+        lineHeight: 1.16,
         highlightWords: extractHighlightWords(cleanTitle),
         highlightColor: accent,
       },
-      animation: { in: presets.titleAnim, duration: 22, delay: 6 },
+      animation: { in: presets.titleAnim, duration: 20, delay: 4 },
     },
   ];
 
-  // CASE A: IMAGE / PNG SCENE (User generates via Image Prompt & uploads locally!)
+  // CASE A: IMAGE / PNG SCENE — Clean Hero Image/PNG Showcase (NO director discussion text printed!)
   if (visualType === 'image') {
     const isPng = imageFormat === 'png-cutout';
-    const imgW = Math.round(width * (isLandscape ? 0.44 : isPng ? 0.64 : 0.78));
-    const imgH = Math.round(height * (isLandscape ? 0.44 : isPng ? 0.34 : 0.31));
+    const imgW = Math.round(width * (isLandscape ? 0.48 : isPng ? 0.74 : 0.84));
+    const imgH = Math.round(height * (isLandscape ? 0.54 : isPng ? 0.44 : 0.42));
 
     if (imageSrc?.trim()) {
       if (!isPng) {
@@ -468,28 +578,25 @@ export function buildAutoRemotionScene(params: {
           shape: 'rectangle',
           position: { x: cx, y: visualCenterY },
           size: { width: imgW + 22, height: imgH + 22 },
-          opacity: 0.72,
+          opacity: 0.75,
           style: {
             fill: 'transparent',
             stroke: accent,
-            strokeWidth: 3,
+            strokeWidth: 3.5,
             borderRadius: 26,
           },
-          animation: { in: 'animated-border', duration: 24, delay: 10 },
+          animation: { in: 'animated-border', duration: 22, delay: 8 },
         });
       } else {
-        // Subtle spotlight halo behind PNG cutout so it feels floating & stylish
         layers.push({
           id: `${id}-halo`,
           type: 'shape',
           shape: 'circle',
           position: { x: cx, y: visualCenterY },
-          size: { width: Math.round(imgW * 0.85), height: Math.round(imgW * 0.85) },
-          opacity: 0.14,
-          style: {
-            fill: accent,
-          },
-          animation: { in: 'scale-in', duration: 24, delay: 8 },
+          size: { width: Math.round(imgW * 0.88), height: Math.round(imgW * 0.88) },
+          opacity: 0.16,
+          style: { fill: accent },
+          animation: { in: 'scale-in', duration: 22, delay: 6 },
         });
       }
 
@@ -505,10 +612,9 @@ export function buildAutoRemotionScene(params: {
           objectFit: isPng ? 'contain' : 'cover',
           shadow: true,
         },
-        animation: { in: isPng ? 'pop-bounce' : 'image-reveal', duration: 24, delay: 14 },
+        animation: { in: isPng ? 'pop-bounce' : 'image-reveal', duration: 22, delay: 10 },
       });
     } else {
-      // Clean on-brand placeholder until user uploads the generated image/PNG
       layers.push(
         {
           id: `${id}-placeholder-box`,
@@ -516,14 +622,14 @@ export function buildAutoRemotionScene(params: {
           shape: 'rectangle',
           position: { x: cx, y: visualCenterY },
           size: { width: imgW, height: imgH },
-          opacity: 0.35,
+          opacity: 0.32,
           style: {
             fill: primary,
             stroke: accent,
             strokeWidth: 3,
             borderRadius: 24,
           },
-          animation: { in: 'animated-border', duration: 24, delay: 12 },
+          animation: { in: 'animated-border', duration: 22, delay: 8 },
         },
         {
           id: `${id}-placeholder-icon`,
@@ -531,45 +637,27 @@ export function buildAutoRemotionScene(params: {
           mediaType: 'icon',
           iconName: 'sparkles',
           position: { x: cx, y: visualCenterY - 46 },
-          size: { width: 92, height: 92 },
+          size: { width: 96, height: 96 },
           style: { color: accent },
-          animation: { in: 'pop-bounce', duration: 20, delay: 16 },
+          animation: { in: 'pop-bounce', duration: 18, delay: 12 },
         },
         {
           id: `${id}-placeholder-label`,
           type: 'text',
           text: isPng
-            ? 'Upload PNG Cutout dari Prompt Gambar di Panel Kiri'
-            : 'Upload Gambar / Ilustrasi dari Prompt di Panel Kiri',
-          position: { x: cx, y: visualCenterY + 52 },
+            ? 'Slot PNG Cutout — Upload dari Panel Kiri'
+            : 'Slot Gambar / Ilustrasi — Upload dari Panel Kiri',
+          position: { x: cx, y: visualCenterY + 58 },
           style: {
             fontSize: isLandscape ? 24 : 28,
             fontWeight: 700,
             color: text,
             align: 'center',
-            maxWidth: imgW - 60,
+            maxWidth: imgW - 64,
           },
-          animation: { in: 'fade-in', duration: 18, delay: 20 },
+          animation: { in: 'fade-in', duration: 16, delay: 14 },
         }
       );
-    }
-
-    if (cleanDiscussion) {
-      layers.push({
-        id: `${id}-caption`,
-        type: 'text',
-        text: cleanDiscussion.slice(0, 120),
-        position: { x: cx, y: bodyY },
-        style: {
-          fontSize: isLandscape ? 26 : 32,
-          fontWeight: 500,
-          color: text,
-          align: 'center',
-          maxWidth: contentWidth,
-          lineHeight: 1.4,
-        },
-        animation: { in: presets.bodyAnim, duration: 20, delay: 22 },
-      });
     }
 
     return {
@@ -583,7 +671,7 @@ export function buildAutoRemotionScene(params: {
     };
   }
 
-  // CASE B: REMOTION AUTO-GENERATED VISUAL (App directly builds rich motion graphics!)
+  // CASE B: REMOTION AUTO-GENERATED MOTION GRAPHICS (App builds real visual layers!)
   const inferred = inferVisualTypeFromText(cleanTitle, cleanDiscussion);
   const resolvedKind: Exclude<RemotionVisualKind, 'auto'> =
     remotionKind === 'auto' ? inferred.remotionKind : remotionKind;
@@ -597,124 +685,140 @@ export function buildAutoRemotionScene(params: {
       language: snippet.language,
       filename: snippet.filename,
       typing: true,
-      highlightLines: [2],
+      highlightLines: [2, 3],
       code: snippet.code,
       position: { x: cx, y: visualCenterY },
       size: {
         width: contentWidth,
-        height: isLandscape ? 330 : isSquare ? 340 : 440,
+        height: isLandscape ? 430 : isSquare ? 430 : 560,
       },
-      style: { theme: 'dark', fontSize: isLandscape ? 24 : 26 },
-      animation: { in: presets.visualAnim, duration: 24, delay: 14 },
+      style: { theme: 'dark', fontSize: isLandscape ? 26 : 28, accentColor: accent },
+      animation: { in: presets.visualAnim, duration: 22, delay: 10 },
     });
   } else if (resolvedKind === 'chart') {
-    const data = extractChartData(cleanDiscussion, accent, primary);
+    const chartSpec = extractChartData(cleanTitle, cleanDiscussion, accent, primary);
     layers.push({
       id: `${id}-chart`,
       type: 'chart',
-      variant: 'bar',
-      title: cleanTitle.slice(0, 32),
-      data,
+      variant: chartSpec.variant,
+      title: cleanTitle.slice(0, 34),
+      data: chartSpec.data,
       position: { x: cx, y: visualCenterY },
       size: {
         width: contentWidth,
-        height: isLandscape ? 360 : isSquare ? 370 : 480,
+        height: isLandscape ? 460 : isSquare ? 460 : 620,
       },
-      animation: { in: presets.visualAnim, duration: 28, delay: 14 },
+      style: { accentColor: accent, textColor: text },
+      animation: { in: presets.visualAnim, duration: 26, delay: 10 },
     });
   } else if (resolvedKind === 'diagram') {
     const nodes = extractDiagramNodes(cleanTitle, cleanDiscussion);
+    // Vertical flowchart fits 9:16 portrait cleanly; horizontal process fits 16:9 landscape cleanly
+    const diagVariant = isLandscape ? 'process' : 'flowchart';
+    const diagHeight = isLandscape
+      ? 320
+      : isSquare
+        ? 460
+        : Math.min(780, Math.max(520, nodes.length * 185));
     layers.push({
       id: `${id}-diagram`,
       type: 'diagram',
-      variant: 'process',
+      variant: diagVariant,
       nodes,
       position: { x: cx, y: visualCenterY },
       size: {
         width: contentWidth,
-        height: isLandscape ? 250 : isSquare ? 260 : 300,
+        height: diagHeight,
       },
-      animation: { in: presets.visualAnim, duration: 24, delay: 14 },
+      style: { accentColor: accent, textColor: text, lineColor: accent },
+      animation: { in: presets.visualAnim, duration: 22, delay: 10 },
     });
   } else {
-    // Kinetic Typography + Hero Icon + Stylish Accent Card
+    // Typography / Feature Showcase:
+    // If discussion contains 2-4 structured points, build clean animated Step/Feature Diagram Cards!
+    const structuredPoints = extractStructuredPoints(cleanDiscussion);
     const iconName = pickIconForTopic(`${cleanTitle} ${cleanDiscussion}`);
-    const cardW = contentWidth;
-    const cardH = isLandscape ? 280 : isSquare ? 300 : 380;
 
-    layers.push(
-      {
-        id: `${id}-hero-halo`,
-        type: 'shape',
-        shape: 'circle',
-        position: { x: cx, y: visualCenterY - (isLandscape ? 80 : 120) },
-        size: { width: 170, height: 170 },
-        opacity: 0.16,
-        style: { fill: accent },
-        animation: { in: 'scale-in', duration: 20, delay: 10 },
-      },
-      {
-        id: `${id}-hero-icon`,
-        type: 'image',
-        mediaType: 'icon',
-        iconName,
-        position: { x: cx, y: visualCenterY - (isLandscape ? 80 : 120) },
-        size: { width: 104, height: 104 },
-        style: { color: accent },
-        animation: { in: 'pop-bounce', duration: 20, delay: 12 },
-      },
-      {
-        id: `${id}-card-border`,
-        type: 'shape',
-        shape: 'rectangle',
-        position: { x: cx, y: visualCenterY + (isLandscape ? 75 : 115) },
-        size: { width: cardW, height: cardH },
-        opacity: 0.35,
-        style: {
-          fill: primary,
-          stroke: accent,
-          strokeWidth: 3,
-          borderRadius: 24,
+    if (structuredPoints.length >= 2) {
+      layers.push(
+        {
+          id: `${id}-hero-icon`,
+          type: 'image',
+          mediaType: 'icon',
+          iconName,
+          position: { x: cx, y: isLandscape ? 400 : isSquare ? 430 : 610 },
+          size: { width: 96, height: 96 },
+          style: { color: accent },
+          animation: { in: 'pop-bounce', duration: 18, delay: 8 },
         },
-        animation: { in: 'animated-border', duration: 24, delay: 14 },
-      },
-      {
-        id: `${id}-card-body`,
-        type: 'text',
-        text:
-          cleanDiscussion ||
-          `Poin utama: ${cleanTitle}. Visual motion ini dibuat otomatis oleh Remotion.`,
-        position: { x: cx, y: visualCenterY + (isLandscape ? 75 : 115) },
-        style: {
-          fontSize: isLandscape ? 30 : 36,
-          fontWeight: 600,
-          color: text,
-          align: 'center',
-          maxWidth: cardW - 72,
-          lineHeight: 1.45,
+        {
+          id: `${id}-points-diagram`,
+          type: 'diagram',
+          variant: isLandscape ? 'process' : 'flowchart',
+          nodes: structuredPoints.slice(0, 3).map((pt, idx) => {
+            const words = pt.split(/\s+/);
+            return {
+              id: `pt-${idx + 1}`,
+              label: words.slice(0, 4).join(' ').slice(0, 26),
+              sublabel: words.length > 4 ? words.slice(4, 8).join(' ').slice(0, 30) : undefined,
+              highlight: idx === 0,
+            };
+          }),
+          position: { x: cx, y: isLandscape ? 680 : isSquare ? 720 : 1140 },
+          size: {
+            width: contentWidth,
+            height: isLandscape ? 280 : isSquare ? 380 : 580,
+          },
+          style: { accentColor: accent, textColor: text, lineColor: accent },
+          animation: { in: presets.visualAnim, duration: 22, delay: 12 },
+        }
+      );
+    } else {
+      // Pure Kinetic Hero Visual: Concentric Animated Accent Rings + Floating Icon + Accent Line
+      const ringSize = isLandscape ? 300 : isSquare ? 320 : 440;
+      const innerRing = Math.round(ringSize * 0.68);
+      layers.push(
+        {
+          id: `${id}-ring-outer`,
+          type: 'shape',
+          shape: 'circle',
+          position: { x: cx, y: visualCenterY },
+          size: { width: ringSize, height: ringSize },
+          opacity: 0.25,
+          style: { fill: 'transparent', stroke: accent, strokeWidth: 3 },
+          animation: { in: 'animated-border', duration: 26, delay: 6 },
         },
-        animation: { in: presets.bodyAnim, duration: 22, delay: 18 },
-      }
-    );
-  }
-
-  // Supporting takeaway below diagram/chart/code
-  if (resolvedKind !== 'typography' && cleanDiscussion) {
-    layers.push({
-      id: `${id}-takeaway`,
-      type: 'text',
-      text: cleanDiscussion.slice(0, 125),
-      position: { x: cx, y: bodyY },
-      style: {
-        fontSize: isLandscape ? 25 : 31,
-        fontWeight: 500,
-        color: text,
-        align: 'center',
-        maxWidth: contentWidth,
-        lineHeight: 1.42,
-      },
-      animation: { in: presets.bodyAnim, duration: 20, delay: 24 },
-    });
+        {
+          id: `${id}-ring-inner`,
+          type: 'shape',
+          shape: 'circle',
+          position: { x: cx, y: visualCenterY },
+          size: { width: innerRing, height: innerRing },
+          opacity: 0.16,
+          style: { fill: accent, stroke: accent, strokeWidth: 2 },
+          animation: { in: 'scale-in', duration: 20, delay: 8 },
+        },
+        {
+          id: `${id}-hero-icon`,
+          type: 'image',
+          mediaType: 'icon',
+          iconName,
+          position: { x: cx, y: visualCenterY },
+          size: { width: Math.round(innerRing * 0.56), height: Math.round(innerRing * 0.56) },
+          style: { color: accent },
+          animation: { in: 'pop-bounce', duration: 20, delay: 10 },
+        },
+        {
+          id: `${id}-accent-divider`,
+          type: 'shape',
+          shape: 'line',
+          position: { x: cx, y: visualCenterY + Math.round(ringSize * 0.68) },
+          size: { width: Math.round(contentWidth * 0.45), height: 8 },
+          style: { stroke: accent, strokeWidth: 5 },
+          animation: { in: 'shape-reveal', duration: 20, delay: 14 },
+        }
+      );
+    }
   }
 
   return {

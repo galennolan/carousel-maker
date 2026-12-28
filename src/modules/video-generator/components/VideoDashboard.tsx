@@ -158,6 +158,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
   const [validDoc, setValidDoc] = useState<MotionVideoDocument>(DEFAULT_DEMO_DOC);
   const [activeSceneIndex, setActiveSceneIndex] = useState(0);
   const [completedSceneIds, setCompletedSceneIds] = useState<string[]>([]);
+  const [customJsonSceneIds, setCustomJsonSceneIds] = useState<string[]>([]);
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(
     DEFAULT_DEMO_DOC.scenes[0]?.layers[0]?.id ?? null
   );
@@ -250,7 +251,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
   const handleCompleteSetup = (draft: VideoSetupDraft) => {
     const nextBriefs: Record<string, SceneBriefState> = {};
     const existingById = new Map(validDoc.scenes.map((s) => [s.id, s]));
-    const autoDoneIds = new Set(completedSceneIds);
+    const autoDoneIds = new Set<string>(customJsonSceneIds);
 
     const builtScenes: VideoScene[] = draft.scenes.map((plan, idx) => {
       nextBriefs[plan.id] = {
@@ -265,7 +266,8 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
       };
 
       const existing = existingById.get(plan.id);
-      if (existing && completedSceneIds.includes(plan.id)) {
+      // Only preserve manually pasted Custom JSON scenes; ALWAYS rebuild auto Remotion & Image scenes fresh!
+      if (existing && customJsonSceneIds.includes(plan.id)) {
         return {
           ...existing,
           name: plan.title || existing.name,
@@ -275,8 +277,6 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
         };
       }
 
-      // Auto-build rich Remotion motion graphics directly in-app for 'remotion' scenes,
-      // and ready-to-render showcase frames for 'image' scenes!
       if (plan.visualType !== 'image' || plan.imageSrc?.trim()) {
         autoDoneIds.add(plan.id);
       }
@@ -334,6 +334,10 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
     setActiveSceneIndex(0);
     setSelectedLayerId(builtScenes[0]?.layers[0]?.id ?? null);
     setStage('studio');
+    const firstShowcase = Math.min(36, Math.max(12, Math.floor((builtScenes[0]?.duration ?? 5) * draft.fps * 0.35)));
+    window.setTimeout(() => {
+      playerRef.current?.seekTo(firstShowcase);
+    }, 80);
   };
 
   const activeBrief: SceneBriefState = activeScene
@@ -396,11 +400,23 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
       ...prev,
       scenes: prev.scenes.map((s, i) => (i === activeSceneIndex ? rebuilt : s)),
     }));
+    // Scene is now auto-built (not locked to old custom JSON)
+    setCustomJsonSceneIds((prev) => prev.filter((id) => id !== activeScene.id));
     setSelectedLayerId(rebuilt.layers[0]?.id ?? null);
     if (merged.visualType === 'remotion' || merged.imageSrc?.trim()) {
       setCompletedSceneIds((prev) =>
         prev.includes(activeScene.id) ? prev : [...prev, activeScene.id]
       );
+    }
+    // Seek to showcase frame (~1.2s inside active scene) so all animated visuals are immediately visible!
+    const compiledTarget = timeline.scenes[activeSceneIndex];
+    if (compiledTarget) {
+      const showcaseFrame =
+        compiledTarget.startFrame +
+        Math.min(36, Math.max(12, Math.floor(compiledTarget.durationInFrames * 0.4)));
+      window.setTimeout(() => {
+        playerRef.current?.seekTo(showcaseFrame);
+      }, 40);
     }
   };
 
@@ -481,6 +497,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
       });
 
       setCompletedSceneIds((prev) => (prev.includes(keptId) ? prev : [...prev, keptId]));
+      setCustomJsonSceneIds((prev) => (prev.includes(keptId) ? prev : [...prev, keptId]));
 
       if (advanceNext && activeSceneIndex < validDoc.scenes.length - 1) {
         const nextIdx = activeSceneIndex + 1;
@@ -488,10 +505,20 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
         const nextScene = timeline.scenes[nextIdx];
         if (nextScene) {
           setSelectedLayerId(nextScene.layers[0]?.id ?? null);
-          playerRef.current?.seekTo(nextScene.startFrame);
+          const showcaseFrame =
+            nextScene.startFrame +
+            Math.min(36, Math.max(12, Math.floor(nextScene.durationInFrames * 0.4)));
+          playerRef.current?.seekTo(showcaseFrame);
         }
       } else {
         setSelectedLayerId(incomingScene.layers[0]?.id ?? null);
+        const curScene = timeline.scenes[activeSceneIndex];
+        if (curScene) {
+          const showcaseFrame =
+            curScene.startFrame +
+            Math.min(36, Math.max(12, Math.floor(curScene.durationInFrames * 0.4)));
+          playerRef.current?.seekTo(showcaseFrame);
+        }
       }
     },
     [validDoc.scenes, activeSceneIndex, activeBrief.title, handleUpdateDocument, timeline.scenes]
@@ -532,7 +559,10 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
       if (targetScene) {
         setSelectedLayerId(targetScene.layers[0]?.id ?? null);
         if (seekPlayer) {
-          playerRef.current?.seekTo(targetScene.startFrame);
+          const showcaseFrame =
+            targetScene.startFrame +
+            Math.min(36, Math.max(12, Math.floor(targetScene.durationInFrames * 0.4)));
+          playerRef.current?.seekTo(showcaseFrame);
         }
       }
     },

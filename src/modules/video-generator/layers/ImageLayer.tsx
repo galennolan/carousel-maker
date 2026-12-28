@@ -194,6 +194,9 @@ export const ImageLayer: React.FC<ImageLayerProps> = ({
   const isInlineOrBlobUrl =
     resolvedSrc.startsWith('data:') || resolvedSrc.startsWith('blob:');
 
+  const isPngCutout =
+    layer.mediaType === 'image' && style.objectFit === 'contain' && borderRadius === 0;
+
   return (
     <div
       style={{
@@ -203,10 +206,11 @@ export const ImageLayer: React.FC<ImageLayerProps> = ({
         width,
         height,
         zIndex: layer.zIndex ?? 12,
-        overflow: 'hidden',
+        overflow: isPngCutout ? 'visible' : 'hidden',
         borderRadius,
         border: style.borderColor ? `2px solid ${style.borderColor}` : undefined,
-        boxShadow: style.shadow ? '0 22px 48px rgba(0, 0, 0, 0.35)' : undefined,
+        boxShadow:
+          style.shadow && !isPngCutout ? '0 22px 48px rgba(0, 0, 0, 0.35)' : undefined,
         pointerEvents: 'none',
       }}
     >
@@ -238,6 +242,10 @@ export const ImageLayer: React.FC<ImageLayerProps> = ({
                 height: '100%',
                 objectFit: style.objectFit ?? 'cover',
                 display: 'block',
+                filter:
+                  style.shadow && isPngCutout
+                    ? 'drop-shadow(0 18px 28px rgba(0, 0, 0, 0.42))'
+                    : undefined,
               }}
             />
           ) : (
@@ -247,6 +255,10 @@ export const ImageLayer: React.FC<ImageLayerProps> = ({
                 width: '100%',
                 height: '100%',
                 objectFit: style.objectFit ?? 'cover',
+                filter:
+                  style.shadow && isPngCutout
+                    ? 'drop-shadow(0 18px 28px rgba(0, 0, 0, 0.42))'
+                    : undefined,
               }}
             />
           )
