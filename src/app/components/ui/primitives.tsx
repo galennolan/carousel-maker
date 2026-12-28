@@ -4,29 +4,20 @@ import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-none text-sm font-bold transition-[transform,box-shadow,background-color] duration-100 ease-out focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-black focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none motion-reduce:hover:transform-none',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ubsi-600 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
-        // White text ONLY on solid black; offset blue shadow per Neubrutalism spec
-        default:
-          'border-[3px] border-black bg-black text-white shadow-[4px_4px_0_#2196F3] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#2196F3] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none',
-        // Black text on bright yellow (WCAG AAA)
-        secondary:
-          'border-[3px] border-black bg-[#FFEB3B] text-black shadow-[4px_4px_0_#000000] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#000000] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none',
-        // Flat white with hard black outline & yellow hover
-        outline:
-          'border-2 border-black bg-white text-black shadow-[3px_3px_0_#000000] hover:bg-[#FFEB3B] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none',
-        ghost:
-          'border-2 border-transparent bg-transparent text-black hover:border-black hover:bg-[#FFEB3B]',
-        // Black text on red (#FF5252) so contrast meets WCAG AA!
-        destructive:
-          'border-[3px] border-black bg-[#FF5252] text-black shadow-[4px_4px_0_#000000] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#000000] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none',
+        default: 'bg-ubsi-600 text-white hover:bg-ubsi-700 shadow-sm',
+        secondary: 'bg-slate-100 text-slate-800 hover:bg-slate-200',
+        outline: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+        ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+        destructive: 'bg-red-600 text-white hover:bg-red-700',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-8 px-3 text-xs',
-        lg: 'h-11 px-5 text-sm',
+        default: 'h-9 px-4 py-2',
+        sm: 'h-8 rounded-md px-3 text-xs',
+        lg: 'h-10 rounded-lg px-5 text-sm',
         icon: 'h-8 w-8',
       },
     },
@@ -58,10 +49,7 @@ export const Card: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   ...props
 }) => (
   <div
-    className={cn(
-      'rounded-none border-[3px] border-black bg-white text-black shadow-[6px_6px_0_#000000]',
-      className
-    )}
+    className={cn('rounded-xl border border-slate-200 bg-white shadow-sm', className)}
     {...props}
   />
 );
@@ -73,7 +61,7 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      'flex h-9 w-full rounded-none border-2 border-black bg-white px-3 py-1.5 font-mono text-sm font-medium text-black placeholder:text-neutral-600 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-black focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:bg-neutral-100',
+      'flex h-9 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-ubsi-600 focus:outline-none focus:ring-2 focus:ring-ubsi-600/15 disabled:cursor-not-allowed disabled:bg-slate-50',
       className
     )}
     {...props}
@@ -88,7 +76,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      'flex min-h-[84px] w-full rounded-none border-2 border-black bg-white px-3 py-2 font-mono text-sm font-medium text-black placeholder:text-neutral-600 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-black focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:bg-neutral-100',
+      'flex min-h-[84px] w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-ubsi-600 focus:outline-none focus:ring-2 focus:ring-ubsi-600/15 disabled:cursor-not-allowed disabled:bg-slate-50',
       className
     )}
     {...props}
@@ -101,7 +89,7 @@ export const Label: React.FC<React.LabelHTMLAttributes<HTMLLabelElement>> = ({
   ...props
 }) => (
   <label
-    className={cn('text-xs font-bold uppercase tracking-wide text-black', className)}
+    className={cn('text-xs font-semibold text-slate-700 tracking-wide', className)}
     {...props}
   />
 );
@@ -111,18 +99,17 @@ export const Badge: React.FC<
     variant?: 'default' | 'secondary' | 'outline' | 'warning' | 'success';
   }
 > = ({ className, variant = 'secondary', ...props }) => {
-  // WCAG AA: black text on every bright color; white text ONLY on black
   const styles = {
-    default: 'bg-black text-white border-black',
-    secondary: 'bg-[#FFEB3B] text-black border-black',
-    outline: 'bg-white text-black border-black',
-    warning: 'bg-[#FF9800] text-black border-black',
-    success: 'bg-[#4CAF50] text-black border-black',
+    default: 'bg-ubsi-50 text-ubsi-700 border-ubsi-200',
+    secondary: 'bg-slate-100 text-slate-700 border-slate-200',
+    outline: 'bg-white text-slate-600 border-slate-200',
+    warning: 'bg-amber-50 text-amber-800 border-amber-200',
+    success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   };
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-none border-2 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide',
+        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
         styles[variant],
         className
       )}
@@ -132,7 +119,7 @@ export const Badge: React.FC<
 };
 
 export const Separator: React.FC<{ className?: string }> = ({ className }) => (
-  <div className={cn('h-[2px] w-full bg-black', className)} />
+  <div className={cn('h-px w-full bg-slate-200', className)} />
 );
 
 export const Select = React.forwardRef<
@@ -142,7 +129,7 @@ export const Select = React.forwardRef<
   <select
     ref={ref}
     className={cn(
-      'flex h-9 w-full rounded-none border-2 border-black bg-white px-3 py-1.5 text-sm font-bold text-black focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-black focus-visible:outline-offset-2',
+      'flex h-9 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-ubsi-600 focus:outline-none focus:ring-2 focus:ring-ubsi-600/15',
       className
     )}
     {...props}
@@ -161,24 +148,24 @@ export const Modal: React.FC<{
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
       onClick={onClose}
     >
       <div
         className={cn(
-          'relative flex max-h-[90vh] w-full flex-col rounded-none border-4 border-black bg-white text-black shadow-[10px_10px_0_#000000]',
+          'relative flex max-h-[90vh] w-full flex-col rounded-xl border border-slate-200 bg-white shadow-xl',
           maxWidth
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between border-b-[3px] border-black bg-[#FFEB3B] px-5 py-4">
+        <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4">
           <div>
-            <h3 className="text-base font-bold text-black">{title}</h3>
+            <h3 className="text-base font-semibold text-slate-900">{title}</h3>
             {description ? (
-              <p className="mt-0.5 text-xs font-medium text-black/80">{description}</p>
+              <p className="mt-0.5 text-xs text-slate-500">{description}</p>
             ) : null}
           </div>
-          <Button variant="outline" size="icon" onClick={onClose} aria-label="Tutup dialog">
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Tutup">
             <X className="h-4 w-4" />
           </Button>
         </div>

@@ -519,9 +519,9 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
   const imageCount = draft.scenes.length - remotionCount;
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#FFFBEB] text-black">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-slate-50">
       {/* Top Bar */}
-      <header className="flex h-14 flex-shrink-0 items-center justify-between gap-2 border-b-[3px] border-black bg-[#FFEB3B] px-4 py-2">
+      <header className="flex h-13 flex-shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2">
         <div className="flex items-center gap-2.5">
           {onBackDashboard ? (
             <>
@@ -817,6 +817,7 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
                   className="h-8 text-xs"
                 >
                   <option value="Inter">Inter (Offline)</option>
+                  <option value="Space Grotesk">Space Grotesk (Neubrutalism)</option>
                   <option value="Segoe UI">Segoe UI</option>
                   <option value="Georgia">Georgia</option>
                   <option value="Consolas">Consolas</option>
@@ -835,8 +836,8 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
             </Card>
           </div>
 
-          {/* Section 2: AI OUTLINE GENERATOR (Flat Neubrutalism Yellow Accent — NO Gradients!) */}
-          <Card className="space-y-4 bg-[#FFEB3B] p-4 sm:p-5">
+          {/* Section 2: AI OUTLINE GENERATOR (Prompt -> Paste JSON -> Auto-fill Judul, Pembahasan & Subtitle!) */}
+          <Card className="space-y-4 border-ubsi-200 bg-gradient-to-br from-ubsi-50/50 via-white to-white p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="flex items-center gap-1.5 text-sm font-bold text-ubsi-800">
@@ -1065,7 +1066,7 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
                         onClick={() => removeScene(idx)}
                         title="Hapus scene"
                         aria-label={`Hapus scene ${idx + 1}`}
-                        className="border-2 border-black bg-white p-1 text-black hover:bg-[#FF5252] disabled:opacity-30"
+                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

@@ -1385,6 +1385,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 className="h-8 text-xs"
               >
                 <option value="Inter">Inter (Offline)</option>
+                <option value="Space Grotesk">Space Grotesk (Neubrutalism)</option>
                 <option value="Segoe UI">Segoe UI</option>
                 <option value="Georgia">Georgia</option>
                 <option value="Consolas">Consolas</option>

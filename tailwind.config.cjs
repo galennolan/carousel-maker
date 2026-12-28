@@ -4,32 +4,23 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        nb: {
-          yellow: '#FFEB3B',
-          red: '#FF5252',
-          blue: '#2196F3',
-          black: '#000000',
-          green: '#4CAF50',
-          orange: '#FF9800',
-          paper: '#FFFBEB',
-        },
         ubsi: {
-          50: '#FFFBEB',
-          100: '#FFEB3B',
-          200: '#000000',
-          500: '#2196F3',
-          600: '#000000',
-          700: '#000000',
-          800: '#000000',
-          900: '#000000',
+          50: '#f0f0f8',
+          100: '#dcdcef',
+          200: '#b8b8df',
+          500: '#1f1466',
+          600: '#0b023e',
+          700: '#08012e',
+          800: '#050120',
+          900: '#030014',
         },
         ubsiRed: {
-          500: '#FF5252',
-          600: '#FF5252',
+          500: '#df0b2b',
+          600: '#c40925',
         },
       },
       fontFamily: {
-        sans: ['"Space Grotesk"', 'Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
       },
     },
   },

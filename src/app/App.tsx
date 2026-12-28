@@ -240,53 +240,55 @@ export const App: React.FC = () => {
   ];
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#FFFBEB] text-black md:flex-row">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-slate-50 md:flex-row">
       {/* Mobile Top Header */}
-      <header className="flex h-14 flex-shrink-0 items-center justify-between border-b-[3px] border-black bg-white px-4 py-2.5 md:hidden">
+      <header className="flex h-13 flex-shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-2.5 md:hidden">
         <div className="flex items-center gap-2.5">
           <div
-            className="flex h-8 w-8 items-center justify-center border-2 border-black bg-[#FFEB3B] text-[11px] font-bold text-black shadow-[2px_2px_0_#000]"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-[11px] font-extrabold text-white shadow-sm"
+            style={{ backgroundColor: brand.primaryColor }}
           >
             {(brand.shortName || 'UBSI').slice(0, 4).toUpperCase()}
           </div>
           <div>
-            <div className="text-sm font-bold leading-tight text-black">Campus Studio</div>
-            <div className="text-[10px] font-bold uppercase text-black/70">Carousel &amp; Video</div>
+            <div className="text-sm font-bold leading-tight text-slate-900">Campus Studio</div>
+            <div className="text-[10px] text-slate-500">Carousel Editor</div>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 border-2 border-black bg-[#4CAF50] px-2.5 py-1 text-[10px] font-bold uppercase text-black">
+        <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-medium text-slate-600">
           {isOffline ? (
             <>
-              <WifiOff className="h-3 w-3 text-black" /> Offline
+              <WifiOff className="h-3 w-3 text-amber-600" /> Offline
             </>
           ) : (
             <>
-              <span className="h-2 w-2 bg-black" /> Lokal
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Lokal
             </>
           )}
         </div>
       </header>
 
       {/* Desktop Left Sidebar */}
-      <aside className="hidden w-60 flex-shrink-0 flex-col justify-between border-r-[3px] border-black bg-white md:flex">
+      <aside className="hidden w-60 flex-shrink-0 flex-col justify-between border-r border-slate-200 bg-white md:flex">
         <div>
-          <div className="flex items-center gap-2.5 border-b-[3px] border-black bg-[#FFEB3B] px-4 py-4">
+          <div className="flex items-center gap-2.5 border-b border-slate-200 px-4 py-4">
             <div
-              className="flex h-9 w-9 items-center justify-center border-2 border-black bg-black text-xs font-bold text-white shadow-[3px_3px_0_#2196F3]"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-xs font-extrabold text-white shadow-sm"
+              style={{ backgroundColor: brand.primaryColor }}
             >
               {(brand.shortName || 'UBSI').slice(0, 4).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <div className="truncate text-sm font-bold text-black">
+              <div className="truncate text-sm font-bold text-slate-900">
                 Campus Studio
               </div>
-              <div className="truncate text-[11px] font-bold uppercase text-black/75">
-                Carousel &amp; Video
+              <div className="truncate text-[11px] text-slate-500">
+                Carousel Editor
               </div>
             </div>
           </div>
 
-          <nav className="space-y-2 p-3" aria-label="Navigasi utama">
+          <nav className="space-y-1 p-3">
             {navItems.map((item) => {
               const active = view === item.id;
               return (
@@ -295,10 +297,10 @@ export const App: React.FC = () => {
                   type="button"
                   onClick={() => setView(item.id)}
                   className={cn(
-                    'flex w-full items-center gap-2.5 rounded-none border-2 px-3 py-2 text-sm font-bold transition-transform duration-100 motion-reduce:transition-none',
+                    'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                     active
-                      ? 'border-black bg-[#FFEB3B] text-black shadow-[4px_4px_0_#000000]'
-                      : 'border-transparent bg-white text-black hover:border-black hover:bg-[#FFFBEB]'
+                      ? 'bg-ubsi-50 text-ubsi-700 font-semibold'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   )}
                 >
                   {item.icon}
@@ -309,22 +311,22 @@ export const App: React.FC = () => {
           </nav>
         </div>
 
-        <div className="border-t-[3px] border-black bg-[#FFFBEB] p-3.5 text-[11px] text-black">
-          <div className="flex items-center gap-1.5 font-bold text-black">
+        <div className="border-t border-slate-200 p-3.5 text-[11px] text-slate-500">
+          <div className="flex items-center gap-1.5 font-medium text-slate-700">
             {isOffline ? (
               <>
-                <WifiOff className="h-3.5 w-3.5 text-black" />
+                <WifiOff className="h-3.5 w-3.5 text-amber-600" />
                 <span>Mode Offline Aktif</span>
               </>
             ) : (
               <>
-                <span className="h-2.5 w-2.5 border border-black bg-[#4CAF50]" />
-                <span>Penyimpanan Lokal</span>
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span>Penyimpanan Lokal (IndexedDB)</span>
               </>
             )}
           </div>
-          <p className="mt-1 leading-relaxed text-black/75">
-            Semua proyek, gambar &amp; MP3 disimpan lokal di browser Anda.
+          <p className="mt-1 leading-relaxed text-slate-400">
+            Semua proyek & gambar disimpan lokal di perangkat Anda.
           </p>
         </div>
       </aside>
@@ -358,10 +360,7 @@ export const App: React.FC = () => {
       </div>
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav
-        aria-label="Navigasi mobile"
-        className="fixed inset-x-0 bottom-0 z-40 grid h-14 grid-cols-4 border-t-[3px] border-black bg-white md:hidden"
-      >
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid h-14 grid-cols-4 border-t border-slate-200 bg-white md:hidden">
         {navItems.map((item) => {
           const active = view === item.id;
           return (
@@ -370,8 +369,8 @@ export const App: React.FC = () => {
               type="button"
               onClick={() => setView(item.id)}
               className={cn(
-                'flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold',
-                active ? 'bg-[#FFEB3B] text-black' : 'text-black/75'
+                'flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors',
+                active ? 'text-ubsi-600' : 'text-slate-500'
               )}
             >
               {item.icon}
@@ -382,8 +381,8 @@ export const App: React.FC = () => {
       </nav>
 
       {toast ? (
-        <div className="fixed bottom-16 right-4 z-50 flex items-center gap-2 border-[3px] border-black bg-[#FFEB3B] px-4 py-2.5 text-xs font-bold text-black shadow-[4px_4px_0_#000000] md:bottom-4">
-          <CheckCircle2 className="h-4 w-4 text-black" />
+        <div className="fixed bottom-16 right-4 z-50 flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg md:bottom-4">
+          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           {toast}
         </div>
       ) : null}
