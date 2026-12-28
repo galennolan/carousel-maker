@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Player, type PlayerRef } from '@remotion/player';
 import {
   ChevronLeft,
@@ -10,14 +10,22 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { Badge, Button } from '@/components/ui/primitives';
+import { useAssetUrl } from '@/hooks/useAssetUrl';
 import { cn } from '@/lib/utils';
+import { extractAssetId, resolveAssetUrl } from '@/storage/assetManager';
+import { resolveBrandDefaultLogo, type BrandConfig } from '@/types/studio';
 import type { CompiledTimeline } from '../core/compiler';
 import { formatTimecode } from '../core/timeline';
+import {
+  VideoRuntimeContext,
+  type VideoRuntimeContextValue,
+} from '../renderer/assetContext';
 import { MotionVideoComposition } from '../renderer/Composition';
 import type { MotionVideoDocument } from '../schemas/video.schema';
 
 interface VideoPreviewProps {
   document: MotionVideoDocument;
+  brand: BrandConfig;
   timeline: CompiledTimeline;
   activeSceneIndex: number;
   playerRef: React.RefObject<PlayerRef>;
@@ -26,6 +34,7 @@ interface VideoPreviewProps {
 
 export const VideoPreview: React.FC<VideoPreviewProps> = ({
   document: doc,
+  brand,
   timeline,
   activeSceneIndex,
   playerRef,
@@ -39,6 +48,41 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
   const stageRef = useRef<HTMLDivElement>(null);
 
   const activeScene = timeline.scenes[activeSceneIndex] ?? timeline.scenes[0];
+
+  const uploadedBrandLogoUrl = useAssetUrl(brand.logoAssetId, 'thumbnail');
+  const defaultBrandLogo = resolveBrandDefaultLogo(brand);
+  const resolvedBrandLogoUrl = uploadedBrandLogoUrl ?? defaultBrandLogo.url;
+
+  const runtimeContextValue = useMemo<VideoRuntimeContextValue>(
+    () => ({
+      resolveAssetRef: async (ref: string) => {
+        const assetId = extractAssetId(ref);
+        if (!assetId) return null;
+        return resolveAssetUrl(assetId, 'original');
+      },
+      brand: {
+        enabled: doc.config.showBrandOverlay !== false,
+        institutionName: brand.institutionName,
+        shortName: brand.shortName,
+        tagline: brand.tagline,
+        primaryColor: brand.primaryColor,
+        accentColor: brand.accentColor,
+        secondaryColor: brand.secondaryColor,
+        website: brand.website,
+        instagram: brand.instagram,
+        whatsapp: brand.whatsapp,
+        logoUrl: resolvedBrandLogoUrl,
+        logoLayout: uploadedBrandLogoUrl ? 'square' : defaultBrandLogo.layout,
+      },
+    }),
+    [
+      brand,
+      doc.config.showBrandOverlay,
+      resolvedBrandLogoUrl,
+      uploadedBrandLogoUrl,
+      defaultBrandLogo.layout,
+    ]
+  );
 
   // Dynamically measure available desktop stage so preview fits full available area!
   useEffect(() => {
@@ -218,30 +262,32 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
             height: Math.round(fittedHeight),
           }}
         >
-          <Player
-            ref={playerRef}
-            component={MotionVideoComposition}
-            inputProps={{ document: doc }}
-            durationInFrames={timeline.totalFrames}
-            compositionWidth={timeline.width}
-            compositionHeight={timeline.height}
-            fps={timeline.fps}
-            inFrame={previewScope === 'scene' && activeScene ? activeScene.startFrame : undefined}
-            outFrame={
-              previewScope === 'scene' && activeScene
-                ? Math.max(activeScene.startFrame, activeScene.endFrame - 1)
-                : undefined
-            }
-            controls
-            loop={previewScope === 'scene'}
-            style={{ width: '100%', height: '100%' }}
-            errorFallback={({ error }) => (
-              <div className="flex h-full w-full flex-col items-center justify-center bg-slate-950 p-6 text-center text-xs text-red-300">
-                <p className="font-bold">Gagal memuat preview video</p>
-                <p className="mt-1 opacity-80">{error.message}</p>
-              </div>
-            )}
-          />
+          <VideoRuntimeContext.Provider value={runtimeContextValue}>
+            <Player
+              ref={playerRef}
+              component={MotionVideoComposition}
+              inputProps={{ document: doc }}
+              durationInFrames={timeline.totalFrames}
+              compositionWidth={timeline.width}
+              compositionHeight={timeline.height}
+              fps={timeline.fps}
+              inFrame={previewScope === 'scene' && activeScene ? activeScene.startFrame : undefined}
+              outFrame={
+                previewScope === 'scene' && activeScene
+                  ? Math.max(activeScene.startFrame, activeScene.endFrame - 1)
+                  : undefined
+              }
+              controls
+              loop={previewScope === 'scene'}
+              style={{ width: '100%', height: '100%' }}
+              errorFallback={({ error }) => (
+                <div className="flex h-full w-full flex-col items-center justify-center bg-slate-950 p-6 text-center text-xs text-red-300">
+                  <p className="font-bold">Gagal memuat preview video</p>
+                  <p className="mt-1 opacity-80">{error.message}</p>
+                </div>
+              )}
+            />
+          </VideoRuntimeContext.Provider>
         </div>
       </div>
 

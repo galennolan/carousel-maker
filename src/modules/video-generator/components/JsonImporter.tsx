@@ -16,9 +16,13 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { Badge, Button, Input, Label, Textarea } from '@/components/ui/primitives';
+import { useAssetUrl } from '@/hooks/useAssetUrl';
 import { cn } from '@/lib/utils';
+import { importImageAsset, toAssetRef } from '@/storage/assetManager';
+import type { BrandConfig } from '@/types/studio';
 import {
   ANIMATION_STYLE_DESCRIPTIONS,
   generateSceneAiPrompt,
@@ -30,6 +34,7 @@ import type { MotionVideoDocument, VideoScene } from '../schemas/video.schema';
 
 interface JsonImporterProps {
   document: MotionVideoDocument;
+  brand: BrandConfig;
   activeSceneIndex: number;
   completedSceneIds: string[];
   sceneTitle: string;
@@ -51,6 +56,7 @@ interface JsonImporterProps {
 
 export const JsonImporter: React.FC<JsonImporterProps> = ({
   document: doc,
+  brand,
   activeSceneIndex,
   completedSceneIds,
   sceneTitle,
@@ -70,11 +76,21 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
   onExportJson,
 }) => {
   const fileRef = useRef<HTMLInputElement>(null);
+  const imageUploadRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<'per-scene' | 'full-json'>('per-scene');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [showFullPrompt, setShowFullPrompt] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
   const [sceneJsonInput, setSceneJsonInput] = useState('');
   const [sceneResult, setSceneResult] = useState<SingleSceneParseResult | null>(null);
+
+  const isAssetImg = Boolean(sceneImageSrc?.startsWith('asset:'));
+  const resolvedSceneAssetUrl = useAssetUrl(isAssetImg ? sceneImageSrc : null, 'thumbnail');
+  const sceneImgPreviewUrl = sceneImageSrc
+    ? isAssetImg
+      ? resolvedSceneAssetUrl
+      : `/${sceneImageSrc.replace(/^\/+/, '')}`
+    : null;
 
   const activeScene = doc.scenes[activeSceneIndex] ?? doc.scenes[0];
   const sceneNum = String(activeSceneIndex + 1).padStart(2, '0');
@@ -100,9 +116,43 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
         sceneImageSrc,
         prevSceneTitle: activeSceneIndex > 0 ? doc.scenes[activeSceneIndex - 1]?.name : undefined,
         nextSceneTitle: hasNextScene ? doc.scenes[activeSceneIndex + 1]?.name : undefined,
+        brand: {
+          institutionName: brand.institutionName,
+          shortName: brand.shortName,
+          tagline: brand.tagline,
+          primaryColor: brand.primaryColor,
+          accentColor: brand.accentColor,
+          secondaryColor: brand.secondaryColor,
+          website: brand.website,
+          instagram: brand.instagram,
+        },
       }),
-    [doc, activeSceneIndex, sceneTitle, sceneDiscussion, sceneSubtitle, sceneImageSrc, hasNextScene]
+    [
+      doc,
+      activeSceneIndex,
+      sceneTitle,
+      sceneDiscussion,
+      sceneSubtitle,
+      sceneImageSrc,
+      hasNextScene,
+      brand,
+    ]
   );
+
+  const handleUploadSceneImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImg(true);
+    try {
+      const asset = await importImageAsset(file);
+      onSceneImageSrcChange(toAssetRef(asset.id));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Gagal menyimpan gambar lokal di browser.');
+    } finally {
+      setUploadingImg(false);
+      if (imageUploadRef.current) imageUploadRef.current.value = '';
+    }
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -235,10 +285,10 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
           </div>
 
           <div className="flex items-center justify-between rounded-md bg-ubsi-50/70 px-2 py-1 text-[10.5px] text-ubsi-800">
-            <span>
-              Gaya: <strong>{styleLabel}</strong>
+            <span className="truncate">
+              <strong>{brand.shortName}</strong> • {styleLabel}
             </span>
-            <span className="font-mono">{activeScene?.duration ?? 5}s</span>
+            <span className="ml-1 flex-shrink-0 font-mono">{activeScene?.duration ?? 5}s</span>
           </div>
 
           <div className="space-y-1">
@@ -253,7 +303,7 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
 
           <div className="space-y-1">
             <Label className="text-[11px] text-slate-700">
-              Pembahasan Scene {sceneNum}
+              Arahan Pembahasan / Visual Scene {sceneNum}
             </Label>
             <Textarea
               rows={2}
@@ -264,14 +314,60 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
             />
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <ImageIcon className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" />
-            <Input
-              value={sceneImageSrc ?? ''}
-              onChange={(e) => onSceneImageSrcChange(e.target.value)}
-              placeholder="Opsional gambar: video-assets/foto.png"
-              className="h-7 font-mono text-[10.5px]"
+          <div className="space-y-1.5">
+            <input
+              ref={imageUploadRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              className="hidden"
+              onChange={handleUploadSceneImage}
             />
+            {sceneImageSrc ? (
+              <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 p-1.5">
+                {sceneImgPreviewUrl ? (
+                  <img
+                    src={sceneImgPreviewUrl}
+                    alt="Gambar scene"
+                    className="h-9 w-9 flex-shrink-0 rounded object-cover ring-1 ring-slate-200"
+                  />
+                ) : (
+                  <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded bg-slate-200 text-slate-500">
+                    <ImageIcon className="h-4 w-4" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[10px] font-bold text-emerald-900">
+                    {isAssetImg ? 'Gambar Lokal Browser' : sceneImageSrc}
+                  </div>
+                  <div className="truncate font-mono text-[9.5px] text-emerald-700">
+                    {sceneImageSrc}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onSceneImageSrcChange('')}
+                  title="Hapus gambar"
+                  className="rounded p-1 text-emerald-700 hover:bg-red-50 hover:text-red-600"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : null}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-7 w-full text-[11px]"
+              disabled={uploadingImg}
+              onClick={() => imageUploadRef.current?.click()}
+            >
+              <Upload className="h-3 w-3 text-ubsi-600" />
+              {uploadingImg
+                ? 'Menyimpan gambar lokal...'
+                : sceneImageSrc
+                  ? 'Ganti Gambar Lokal Scene'
+                  : 'Upload Gambar Lokal (Browser)'}
+            </Button>
           </div>
 
           <div className="flex items-center justify-between">

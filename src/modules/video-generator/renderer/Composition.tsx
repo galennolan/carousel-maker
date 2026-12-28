@@ -3,7 +3,7 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import '@fontsource/inter/800.css';
-import React, { useMemo } from 'react';
+import React, { useContext, useMemo } from 'react';
 import {
   AbsoluteFill,
   Audio,
@@ -15,7 +15,18 @@ import {
 } from 'remotion';
 import { compileVideoTimeline } from '../core/compiler';
 import type { MotionVideoDocument } from '../schemas/video.schema';
+import { VideoRuntimeContext } from './assetContext';
 import { SceneRenderer } from './SceneRenderer';
+
+function isBgLightHex(hex?: string): boolean {
+  if (!hex) return false;
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16) || 0;
+  const g = parseInt(clean.slice(2, 4), 16) || 0;
+  const b = parseInt(clean.slice(4, 6), 16) || 0;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 >= 0.58;
+}
 
 export interface MotionVideoCompositionProps {
   document: MotionVideoDocument;
@@ -26,10 +37,12 @@ export const MotionVideoComposition: React.FC<MotionVideoCompositionProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
+  const runtime = useContext(VideoRuntimeContext);
 
   const timeline = useMemo(() => compileVideoTimeline(doc), [doc]);
   const animationStyle = doc.config.animationStyle ?? 'tech-dynamic';
   const subtitleStyle = doc.config.subtitleStyle ?? 'karaoke';
+  const showBrandOverlay = doc.config.showBrandOverlay !== false && Boolean(runtime.brand?.enabled);
 
   const currentScene = useMemo(
     () =>
@@ -131,6 +144,138 @@ export const MotionVideoComposition: React.FC<MotionVideoCompositionProps> = ({
             {activeLegacySubtitle.text}
           </div>
         </div>
+      ) : null}
+
+      {/* Subtle Brand Strategy Header & Footer Overlay */}
+      {showBrandOverlay && runtime.brand ? (
+        (() => {
+          const b = runtime.brand;
+          const sceneLight = isBgLightHex(currentScene?.background ?? doc.config.background);
+          const textCol = sceneLight ? '#0F172A' : '#F3F4F6';
+          const pillBg = sceneLight ? 'rgba(255,255,255,0.88)' : 'rgba(9,10,11,0.58)';
+          const pillBorder = sceneLight ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.16)';
+          const sceneNum = currentScene ? currentScene.index + 1 : 1;
+
+          return (
+            <>
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 32,
+                  left: 44,
+                  right: 44,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 16,
+                  pointerEvents: 'none',
+                  zIndex: 85,
+                }}
+              >
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 14,
+                    padding: '10px 18px',
+                    borderRadius: 999,
+                    backgroundColor: pillBg,
+                    border: `1.5px solid ${pillBorder}`,
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
+                  }}
+                >
+                  {b.logoUrl ? (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        height: 36,
+                        padding: b.logoLayout === 'wide' && !sceneLight ? '4px 8px' : 0,
+                        borderRadius: b.logoLayout === 'wide' ? 6 : 999,
+                        backgroundColor:
+                          b.logoLayout === 'wide' && !sceneLight ? '#FFFFFF' : 'transparent',
+                      }}
+                    >
+                      <img
+                        src={b.logoUrl}
+                        alt={b.shortName}
+                        style={{
+                          height: b.logoLayout === 'wide' ? 28 : 36,
+                          width: 'auto',
+                          maxWidth: 120,
+                          objectFit: 'contain',
+                          borderRadius: b.logoLayout === 'wide' ? 2 : 999,
+                          display: 'block',
+                        }}
+                      />
+                    </div>
+                  ) : null}
+                  <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
+                    <span
+                      style={{
+                        fontSize: 20,
+                        fontWeight: 800,
+                        color: textCol,
+                        letterSpacing: '0.02em',
+                      }}
+                    >
+                      {b.institutionName}
+                    </span>
+                    {b.tagline ? (
+                      <span
+                        style={{
+                          fontSize: 15,
+                          fontWeight: 600,
+                          color: sceneLight ? '#475569' : 'rgba(243,244,246,0.75)',
+                        }}
+                      >
+                        {b.tagline}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: 999,
+                    backgroundColor: pillBg,
+                    border: `1.5px solid ${pillBorder}`,
+                    fontFamily: 'Consolas, "Courier New", monospace',
+                    fontSize: 18,
+                    fontWeight: 800,
+                    color: b.accentColor || doc.theme.accent,
+                  }}
+                >
+                  {String(sceneNum).padStart(2, '0')} / {String(timeline.scenes.length).padStart(2, '0')}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 48,
+                  right: 48,
+                  bottom: 18,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  pointerEvents: 'none',
+                  zIndex: 85,
+                  fontSize: 19,
+                  fontWeight: 600,
+                  color: sceneLight ? 'rgba(15,23,42,0.72)' : 'rgba(243,244,246,0.72)',
+                }}
+              >
+                <span>{b.website || b.shortName}</span>
+                <span>
+                  {[b.instagram, b.whatsapp].filter(Boolean).join('  •  ')}
+                </span>
+              </div>
+            </>
+          );
+        })()
       ) : null}
 
       {/* Subtle Bottom Timeline Progress Bar */}

@@ -188,7 +188,11 @@ export const App: React.FC = () => {
             </div>
           }
         >
-          <LazyVideoDashboard onBackDashboard={() => setView('dashboard')} />
+          <LazyVideoDashboard
+            brand={brand}
+            onSaveBrand={handleSaveBrand}
+            onBackDashboard={() => setView('dashboard')}
+          />
         </Suspense>
         {toast ? (
           <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg">

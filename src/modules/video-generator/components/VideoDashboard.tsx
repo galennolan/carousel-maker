@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { cn, generateId, slugify } from '@/lib/utils';
+import type { BrandConfig } from '@/types/studio';
 import embeddingDemoRaw from '../../../../examples/embedding-demo.json';
 import { compileVideoTimeline } from '../core/compiler';
 import { parseVideoJson } from '../core/parser';
@@ -43,6 +44,8 @@ const STORAGE_PREF_KEY = 'ccs_video_generator_prefs_v2';
 const DEFAULT_DEMO_DOC = embeddingDemoRaw as MotionVideoDocument;
 
 interface VideoDashboardProps {
+  brand: BrandConfig;
+  onSaveBrand?: (next: BrandConfig) => Promise<void>;
   onBackDashboard?: () => void;
 }
 
@@ -238,6 +241,8 @@ function buildStarterSceneFromPlan(params: {
 }
 
 export const VideoDashboard: React.FC<VideoDashboardProps> = ({
+  brand,
+  onSaveBrand,
   onBackDashboard,
 }) => {
   const [stage, setStage] = useState<'setup' | 'studio'>('setup');
@@ -310,6 +315,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
       fps: validDoc.config.fps,
       animationStyle: validDoc.config.animationStyle ?? 'tech-dynamic',
       subtitleStyle: validDoc.config.subtitleStyle ?? 'karaoke',
+      showBrandOverlay: validDoc.config.showBrandOverlay !== false,
       background: validDoc.config.background,
       primary: validDoc.theme.primary,
       accent: validDoc.theme.accent,
@@ -379,6 +385,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
         background: draft.background,
         animationStyle: draft.animationStyle,
         subtitleStyle: draft.subtitleStyle,
+        showBrandOverlay: draft.showBrandOverlay,
       },
       theme: {
         ...validDoc.theme,
@@ -449,12 +456,53 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
 
   const handleSceneImageSrcChange = (val: string) => {
     if (!activeScene) return;
+    const trimmed = val.trim();
     setSceneBriefs((prev) => ({
       ...prev,
       [activeScene.id]: {
         ...(prev[activeScene.id] ?? { title: activeScene.name ?? '', discussion: '', subtitle: '' }),
-        imageSrc: val || undefined,
+        imageSrc: trimmed || undefined,
       },
+    }));
+
+    // Live-sync uploaded local image directly into active scene so it previews & renders immediately!
+    handleUpdateDocument((prev) => ({
+      ...prev,
+      scenes: prev.scenes.map((s, i) => {
+        if (i !== activeSceneIndex) return s;
+        const existingIdx = s.layers.findIndex(
+          (l) => l.type === 'image' && l.mediaType === 'image'
+        );
+        if (!trimmed) {
+          if (existingIdx >= 0 && s.layers.length > 1) {
+            return { ...s, layers: s.layers.filter((_, li) => li !== existingIdx) };
+          }
+          return s;
+        }
+        if (existingIdx >= 0) {
+          return {
+            ...s,
+            layers: s.layers.map((l, li) =>
+              li === existingIdx && l.type === 'image' ? { ...l, src: trimmed } : l
+            ),
+          };
+        }
+        const cx = Math.round(prev.config.width / 2);
+        const newImgLayer: VideoLayer = {
+          id: `${s.id}-img`,
+          type: 'image',
+          mediaType: 'image',
+          src: trimmed,
+          position: { x: cx, y: Math.round(prev.config.height * 0.54) },
+          size: {
+            width: Math.round(prev.config.width * 0.72),
+            height: Math.round(prev.config.height * 0.28),
+          },
+          style: { borderRadius: 18, objectFit: 'cover', shadow: true },
+          animation: { in: 'image-reveal', duration: 24, delay: 10 },
+        };
+        return { ...s, layers: [...s.layers, newImgLayer] };
+      }),
     }));
   };
 
@@ -643,6 +691,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
     try {
       await renderVideoInBrowser({
         document: validation.data,
+        brand,
         quality,
         signal: controller.signal,
         onProgress: setRenderProgress,
@@ -681,7 +730,8 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
     return (
       <VideoSetupWizard
         initialDraft={currentSetupDraft}
-        health={health}
+        brand={brand}
+        onSaveBrand={onSaveBrand}
         onBackDashboard={onBackDashboard}
         onSkipToStudio={() => setStage('studio')}
         onCompleteSetup={handleCompleteSetup}
@@ -776,6 +826,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             <JsonImporter
               document={validDoc}
+              brand={brand}
               activeSceneIndex={activeSceneIndex}
               completedSceneIds={completedSceneIds}
               sceneTitle={activeBrief.title}
@@ -822,6 +873,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
         >
           <VideoPreview
             document={validDoc}
+            brand={brand}
             timeline={timeline}
             activeSceneIndex={activeSceneIndex}
             playerRef={playerRef}
@@ -839,6 +891,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
         >
           <InspectorPanel
             document={validDoc}
+            brand={brand}
             activeSceneIndex={activeSceneIndex}
             selectedLayerId={selectedLayerId}
             health={health}

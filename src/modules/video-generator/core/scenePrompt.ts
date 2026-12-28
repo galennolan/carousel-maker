@@ -60,6 +60,17 @@ function stripCodeFences(raw: string): string {
   return trimmed;
 }
 
+export interface BrandStrategyPromptContext {
+  institutionName: string;
+  shortName: string;
+  tagline: string;
+  primaryColor: string;
+  accentColor: string;
+  secondaryColor: string;
+  website?: string;
+  instagram?: string;
+}
+
 export interface VideoOutlineScenePlan {
   title: string;
   discussion: string;
@@ -83,13 +94,24 @@ export function generateOutlineAiPrompt(params: {
   sceneCount: number;
   animationStyle: AnimationStyleId;
   aspectRatioLabel: string;
+  brand?: BrandStrategyPromptContext;
 }): string {
-  const { topic, sceneCount, animationStyle, aspectRatioLabel } = params;
+  const { topic, sceneCount, animationStyle, aspectRatioLabel, brand } = params;
   const safeCount = Math.max(2, Math.min(12, Math.round(sceneCount)));
   const topicText = topic.trim()
     ? topic.trim()
     : '[TULIS TOPIK / IDE VIDEO ANDA DI SINI]';
   const styleInfo = ANIMATION_STYLE_DESCRIPTIONS[animationStyle];
+
+  const brandBlock = brand
+    ? [
+        `BRAND STRATEGY & KORIDOR VISUAL (WAJIB SEIRAMA):`,
+        `- Brand: ${brand.institutionName} (${brand.shortName}) — "${brand.tagline}"`,
+        `- Palet Resmi: Primary ${brand.primaryColor}, Accent ${brand.accentColor}, Secondary ${brand.secondaryColor}`,
+        `- Pastikan gaya bahasa, pilihan ilustrasi/diagram, dan nuansa visual konsisten & stylish dalam koridor identitas ${brand.shortName}.`,
+        ``,
+      ]
+    : [];
 
   const example = {
     videoTitle: 'Judul Video yang Menarik & Jelas',
@@ -116,6 +138,7 @@ export function generateOutlineAiPrompt(params: {
     `TOPIK / IDE VIDEO:`,
     topicText,
     ``,
+    ...brandBlock,
     `GAYA VISUAL YANG DIPILIH: ${styleInfo.label} (${styleInfo.tagline})`,
     ``,
     `ATURAN WAJIB:`,
@@ -256,6 +279,7 @@ export function generateSceneAiPrompt(params: {
   prevSceneTitle?: string;
   nextSceneTitle?: string;
   durationSec?: number;
+  brand?: BrandStrategyPromptContext;
 }): string {
   const {
     document: doc,
@@ -267,6 +291,7 @@ export function generateSceneAiPrompt(params: {
     prevSceneTitle,
     nextSceneTitle,
     durationSec,
+    brand,
   } = params;
 
   const activeScene = doc.scenes[sceneIndex];
@@ -290,7 +315,12 @@ export function generateSceneAiPrompt(params: {
   if (nextSceneTitle) continuityLines.push(`- Scene berikutnya: "${nextSceneTitle}"`);
   if (sceneImageSrc?.trim()) {
     continuityLines.push(
-      `- GAMBAR LOKAL UNTUK SCENE INI (WAJIB dipakai pada 1 layer type "image"): "${sceneImageSrc.trim()}"`
+      `- GAMBAR LOKAL UPLOAD USER (WAJIB dipakai pada 1 layer type "image" dengan "mediaType": "image" dan nilai "src" PERSIS "${sceneImageSrc.trim()}" — jangan diubah ke URL!): "${sceneImageSrc.trim()}"`
+    );
+  }
+  if (brand) {
+    continuityLines.push(
+      `- BRAND STRATEGY: ${brand.institutionName} (${brand.shortName} — "${brand.tagline}"). Pertahankan koridor desain stylish & seirama (Primary ${brand.primaryColor}, Accent ${brand.accentColor}, Secondary ${brand.secondaryColor}). Header logo & footer brand sudah dirender otomatis — jangan bikin duplikat logo/footer dan jaga safe-zone Y antara 200 s/d ${doc.config.height - 300}.`
     );
   }
 

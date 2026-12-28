@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { Img, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { buildMotionCss, computeLayerMotion } from '../animations/presets';
+import { VideoRuntimeContext } from '../renderer/assetContext';
 import type { ImageLayerConfig, MotionVideoDocument } from '../schemas/video.schema';
 
 interface ImageLayerProps {
@@ -108,6 +109,26 @@ export const ImageLayer: React.FC<ImageLayerProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const runtime = useContext(VideoRuntimeContext);
+  const [resolvedBrowserUrl, setResolvedBrowserUrl] = useState<string | null>(null);
+
+  const isIndexedDbRef = Boolean(layer.src && layer.src.startsWith('asset:'));
+  const assetId = isIndexedDbRef && layer.src ? layer.src.slice(6) : null;
+  const overrideUrl = assetId ? runtime.assetOverrides?.[assetId] : undefined;
+
+  useEffect(() => {
+    if (!isIndexedDbRef || !layer.src || overrideUrl || !runtime.resolveAssetRef) {
+      setResolvedBrowserUrl(null);
+      return;
+    }
+    let alive = true;
+    void runtime.resolveAssetRef(layer.src).then((url) => {
+      if (alive) setResolvedBrowserUrl(url);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [isIndexedDbRef, layer.src, overrideUrl, runtime]);
 
   const motion = computeLayerMotion({
     frame,
@@ -164,7 +185,14 @@ export const ImageLayer: React.FC<ImageLayerProps> = ({
     );
   }
 
-  const resolvedSrc = layer.src ? staticFile(layer.src) : '';
+  const resolvedSrc = !layer.src
+    ? ''
+    : isIndexedDbRef
+      ? overrideUrl || resolvedBrowserUrl || ''
+      : staticFile(layer.src);
+
+  const isInlineOrBlobUrl =
+    resolvedSrc.startsWith('data:') || resolvedSrc.startsWith('blob:');
 
   return (
     <div
@@ -201,14 +229,27 @@ export const ImageLayer: React.FC<ImageLayerProps> = ({
             }}
           />
         ) : resolvedSrc ? (
-          <Img
-            src={resolvedSrc}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: style.objectFit ?? 'cover',
-            }}
-          />
+          isInlineOrBlobUrl ? (
+            <img
+              src={resolvedSrc}
+              alt=""
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: style.objectFit ?? 'cover',
+                display: 'block',
+              }}
+            />
+          ) : (
+            <Img
+              src={resolvedSrc}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: style.objectFit ?? 'cover',
+              }}
+            />
+          )
         ) : null}
 
         {style.overlayColor ? (

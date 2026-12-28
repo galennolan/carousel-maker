@@ -2,9 +2,13 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { Player, type PlayerRef } from '@remotion/player';
 import { toBlob } from 'html-to-image';
+import { extractAssetId } from '@/storage/assetManager';
+import { getAsset } from '@/storage/db';
+import { resolveBrandDefaultLogo, type BrandConfig } from '@/types/studio';
 import { compileVideoTimeline } from '../core/compiler';
+import { extractLocalAssetPaths, type MotionVideoDocument } from '../schemas/video.schema';
+import { VideoRuntimeContext, type VideoBrandOverlay } from './assetContext';
 import { MotionVideoComposition } from './Composition';
-import type { MotionVideoDocument } from '../schemas/video.schema';
 
 export type BrowserRenderQuality = '540p' | '720p' | '1080p';
 
@@ -87,22 +91,49 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 2500);
 }
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error('Gagal membaca file gambar lokal.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function waitForImagesLoaded(container: HTMLElement): Promise<void> {
+  const imgs = Array.from(container.querySelectorAll('img'));
+  await Promise.all(
+    imgs.map(async (img) => {
+      if (!img.complete) {
+        await new Promise<void>((resolve) => {
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+        });
+      }
+      if (typeof img.decode === 'function') {
+        try {
+          await img.decode();
+        } catch {
+          // ignore decode error
+        }
+      }
+    })
+  );
+}
+
 /**
  * Renders a MotionVideoDocument 100% locally inside the user's browser (zero server/CLI needed).
- *
- * Two-pass architecture for accurate real-time playback speed on Windows i3 / 8 GB RAM:
- *  Pass 1 (0%–72%): Seeks an off-screen Remotion Player frame-by-frame and captures compressed
- *                   JPEG frame blobs (keeps RAM usage low ~15–35 MB even for 600+ frames).
- *  Pass 2 (72%–100%): Replays captured frames onto an HTML5 Canvas at exact wall-clock FPS
- *                     while MediaRecorder encodes into MP4 (Chrome/Edge) or WebM and downloads it.
+ * Pre-inlines all IndexedDB `asset:<id>` images and active Brand logo as data: URLs so
+ * every uploaded local image renders crisply with zero canvas tainting.
  */
 export async function renderVideoInBrowser(params: {
   document: MotionVideoDocument;
+  brand?: BrandConfig;
   quality: BrowserRenderQuality;
   signal?: AbortSignal;
   onProgress: (p: BrowserRenderProgress) => void;
 }): Promise<BrowserRenderResult> {
-  const { document: doc, quality, signal, onProgress } = params;
+  const { document: doc, brand, quality, signal, onProgress } = params;
   const timeline = compileVideoTimeline(doc);
   const { width, height, exportFps } = computeExportDimensions(
     timeline.width,
@@ -122,8 +153,51 @@ export async function renderVideoInBrowser(params: {
     progress: 0.02,
     currentFrame: 0,
     totalFrames: totalExportFrames,
-    message: `Menyiapkan kanvas render browser (${width}×${height} @ ${exportFps}fps)...`,
+    message: `Menyiapkan gambar lokal & kanvas (${width}×${height} @ ${exportFps}fps)...`,
   });
+
+  // Pre-inline all IndexedDB local images referenced by the video + active brand logo
+  const assetOverrides: Record<string, string> = {};
+  const assetRefs = extractLocalAssetPaths(doc);
+  for (const ref of assetRefs) {
+    const id = extractAssetId(ref);
+    if (!id) continue;
+    const rec = await getAsset(id);
+    if (rec?.blob) {
+      assetOverrides[id] = await blobToDataUrl(rec.blob);
+    }
+  }
+
+  let brandOverlay: VideoBrandOverlay | undefined;
+  if (brand && doc.config.showBrandOverlay !== false) {
+    let logoUrl: string | null = null;
+    let logoLayout: 'square' | 'wide' = 'square';
+    if (brand.logoAssetId) {
+      const logoAsset = await getAsset(brand.logoAssetId);
+      if (logoAsset?.blob) {
+        logoUrl = await blobToDataUrl(logoAsset.blob);
+      }
+    } else {
+      const defLogo = resolveBrandDefaultLogo(brand);
+      logoUrl = defLogo.url;
+      logoLayout = defLogo.layout;
+    }
+
+    brandOverlay = {
+      enabled: true,
+      institutionName: brand.institutionName,
+      shortName: brand.shortName,
+      tagline: brand.tagline,
+      primaryColor: brand.primaryColor,
+      accentColor: brand.accentColor,
+      secondaryColor: brand.secondaryColor,
+      website: brand.website,
+      instagram: brand.instagram,
+      whatsapp: brand.whatsapp,
+      logoUrl,
+      logoLayout,
+    };
+  }
 
   // Mount off-screen Remotion Player at exact export resolution with controls hidden
   const host = document.createElement('div');
@@ -144,18 +218,22 @@ export async function renderVideoInBrowser(params: {
 
   try {
     root.render(
-      React.createElement(Player, {
-        ref: playerRef,
-        component: MotionVideoComposition as unknown as React.ComponentType<Record<string, unknown>>,
-        inputProps: { document: doc },
-        durationInFrames: timeline.totalFrames,
-        compositionWidth: timeline.width,
-        compositionHeight: timeline.height,
-        fps: timeline.fps,
-        controls: false,
-        autoPlay: false,
-        style: { width: `${width}px`, height: `${height}px` },
-      })
+      React.createElement(
+        VideoRuntimeContext.Provider,
+        { value: { assetOverrides, brand: brandOverlay } },
+        React.createElement(Player, {
+          ref: playerRef,
+          component: MotionVideoComposition as unknown as React.ComponentType<Record<string, unknown>>,
+          inputProps: { document: doc },
+          durationInFrames: timeline.totalFrames,
+          compositionWidth: timeline.width,
+          compositionHeight: timeline.height,
+          fps: timeline.fps,
+          controls: false,
+          autoPlay: false,
+          style: { width: `${width}px`, height: `${height}px` },
+        })
+      )
     );
 
     if (document.fonts && document.fonts.ready) {
@@ -163,6 +241,7 @@ export async function renderVideoInBrowser(params: {
     }
     await nextAnimationFrame();
     await nextAnimationFrame();
+    await waitForImagesLoaded(host);
     await nextAnimationFrame();
 
     const captureTarget = host.firstElementChild as HTMLElement | null;

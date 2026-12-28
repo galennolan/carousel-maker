@@ -1,9 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { Music, Plus, Sliders, Subtitles, Trash2, Upload } from 'lucide-react';
+import { Music, Plus, Sliders, Sparkles, Subtitles, Trash2, Upload } from 'lucide-react';
 import { Button, Input, Label, Select, Separator, Textarea } from '@/components/ui/primitives';
+import { useAssetUrl } from '@/hooks/useAssetUrl';
 import { cn } from '@/lib/utils';
+import { importImageAsset, toAssetRef } from '@/storage/assetManager';
+import type { BrandConfig } from '@/types/studio';
 import { ANIMATION_STYLE_DESCRIPTIONS } from '../core/scenePrompt';
 import { uploadLocalVideoAsset, type LocalRendererHealth } from '../renderer/render';
+import { deriveVideoThemeFromBrand } from './VideoSetupWizard';
 import {
   ANIMATION_PRESETS,
   ANIMATION_STYLES,
@@ -23,6 +27,7 @@ import {
 
 interface InspectorPanelProps {
   document: MotionVideoDocument;
+  brand: BrandConfig;
   activeSceneIndex: number;
   selectedLayerId: string | null;
   health: LocalRendererHealth;
@@ -31,6 +36,7 @@ interface InspectorPanelProps {
 
 export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   document: doc,
+  brand,
   activeSceneIndex,
   selectedLayerId,
   health,
@@ -46,6 +52,18 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const selectedLayer: VideoLayer | undefined = scene?.layers.find(
     (l) => l.id === selectedLayerId
   );
+
+  const selectedImgSrc =
+    selectedLayer?.type === 'image' ? selectedLayer.src ?? null : null;
+  const selectedImgAssetUrl = useAssetUrl(
+    selectedImgSrc?.startsWith('asset:') ? selectedImgSrc : null,
+    'thumbnail'
+  );
+  const selectedImgPreview = selectedImgSrc
+    ? selectedImgSrc.startsWith('asset:')
+      ? selectedImgAssetUrl
+      : `/${selectedImgSrc.replace(/^\/+/, '')}`
+    : null;
 
   const patchScene = (updater: (s: VideoScene) => VideoScene) => {
     onUpdateDocument((prev) => ({
@@ -67,12 +85,24 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     if (!file || !selectedLayer || selectedLayer.type !== 'image') return;
     setUploadingAsset(true);
     try {
-      const saved = await uploadLocalVideoAsset(file);
-      patchLayer((l) =>
-        l.type === 'image' ? { ...l, mediaType: file.type.startsWith('video/') ? 'video-background' : 'image', src: saved.path } : l
-      );
+      if (file.type.startsWith('video/')) {
+        const saved = await uploadLocalVideoAsset(file);
+        patchLayer((l) =>
+          l.type === 'image'
+            ? { ...l, mediaType: 'video-background', src: saved.path }
+            : l
+        );
+      } else {
+        // Store image directly in local browser IndexedDB — works offline & renders directly in browser!
+        const asset = await importImageAsset(file);
+        patchLayer((l) =>
+          l.type === 'image'
+            ? { ...l, mediaType: 'image', src: toAssetRef(asset.id) }
+            : l
+        );
+      }
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Gagal mengunggah media lokal.');
+      alert(err instanceof Error ? err.message : 'Gagal menyimpan media lokal.');
     } finally {
       setUploadingAsset(false);
       if (mediaInputRef.current) mediaInputRef.current.value = '';
@@ -554,6 +584,15 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       </Select>
                     ) : (
                       <div className="space-y-1.5">
+                        {selectedLayer.mediaType === 'image' && selectedImgPreview ? (
+                          <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50 p-1">
+                            <img
+                              src={selectedImgPreview}
+                              alt="Preview layer gambar"
+                              className="max-h-28 w-full rounded object-contain"
+                            />
+                          </div>
+                        ) : null}
                         <Input
                           value={selectedLayer.src ?? ''}
                           onChange={(e) =>
@@ -561,13 +600,17 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                               l.type === 'image' ? { ...l, src: e.target.value } : l
                             )
                           }
-                          placeholder="video-assets/gambar.png"
+                          placeholder="asset:... atau video-assets/gambar.png"
                           className="h-8 font-mono text-[11px]"
                         />
                         <input
                           ref={mediaInputRef}
                           type="file"
-                          accept="image/*,video/mp4,video/webm"
+                          accept={
+                            selectedLayer.mediaType === 'video-background'
+                              ? 'video/mp4,video/webm'
+                              : 'image/png,image/jpeg,image/webp,image/svg+xml'
+                          }
                           className="hidden"
                           onChange={handleUploadMediaToLayer}
                         />
@@ -575,13 +618,18 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           size="sm"
                           variant="outline"
                           className="w-full text-xs"
-                          disabled={!health.available || uploadingAsset}
+                          disabled={
+                            uploadingAsset ||
+                            (selectedLayer.mediaType === 'video-background' && !health.available)
+                          }
                           onClick={() => mediaInputRef.current?.click()}
                         >
                           <Upload className="h-3.5 w-3.5" />
                           {uploadingAsset
-                            ? 'Menyimpan ke public/video-assets/...'
-                            : 'Import Media Lokal'}
+                            ? 'Menyimpan...'
+                            : selectedLayer.mediaType === 'video-background'
+                              ? 'Import Video Lokal'
+                              : 'Upload Gambar Lokal (Browser)'}
                         </Button>
                       </div>
                     )}
@@ -1095,6 +1143,60 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   <option value="off">Subtitle: Nonaktif</option>
                 </Select>
               </div>
+            </div>
+
+            <Separator />
+
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
+              <div className="flex items-center justify-between">
+                <Label>Brand Strategy ({brand.shortName})</Label>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 bg-white px-2 text-[10.5px]"
+                  onClick={() => {
+                    const derived = deriveVideoThemeFromBrand(brand);
+                    onUpdateDocument((prev) => ({
+                      ...prev,
+                      config: {
+                        ...prev.config,
+                        background: derived.background,
+                      },
+                      theme: {
+                        ...prev.theme,
+                        primary: derived.primary,
+                        accent: derived.accent,
+                        text: derived.text,
+                        font: derived.font,
+                      },
+                      scenes: prev.scenes.map((s) => ({
+                        ...s,
+                        background: derived.background,
+                      })),
+                    }));
+                  }}
+                >
+                  <Sparkles className="h-3 w-3 text-ubsi-600" />
+                  Samakan Warna
+                </Button>
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={doc.config.showBrandOverlay !== false}
+                  onChange={(e) =>
+                    onUpdateDocument((prev) => ({
+                      ...prev,
+                      config: {
+                        ...prev.config,
+                        showBrandOverlay: e.target.checked,
+                      },
+                    }))
+                  }
+                  className="rounded border-slate-300 text-ubsi-600"
+                />
+                Tampilkan Header Logo &amp; Footer Brand
+              </label>
             </div>
 
             <Separator />

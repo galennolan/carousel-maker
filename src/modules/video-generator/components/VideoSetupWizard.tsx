@@ -17,21 +17,111 @@ import {
   Trash2,
   Upload,
   Wand2,
+  X,
 } from 'lucide-react';
 import { Badge, Button, Card, Input, Label, Select, Textarea } from '@/components/ui/primitives';
+import { useAssetUrl } from '@/hooks/useAssetUrl';
 import { cn, generateId } from '@/lib/utils';
+import { importImageAsset, toAssetRef } from '@/storage/assetManager';
+import {
+  applyBrandPreset,
+  BRAND_PRESETS,
+  resolveBrandDefaultLogo,
+  type BrandConfig,
+} from '@/types/studio';
 import {
   ANIMATION_STYLE_DESCRIPTIONS,
   generateOutlineAiPrompt,
   parseOutlineJson,
   type VideoOutlineParseResult,
 } from '../core/scenePrompt';
-import { uploadLocalVideoAsset, type LocalRendererHealth } from '../renderer/render';
 import {
   ANIMATION_STYLES,
   type AnimationStyleId,
   type SubtitleStyleId,
 } from '../schemas/video.schema';
+
+function isHexLight(hex: string): boolean {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.65;
+}
+
+export function deriveVideoThemeFromBrand(brand: BrandConfig): {
+  background: string;
+  primary: string;
+  accent: string;
+  text: string;
+  font: string;
+} {
+  const isLightBrandBg =
+    brand.defaultBackgroundId === 'brand-bg-white' ||
+    brand.defaultBackgroundId === 'brand-bg-light-grey';
+  const background = isLightBrandBg
+    ? brand.defaultBackgroundId === 'brand-bg-light-grey'
+      ? '#F2F2F2'
+      : '#FFFFFF'
+    : brand.primaryColor || '#0B023E';
+  const primary = isLightBrandBg
+    ? brand.primaryColor || '#0038A0'
+    : brand.secondaryColor || '#1E293B';
+  const accent = brand.accentColor || '#DF0B2B';
+  const text = isLightBrandBg || isHexLight(background)
+    ? brand.secondaryColor || '#0F172A'
+    : '#FFFFFF';
+  const fh = (brand.fontHeading || '').toLowerCase();
+  const font = fh.includes('georgia')
+    ? 'Georgia'
+    : fh.includes('consolas') || fh.includes('mono')
+      ? 'Consolas'
+      : fh.includes('segoe')
+        ? 'Segoe UI'
+        : 'Inter';
+  return { background, primary, accent, text, font };
+}
+
+const SceneImagePreviewChip: React.FC<{
+  src: string;
+  onRemove: () => void;
+}> = ({ src, onRemove }) => {
+  const isAsset = src.startsWith('asset:');
+  const assetUrl = useAssetUrl(isAsset ? src : null, 'thumbnail');
+  const displayUrl = isAsset ? assetUrl : `/${src.replace(/^\/+/, '')}`;
+
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 p-1.5">
+      {displayUrl ? (
+        <img
+          src={displayUrl}
+          alt="Preview visual scene"
+          className="h-10 w-10 flex-shrink-0 rounded object-cover ring-1 ring-slate-200"
+        />
+      ) : (
+        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded bg-slate-200 text-slate-500">
+          <ImageIcon className="h-4 w-4" />
+        </div>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[10.5px] font-semibold text-emerald-900">
+          {isAsset ? 'Gambar Lokal Browser (Siap Render)' : src}
+        </div>
+        <div className="truncate font-mono text-[9.5px] text-emerald-700">{src}</div>
+      </div>
+      <button
+        type="button"
+        onClick={onRemove}
+        title="Hapus gambar scene ini"
+        className="rounded p-1 text-emerald-700 hover:bg-red-50 hover:text-red-600"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+};
 
 export interface ScenePlanItem {
   id: string;
@@ -49,6 +139,7 @@ export interface VideoSetupDraft {
   fps: number;
   animationStyle: AnimationStyleId;
   subtitleStyle: SubtitleStyleId;
+  showBrandOverlay: boolean;
   background: string;
   primary: string;
   accent: string;
@@ -59,7 +150,8 @@ export interface VideoSetupDraft {
 
 interface VideoSetupWizardProps {
   initialDraft: VideoSetupDraft;
-  health: LocalRendererHealth;
+  brand: BrandConfig;
+  onSaveBrand?: (next: BrandConfig) => Promise<void>;
   onBackDashboard?: () => void;
   onSkipToStudio: () => void;
   onCompleteSetup: (draft: VideoSetupDraft) => void;
@@ -104,7 +196,8 @@ const SCENE_COUNT_OPTIONS = [3, 4, 5, 6, 7] as const;
 
 export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
   initialDraft,
-  health,
+  brand,
+  onSaveBrand,
   onBackDashboard,
   onSkipToStudio,
   onCompleteSetup,
@@ -123,6 +216,10 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
   const fileRef = useRef<HTMLInputElement>(null);
   const pendingUploadSceneIdxRef = useRef<number>(0);
 
+  const uploadedLogoUrl = useAssetUrl(brand.logoAssetId, 'thumbnail');
+  const defaultLogo = resolveBrandDefaultLogo(brand);
+  const activeBrandLogoUrl = uploadedLogoUrl ?? defaultLogo.url;
+
   const aspectLabel =
     draft.width === draft.height
       ? '1:1 Feed'
@@ -137,9 +234,35 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
         sceneCount: targetSceneCount,
         animationStyle: draft.animationStyle,
         aspectRatioLabel: aspectLabel,
+        brand: {
+          institutionName: brand.institutionName,
+          shortName: brand.shortName,
+          tagline: brand.tagline,
+          primaryColor: brand.primaryColor,
+          accentColor: brand.accentColor,
+          secondaryColor: brand.secondaryColor,
+          website: brand.website,
+          instagram: brand.instagram,
+        },
       }),
-    [topicInput, targetSceneCount, draft.animationStyle, aspectLabel]
+    [topicInput, targetSceneCount, draft.animationStyle, aspectLabel, brand]
   );
+
+  const handleApplyBrandPalette = (targetBrand: BrandConfig) => {
+    const theme = deriveVideoThemeFromBrand(targetBrand);
+    setDraft((p) => ({
+      ...p,
+      ...theme,
+    }));
+  };
+
+  const handleSelectBrandPreset = async (preset: (typeof BRAND_PRESETS)[number]) => {
+    const nextBrand = applyBrandPreset(preset, brand);
+    if (onSaveBrand) {
+      await onSaveBrand(nextBrand);
+    }
+    handleApplyBrandPalette(nextBrand);
+  };
 
   const handleCopyOutlinePrompt = async () => {
     try {
@@ -225,10 +348,11 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
     if (!file) return;
     setUploadingIdx(targetIdx);
     try {
-      const saved = await uploadLocalVideoAsset(file);
-      updateScene(targetIdx, { imageSrc: saved.path });
+      // Save directly in local browser IndexedDB — works 100% offline & renders directly in browser!
+      const asset = await importImageAsset(file);
+      updateScene(targetIdx, { imageSrc: toAssetRef(asset.id) });
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Gagal mengunggah gambar lokal.');
+      alert(err instanceof Error ? err.message : 'Gagal menyimpan gambar lokal di browser.');
     } finally {
       setUploadingIdx(null);
       if (fileRef.current) fileRef.current.value = '';
@@ -366,14 +490,97 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
               </div>
             </Card>
 
-            {/* Right: Color Presets & Custom Palette */}
-            <Card className="space-y-4 p-4 sm:p-5 lg:col-span-5">
-              <Label className="flex items-center gap-1.5">
-                <Palette className="h-3.5 w-3.5 text-ubsi-600" />
-                Palet Warna &amp; Tema Video
-              </Label>
+            {/* Right: Brand Strategy & Color Palette */}
+            <Card className="space-y-3.5 p-4 sm:p-5 lg:col-span-5">
+              <div className="flex items-center justify-between gap-2">
+                <Label className="flex items-center gap-1.5">
+                  <Palette className="h-3.5 w-3.5 text-ubsi-600" />
+                  Brand Strategy &amp; Palet Video
+                </Label>
+                <Badge variant="default" className="text-[10px]">
+                  {brand.shortName}
+                </Badge>
+              </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              {/* Active Brand Strategy Card */}
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/80 p-2.5">
+                <div className="flex items-center gap-2.5">
+                  {activeBrandLogoUrl ? (
+                    <img
+                      src={activeBrandLogoUrl}
+                      alt={brand.shortName}
+                      className="h-9 w-9 flex-shrink-0 rounded-lg bg-white object-contain p-1 ring-1 ring-slate-200"
+                    />
+                  ) : (
+                    <div
+                      className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-[11px] font-extrabold text-white"
+                      style={{ backgroundColor: brand.primaryColor }}
+                    >
+                      {(brand.shortName || 'AI').slice(0, 4)}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs font-bold text-slate-900">
+                      {brand.institutionName}
+                    </div>
+                    <div className="truncate text-[10.5px] text-slate-500">
+                      {brand.tagline}
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 bg-white px-2 text-[10.5px]"
+                    onClick={() => handleApplyBrandPalette(brand)}
+                    title="Samakan warna video dengan Brand aktif"
+                  >
+                    Ikuti Brand
+                  </Button>
+                </div>
+
+                {/* Quick Brand Preset Switcher */}
+                <div className="grid grid-cols-3 gap-1">
+                  {BRAND_PRESETS.map((preset) => {
+                    const isCurrentBrand =
+                      brand.shortName.toUpperCase() ===
+                      preset.config.shortName.toUpperCase();
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => void handleSelectBrandPreset(preset)}
+                        className={cn(
+                          'flex items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10.5px] font-bold transition-colors',
+                          isCurrentBrand
+                            ? 'border-ubsi-600 bg-ubsi-600 text-white'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                        )}
+                      >
+                        <span
+                          className="h-2.5 w-2.5 rounded-full border border-white/60"
+                          style={{ backgroundColor: preset.config.accentColor }}
+                        />
+                        <span className="truncate">{preset.config.shortName}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <label className="flex cursor-pointer items-center gap-2 pt-0.5 text-[11px] font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={draft.showBrandOverlay}
+                    onChange={(e) =>
+                      setDraft((p) => ({ ...p, showBrandOverlay: e.target.checked }))
+                    }
+                    className="rounded border-slate-300 text-ubsi-600"
+                  />
+                  Tampilkan Header Logo &amp; Footer Brand di Video
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5">
                 {COLOR_PRESETS.map((cp) => {
                   const active =
                     draft.background.toLowerCase() === cp.background.toLowerCase() &&
@@ -738,32 +945,33 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
                     />
                   </div>
 
-                  <div className="flex items-center gap-1.5">
-                    <ImageIcon className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" />
-                    <Input
-                      value={sc.imageSrc ?? ''}
-                      onChange={(e) =>
-                        updateScene(idx, { imageSrc: e.target.value || undefined })
-                      }
-                      placeholder="Opsional gambar lokal: video-assets/foto.png"
-                      className="h-7 bg-white font-mono text-[10.5px]"
-                    />
-                    {health.available ? (
+                  <div className="space-y-1.5">
+                    {sc.imageSrc ? (
+                      <SceneImagePreviewChip
+                        src={sc.imageSrc}
+                        onRemove={() => updateScene(idx, { imageSrc: undefined })}
+                      />
+                    ) : null}
+                    <div className="flex items-center gap-1.5">
                       <Button
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="h-7 bg-white px-2 text-[10.5px]"
+                        className="h-7 flex-1 bg-white px-2 text-[10.5px]"
                         disabled={uploadingIdx === idx}
                         onClick={() => {
                           pendingUploadSceneIdxRef.current = idx;
                           fileRef.current?.click();
                         }}
                       >
-                        <Upload className="h-3 w-3" />
-                        {uploadingIdx === idx ? '...' : 'Upload'}
+                        <Upload className="h-3 w-3 text-ubsi-600" />
+                        {uploadingIdx === idx
+                          ? 'Menyimpan...'
+                          : sc.imageSrc
+                            ? 'Ganti Gambar Lokal'
+                            : 'Upload Gambar Lokal (Browser)'}
                       </Button>
-                    ) : null}
+                    </div>
                   </div>
                 </div>
               ))}

@@ -103,22 +103,31 @@ const colorSchema = z
   );
 
 /**
- * Validates that an asset path is a safe relative path under public/
- * (compatible with Remotion staticFile() — no http(s), no traversal, no drive letters).
+ * Validates that an asset path is either:
+ *  - a local browser IndexedDB asset reference (`asset:<id>`), OR
+ *  - a safe relative path under public/ (compatible with Remotion staticFile()).
  */
 export const localAssetPathSchema = z
   .string()
   .trim()
   .min(1, 'Path aset lokal tidak boleh kosong.')
-  .refine((val) => !/^https?:\/\//i.test(val) && !/^data:/i.test(val) && !/^javascript:/i.test(val), {
-    message: 'Aset harus berupa file lokal relatif di folder public/ (bukan URL eksternal atau data URI).',
-  })
-  .refine((val) => !val.includes('..') && !val.startsWith('/') && !val.startsWith('./') && !/^[a-zA-Z]:/.test(val), {
-    message: 'Path aset tidak boleh mengandung "..", awalan "/", "./", atau drive letter (contoh benar: "video-assets/gambar.png").',
-  })
-  .refine((val) => !val.startsWith('public/'), {
-    message: 'Path aset sudah relatif terhadap folder public/ — tulis "video-assets/nama.png" tanpa awalan "public/".',
-  });
+  .refine(
+    (val) => {
+      if (/^asset:[a-zA-Z0-9_-]+$/.test(val)) return true;
+      if (/^https?:\/\//i.test(val) || /^data:/i.test(val) || /^javascript:/i.test(val)) {
+        return false;
+      }
+      if (val.includes('..') || val.startsWith('/') || val.startsWith('./') || /^[a-zA-Z]:/.test(val)) {
+        return false;
+      }
+      if (val.startsWith('public/')) return false;
+      return true;
+    },
+    {
+      message:
+        'Aset harus berupa upload gambar lokal browser ("asset:...") atau path lokal relatif di folder public/ (contoh: "video-assets/gambar.png").',
+    }
+  );
 
 const positionSchema = z.object({
   x: z.number().finite(),
@@ -372,6 +381,7 @@ export const motionVideoSchema = z
       background: colorSchema.default('#090A0B'),
       animationStyle: z.enum(ANIMATION_STYLES).default('tech-dynamic'),
       subtitleStyle: z.enum(SUBTITLE_STYLES).default('karaoke'),
+      showBrandOverlay: z.boolean().default(true),
     }),
     theme: z.object({
       font: z.string().trim().min(1).default('Inter'),
