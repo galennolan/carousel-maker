@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Player, type PlayerRef } from '@remotion/player';
 import {
   ChevronLeft,
   ChevronRight,
+  Maximize2,
+  Minimize2,
   Pause,
   Play,
   RotateCcw,
@@ -30,11 +32,39 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
   onSelectScene,
 }) => {
   const [previewScope, setPreviewScope] = useState<'full' | 'scene'>('full');
-  const [previewQuality, setPreviewQuality] = useState<'540p' | '720p'>('540p');
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentFrame, setCurrentFrame] = useState(0);
+  const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 600, h: 720 });
+  const stageRef = useRef<HTMLDivElement>(null);
 
   const activeScene = timeline.scenes[activeSceneIndex] ?? timeline.scenes[0];
+
+  // Dynamically measure available desktop stage so preview fits full available area!
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setStageSize({ w: rect.width, h: rect.height });
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isFullscreen]);
+
+  // ESC key closes fullscreen overlay
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFullscreen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isFullscreen]);
 
   useEffect(() => {
     const player = playerRef.current;
@@ -58,7 +88,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
       player.removeEventListener('ended', onEnded);
       player.removeEventListener('frameupdate', onFrameUpdate);
     };
-  }, [playerRef, timeline.totalFrames]);
+  }, [playerRef, timeline.totalFrames, isFullscreen]);
 
   const togglePlay = () => {
     const p = playerRef.current;
@@ -73,34 +103,54 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
     p.seekTo(previewScope === 'scene' && activeScene ? activeScene.startFrame : 0);
   };
 
-  // Compute comfortable responsive viewport container preserving video aspect ratio
-  const isPortrait = timeline.height > timeline.width;
-  const maxContainerWidth =
-    previewQuality === '540p'
-      ? isPortrait
-        ? 300
-        : 520
-      : isPortrait
-        ? 360
-        : 640;
+  // Fit video aspect ratio cleanly to full available stage height & width
+  const aspect = timeline.width / Math.max(1, timeline.height);
+  const availW = Math.max(200, stageSize.w - (isFullscreen ? 32 : 24));
+  const availH = Math.max(200, stageSize.h - (isFullscreen ? 24 : 16));
+  const fittedWidth = Math.min(availW, availH * aspect);
+  const fittedHeight = fittedWidth / aspect;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-between overflow-y-auto bg-slate-100 p-3 sm:p-5">
+    <div
+      className={cn(
+        'flex min-h-0 flex-1 flex-col items-center justify-between overflow-hidden',
+        isFullscreen
+          ? 'fixed inset-0 z-50 bg-slate-950 p-3 sm:p-5'
+          : 'bg-slate-100 p-2.5 sm:p-4'
+      )}
+    >
       {/* Top Preview Controls Bar */}
-      <div className="flex w-full max-w-2xl flex-wrap items-center justify-between gap-2 text-xs">
+      <div
+        className={cn(
+          'flex w-full flex-shrink-0 flex-wrap items-center justify-between gap-2 text-xs',
+          isFullscreen ? 'max-w-6xl text-white' : 'max-w-4xl'
+        )}
+      >
         <div className="flex items-center gap-2">
           <Badge variant="default">
             Scene {String(activeSceneIndex + 1).padStart(2, '0')} /{' '}
             {String(timeline.scenes.length).padStart(2, '0')}
           </Badge>
-          <span className="max-w-[180px] truncate font-semibold text-slate-700">
+          <span
+            className={cn(
+              'max-w-[200px] truncate font-semibold',
+              isFullscreen ? 'text-slate-100' : 'text-slate-700'
+            )}
+          >
             {activeScene?.name}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
           {/* Full vs Active Scene Scope */}
-          <div className="flex rounded-lg border border-slate-200 bg-white p-0.5">
+          <div
+            className={cn(
+              'flex rounded-lg border p-0.5',
+              isFullscreen
+                ? 'border-slate-700 bg-slate-900'
+                : 'border-slate-200 bg-white'
+            )}
+          >
             <button
               type="button"
               onClick={() => setPreviewScope('full')}
@@ -108,7 +158,9 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
                 'rounded px-2 py-0.5 text-[11px] font-semibold',
                 previewScope === 'full'
                   ? 'bg-ubsi-600 text-white'
-                  : 'text-slate-600 hover:bg-slate-100'
+                  : isFullscreen
+                    ? 'text-slate-300 hover:bg-slate-800'
+                    : 'text-slate-600 hover:bg-slate-100'
               )}
             >
               Full Video
@@ -123,42 +175,47 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
                 'rounded px-2 py-0.5 text-[11px] font-semibold',
                 previewScope === 'scene'
                   ? 'bg-ubsi-600 text-white'
-                  : 'text-slate-600 hover:bg-slate-100'
+                  : isFullscreen
+                    ? 'text-slate-300 hover:bg-slate-800'
+                    : 'text-slate-600 hover:bg-slate-100'
               )}
             >
               Scene Aktif
             </button>
           </div>
 
-          {/* 540p (hemat RAM) vs 720p Preview Size */}
-          <div className="hidden rounded-lg border border-slate-200 bg-white p-0.5 sm:flex">
-            {(['540p', '720p'] as const).map((q) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => setPreviewQuality(q)}
-                className={cn(
-                  'rounded px-2 py-0.5 text-[11px] font-semibold',
-                  previewQuality === q
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:bg-slate-100'
-                )}
-              >
-                {q}
-              </button>
-            ))}
-          </div>
+          <Button
+            size="sm"
+            variant={isFullscreen ? 'secondary' : 'outline'}
+            className="h-7 px-2.5 text-[11px]"
+            onClick={() => setIsFullscreen((v) => !v)}
+            title={isFullscreen ? 'Keluar Fullscreen (ESC)' : 'Preview Fullscreen Desktop'}
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="h-3.5 w-3.5" />
+                Tutup Fullscreen
+              </>
+            ) : (
+              <>
+                <Maximize2 className="h-3.5 w-3.5" />
+                Full Screen
+              </>
+            )}
+          </Button>
         </div>
       </div>
 
-      {/* Center Remotion Player Canvas */}
-      <div className="my-3 flex flex-1 items-center justify-center">
+      {/* Auto-Fitted Full-Stage Remotion Player Canvas */}
+      <div
+        ref={stageRef}
+        className="my-2 flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"
+      >
         <div
-          className="overflow-hidden rounded-xl bg-black shadow-xl ring-1 ring-slate-900/15"
+          className="overflow-hidden rounded-xl bg-black shadow-2xl ring-1 ring-slate-900/20"
           style={{
-            width: maxContainerWidth,
-            maxWidth: '100%',
-            aspectRatio: `${timeline.width} / ${timeline.height}`,
+            width: Math.round(fittedWidth),
+            height: Math.round(fittedHeight),
           }}
         >
           <Player
@@ -189,7 +246,14 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
       </div>
 
       {/* Bottom Playback & Scene Navigation Strip */}
-      <div className="flex w-full max-w-2xl flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
+      <div
+        className={cn(
+          'flex w-full flex-shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 shadow-sm',
+          isFullscreen
+            ? 'max-w-4xl border-slate-800 bg-slate-900 text-white'
+            : 'max-w-3xl border-slate-200 bg-white'
+        )}
+      >
         <div className="flex items-center gap-1.5">
           <Button size="sm" variant="default" className="h-8 px-3 text-xs" onClick={togglePlay}>
             {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -198,13 +262,18 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
           <Button
             size="icon"
             variant="ghost"
-            className="h-8 w-8"
+            className={cn('h-8 w-8', isFullscreen && 'text-slate-200 hover:bg-slate-800')}
             title="Ulangi dari awal"
             onClick={restartPreview}
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </Button>
-          <span className="ml-1 font-mono text-xs font-semibold text-slate-700">
+          <span
+            className={cn(
+              'ml-1 font-mono text-xs font-semibold',
+              isFullscreen ? 'text-slate-200' : 'text-slate-700'
+            )}
+          >
             {formatTimecode(currentFrame / timeline.fps)} /{' '}
             {formatTimecode(timeline.totalDurationSec)}
           </span>
@@ -213,7 +282,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
         <div className="flex items-center gap-1">
           <Button
             size="sm"
-            variant="outline"
+            variant={isFullscreen ? 'secondary' : 'outline'}
             className="h-8 px-2 text-xs"
             disabled={activeSceneIndex <= 0}
             onClick={() => onSelectScene(activeSceneIndex - 1, true)}
@@ -223,7 +292,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
           </Button>
           <Button
             size="sm"
-            variant="outline"
+            variant={isFullscreen ? 'secondary' : 'outline'}
             className="h-8 px-2 text-xs"
             disabled={activeSceneIndex >= timeline.scenes.length - 1}
             onClick={() => onSelectScene(activeSceneIndex + 1, true)}

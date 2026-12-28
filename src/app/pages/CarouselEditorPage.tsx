@@ -6,6 +6,8 @@ import {
   ArrowLeft,
   ArrowUp,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   Eye,
@@ -15,6 +17,8 @@ import {
   Info,
   Layers,
   Lock,
+  Maximize2,
+  Minimize2,
   Pencil,
   Plus,
   Redo2,
@@ -353,6 +357,33 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
   }, []);
   const [showAllModal, setShowAllModal] = useState(false);
   const [showAddSlideModal, setShowAddSlideModal] = useState(false);
+  const [isFullscreenPreview, setIsFullscreenPreview] = useState(false);
+  const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    h: typeof window !== 'undefined' ? window.innerHeight : 800,
+  }));
+
+  useEffect(() => {
+    const onResize = () =>
+      setViewportSize({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    if (!isFullscreenPreview) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFullscreenPreview(false);
+      if (e.key === 'ArrowRight') {
+        setActiveSlideIndex((i) => Math.min(project.slides.length - 1, i + 1));
+      }
+      if (e.key === 'ArrowLeft') {
+        setActiveSlideIndex((i) => Math.max(0, i - 1));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isFullscreenPreview, project.slides.length]);
 
   // Export state
   const [exportFormat, setExportFormat] = useState<ExportImageFormat>('png');
@@ -1229,22 +1260,34 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
               </span>
             </div>
 
-            <div className="hidden items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 sm:flex">
-              {[340, 420, 500].map((w) => (
-                <button
-                  key={w}
-                  type="button"
-                  onClick={() => setPreviewWidth(w)}
-                  className={cn(
-                    'rounded px-2 py-0.5 text-[11px] font-semibold',
-                    previewWidth === w
-                      ? 'bg-ubsi-600 text-white'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  )}
-                >
-                  {Math.round((w / template.dimensions.width) * 100)}%
-                </button>
-              ))}
+            <div className="flex items-center gap-1.5">
+              <div className="hidden items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 sm:flex">
+                {[340, 420, 500].map((w) => (
+                  <button
+                    key={w}
+                    type="button"
+                    onClick={() => setPreviewWidth(w)}
+                    className={cn(
+                      'rounded px-2 py-0.5 text-[11px] font-semibold',
+                      previewWidth === w
+                        ? 'bg-ubsi-600 text-white'
+                        : 'text-slate-600 hover:bg-slate-100'
+                    )}
+                  >
+                    {Math.round((w / template.dimensions.width) * 100)}%
+                  </button>
+                ))}
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 bg-white px-2 text-[11px]"
+                title="Preview Fullscreen Desktop (ESC untuk tutup)"
+                onClick={() => setIsFullscreenPreview(true)}
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Full Screen</span>
+              </Button>
             </div>
           </div>
 
@@ -2924,6 +2967,80 @@ export const CarouselEditorPage: React.FC<CarouselEditorPageProps> = ({
           ))}
         </div>
       </Modal>
+
+      {/* FULLSCREEN DESKTOP PREVIEW OVERLAY */}
+      {isFullscreenPreview ? (
+        (() => {
+          const aspect = template.dimensions.width / template.dimensions.height;
+          const maxH = Math.max(280, viewportSize.h - 116);
+          const maxW = Math.max(240, viewportSize.w - 64);
+          const fullDisplayWidth = Math.round(Math.min(maxW, maxH * aspect));
+          return (
+            <div className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-slate-950/95 p-4 text-white">
+              <div className="flex w-full max-w-5xl items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs">
+                  <Badge variant="default">
+                    Slide {padSlideNumber(activeSlideIndex)} /{' '}
+                    {padSlideNumber(project.slides.length - 1)}
+                  </Badge>
+                  <span className="truncate font-semibold text-slate-200">
+                    {project.title}
+                  </span>
+                </div>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setIsFullscreenPreview(false)}
+                >
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  Tutup Fullscreen (ESC)
+                </Button>
+              </div>
+
+              <div className="my-2 flex flex-1 items-center justify-center">
+                <div className="overflow-hidden rounded-xl shadow-2xl ring-1 ring-white/15">
+                  <ScaledSlidePreview
+                    template={template}
+                    slide={activeSlide}
+                    slideIndex={activeSlideIndex}
+                    totalSlides={project.slides.length}
+                    brand={brand}
+                    displayWidth={fullDisplayWidth}
+                    imageQuality="original"
+                    interactive={false}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={activeSlideIndex <= 0}
+                  onClick={() => setActiveSlideIndex((i) => Math.max(0, i - 1))}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Slide Sebelumnya
+                </Button>
+                <span className="font-mono text-xs text-slate-300">
+                  {activeSlideIndex + 1} / {project.slides.length}
+                </span>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={activeSlideIndex >= project.slides.length - 1}
+                  onClick={() =>
+                    setActiveSlideIndex((i) => Math.min(project.slides.length - 1, i + 1))
+                  }
+                >
+                  Slide Berikutnya
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          );
+        })()
+      ) : null}
     </div>
   );
 };

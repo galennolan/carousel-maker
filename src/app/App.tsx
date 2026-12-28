@@ -177,6 +177,29 @@ export const App: React.FC = () => {
     );
   }
 
+  // Dedicated full-screen Motion Video Generator workspace (auto-hides main App sidebar!)
+  if (view === 'video-generator') {
+    return (
+      <>
+        <Suspense
+          fallback={
+            <div className="flex h-[100dvh] items-center justify-center bg-slate-50 text-sm text-slate-500">
+              Memuat Motion Video Generator...
+            </div>
+          }
+        >
+          <LazyVideoDashboard onBackDashboard={() => setView('dashboard')} />
+        </Suspense>
+        {toast ? (
+          <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
+            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            {toast}
+          </div>
+        ) : null}
+      </>
+    );
+  }
+
   // Dedicated full-screen editor workspace
   if (view === 'editor' && activeProjectId) {
     const activeProject = projects.find((p) => p.id === activeProjectId);
@@ -305,12 +328,7 @@ export const App: React.FC = () => {
       </aside>
 
       {/* Main Content Area */}
-      <div
-        className={cn(
-          'min-h-0 flex-1 pb-16 md:pb-0',
-          view === 'video-generator' ? 'overflow-hidden' : 'overflow-y-auto'
-        )}
-      >
+      <div className="min-h-0 flex-1 overflow-y-auto pb-16 md:pb-0">
         {view === 'dashboard' ? (
           <DashboardPage
             projects={projects}
@@ -330,18 +348,6 @@ export const App: React.FC = () => {
             brand={brand}
             onSelectTemplate={handleCreateFromTemplate}
           />
-        ) : null}
-
-        {view === 'video-generator' ? (
-          <Suspense
-            fallback={
-              <div className="flex h-full items-center justify-center text-sm text-slate-500">
-                Memuat Motion Video Generator...
-              </div>
-            }
-          >
-            <LazyVideoDashboard />
-          </Suspense>
         ) : null}
 
         {view === 'brand' ? (
