@@ -11,6 +11,12 @@ import {
   type MotionVideoDocument,
   type VideoScene,
 } from '../schemas/video.schema';
+import {
+  inferVisualTypeFromText,
+  type RemotionVisualKind,
+  type SceneImageFormat,
+  type SceneVisualType,
+} from './autoSceneBuilder';
 import type { VideoValidationIssue } from './validator';
 
 export interface SingleSceneParseResult {
@@ -76,6 +82,10 @@ export interface VideoOutlineScenePlan {
   discussion: string;
   subtitle: string;
   duration: number;
+  visualType: SceneVisualType;
+  remotionKind?: RemotionVisualKind;
+  imageFormat?: SceneImageFormat;
+  imagePrompt?: string;
 }
 
 export interface VideoOutlineParseResult {
@@ -121,12 +131,26 @@ export function generateOutlineAiPrompt(params: {
         discussion: 'Tampilkan pertanyaan pemantik besar dengan kinetic typography dan ikon utama.',
         subtitle: 'Tahukah kamu bagaimana AI memahami setiap kata yang kita ketik?',
         duration: 5,
+        visualType: 'remotion',
+        remotionKind: 'typography',
+      },
+      {
+        title: 'Visual Produk / Ilustrasi Utama',
+        discussion: 'Tampilkan PNG cutout produk/karakter bergaya modern selaras warna brand.',
+        subtitle: 'Dengan perangkat yang tepat, proses kerja jadi jauh lebih cepat dan akurat.',
+        duration: 5,
+        visualType: 'image',
+        imageFormat: 'png-cutout',
+        imagePrompt:
+          'Modern sleek digital blood pressure monitor hero object, isolated PNG cutout on pure solid white background, crisp studio rim light, zero text, zero watermark',
       },
       {
         title: 'Konsep Dasar & Alur Kerja',
-        discussion: 'Jelaskan 3 langkah inti menggunakan diagram process agar mudah dipahami.',
+        discussion: 'Input Data -> Proses AI -> Hasil Akurat',
         subtitle: 'Semuanya dimulai dari memecah kalimat menjadi potongan kecil bernama token.',
         duration: 6,
+        visualType: 'remotion',
+        remotionKind: 'diagram',
       },
     ],
   };
@@ -141,14 +165,20 @@ export function generateOutlineAiPrompt(params: {
     ...brandBlock,
     `GAYA VISUAL YANG DIPILIH: ${styleInfo.label} (${styleInfo.tagline})`,
     ``,
+    `DUA TIPE ARAHAN VISUAL (WAJIB DIPILIH PER SCENE):`,
+    `A. "visualType": "remotion" → Visual yang langsung dikerjakan otomatis oleh Remotion di dalam aplikasi:`,
+    `   - Gunakan untuk: diagram alur/flowchart ("remotionKind": "diagram"), grafik/statistik ("chart"), cuplikan kode/terminal ("code"), atau kinetic typography & ikon ("typography").`,
+    `   - Untuk "diagram", tulis langkah dipisah panah "->" di field "discussion" (misal: "Input -> Proses -> Output").`,
+    `   - Untuk "chart", sertakan angka metrik di "discussion" (misal: "Manual 40%, Otomatis 92%").`,
+    `B. "visualType": "image" → Visual berupa Gambar/Foto/Ilustrasi atau PNG Cutout transparan yang perlu digenerate lalu di-upload user:`,
+    `   - Gunakan untuk: foto produk, ilustrasi karakter/maskot, objek 3D, suasana nyata, atau PNG transparan.`,
+    `   - WAJIB sertakan "imageFormat": "png-cutout" (jika objek/karakter PNG transparan) ATAU "illustration" (jika foto/ilustrasi penuh).`,
+    `   - WAJIB sertakan "imagePrompt" (bahasa Inggris, siap paste ke Gemini/Midjourney/ChatGPT Image, selaras palet Brand Strategy aktif, TANPA teks di dalam gambar).`,
+    ``,
     `ATURAN WAJIB:`,
-    `1. Buat tepat ${safeCount} scene dengan alur cerita runtut: Scene 1 (Hook/Opening) → Scene tengah (Penjelasan, Contoh Kode/Diagram/Data) → Scene terakhir (Kesimpulan & CTA).`,
-    `2. Setiap scene WAJIB memiliki:`,
-    `   - "title": Judul singkat scene (maks 45 karakter).`,
-    `   - "discussion": Arahan visual & poin pembahasan untuk scene tersebut (misal: pakai diagram flowchart, chart perbandingan, atau snippet kode Python).`,
-    `   - "subtitle": 1 kalimat narasi spoken-style (8–15 kata) yang akan langsung tampil sebagai karaoke subtitle di scene tersebut.`,
-    `   - "duration": Durasi scene dalam detik (angka 4–8 detik).`,
-    `3. Gunakan bahasa Indonesia yang mengalir, menarik, dan mudah dicerna penonton Reels/TikTok/Shorts.`,
+    `1. Buat tepat ${safeCount} scene dengan alur cerita runtut: Scene 1 (Hook/Opening) → Scene tengah (kombinasi visual Remotion & Gambar/PNG bila cocok) → Scene terakhir (Kesimpulan & CTA).`,
+    `2. Setiap scene WAJIB memiliki: "title" (maks 45 kar), "discussion", "subtitle" (1 kalimat narasi 8–15 kata untuk karaoke subtitle), "duration" (4–8 detik), dan "visualType" ("remotion" atau "image").`,
+    `3. Gunakan bahasa Indonesia yang mengalir untuk title, discussion, dan subtitle (khusus "imagePrompt" gunakan bahasa Inggris agar hasil AI image generator maksimal).`,
     `4. Output WAJIB HANYA JSON valid tanpa teks pengantar atau penjelasan di luar JSON.`,
     ``,
     `CONTOH FORMAT OUTPUT JSON:`,
@@ -238,11 +268,40 @@ export function parseOutlineJson(rawJson: string): VideoOutlineParseResult {
       return;
     }
 
+    const inferred = inferVisualTypeFromText(title, discussion || title);
+    const rawVisualType = String(rec.visualType ?? rec.visual_type ?? '').toLowerCase().trim();
+    const visualType: SceneVisualType =
+      rawVisualType === 'image' || rawVisualType === 'png' || rawVisualType === 'gambar'
+        ? 'image'
+        : rawVisualType === 'remotion' || rawVisualType === 'motion' || rawVisualType === 'app'
+          ? 'remotion'
+          : inferred.visualType;
+
+    const rawKind = String(rec.remotionKind ?? rec.remotion_kind ?? '').toLowerCase().trim();
+    const remotionKind: RemotionVisualKind =
+      rawKind === 'diagram' || rawKind === 'chart' || rawKind === 'code' || rawKind === 'typography'
+        ? rawKind
+        : inferred.remotionKind;
+
+    const rawFormat = String(rec.imageFormat ?? rec.image_format ?? '').toLowerCase().trim();
+    const imageFormat: SceneImageFormat =
+      rawFormat === 'png-cutout' || rawFormat === 'png' || rawFormat === 'cutout'
+        ? 'png-cutout'
+        : rawFormat === 'illustration' || rawFormat === 'photo' || rawFormat === 'image'
+          ? 'illustration'
+          : inferred.imageFormat;
+
+    const rawImgPrompt = String(rec.imagePrompt ?? rec.image_prompt ?? '').trim();
+
     scenes.push({
       title,
       discussion: discussion || title,
       subtitle: subtitle || title,
       duration,
+      visualType,
+      remotionKind,
+      imageFormat,
+      imagePrompt: rawImgPrompt || undefined,
     });
   });
 

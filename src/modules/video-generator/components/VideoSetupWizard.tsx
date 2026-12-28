@@ -18,6 +18,7 @@ import {
   Upload,
   Wand2,
   X,
+  Zap,
 } from 'lucide-react';
 import { Badge, Button, Card, Input, Label, Select, Textarea } from '@/components/ui/primitives';
 import { useAssetUrl } from '@/hooks/useAssetUrl';
@@ -29,6 +30,12 @@ import {
   resolveBrandDefaultLogo,
   type BrandConfig,
 } from '@/types/studio';
+import {
+  buildImageGenerationPrompt,
+  type RemotionVisualKind,
+  type SceneImageFormat,
+  type SceneVisualType,
+} from '../core/autoSceneBuilder';
 import {
   ANIMATION_STYLE_DESCRIPTIONS,
   generateOutlineAiPrompt,
@@ -129,6 +136,10 @@ export interface ScenePlanItem {
   discussion: string;
   subtitle: string;
   duration: number;
+  visualType: SceneVisualType;
+  remotionKind?: RemotionVisualKind;
+  imageFormat?: SceneImageFormat;
+  imagePrompt?: string;
   imageSrc?: string;
 }
 
@@ -208,6 +219,7 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
     Math.max(3, Math.min(7, initialDraft.scenes.length || 5))
   );
   const [copiedOutlinePrompt, setCopiedOutlinePrompt] = useState(false);
+  const [copiedImagePromptId, setCopiedImagePromptId] = useState<string | null>(null);
   const [showOutlinePrompt, setShowOutlinePrompt] = useState(false);
   const [outlineJsonInput, setOutlineJsonInput] = useState('');
   const [outlineResult, setOutlineResult] = useState<VideoOutlineParseResult | null>(null);
@@ -302,6 +314,10 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
       discussion: sc.discussion,
       subtitle: sc.subtitle,
       duration: sc.duration,
+      visualType: sc.visualType,
+      remotionKind: sc.remotionKind ?? 'auto',
+      imageFormat: sc.imageFormat ?? 'illustration',
+      imagePrompt: sc.imagePrompt,
     }));
 
     setDraft((prev) => ({
@@ -309,6 +325,42 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
       title: res.videoTitle || topicInput.trim() || prev.title,
       scenes: mappedScenes,
     }));
+  };
+
+  const getEffectiveImagePrompt = (sc: ScenePlanItem) =>
+    buildImageGenerationPrompt({
+      sceneTitle: sc.title,
+      sceneDiscussion: sc.discussion,
+      imageFormat: sc.imageFormat ?? 'illustration',
+      aspectRatioLabel: aspectLabel,
+      animationStyle: draft.animationStyle,
+      customHint: sc.imagePrompt,
+      brand: {
+        institutionName: brand.institutionName,
+        shortName: brand.shortName,
+        tagline: brand.tagline,
+        primaryColor: brand.primaryColor,
+        accentColor: brand.accentColor,
+        secondaryColor: brand.secondaryColor,
+      },
+    });
+
+  const handleCopySceneImagePrompt = async (sc: ScenePlanItem) => {
+    const text = getEffectiveImagePrompt(sc);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setCopiedImagePromptId(sc.id);
+    window.setTimeout(() => {
+      setCopiedImagePromptId((curr) => (curr === sc.id ? null : curr));
+    }, 2000);
   };
 
   const updateScene = (idx: number, patch: Partial<ScenePlanItem>) => {
@@ -329,6 +381,9 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
           discussion: '',
           subtitle: '',
           duration: 5,
+          visualType: 'remotion',
+          remotionKind: 'auto',
+          imageFormat: 'illustration',
         },
       ],
     }));
@@ -360,6 +415,8 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
   };
 
   const totalSec = draft.scenes.reduce((sum, s) => sum + (Number(s.duration) || 5), 0);
+  const remotionCount = draft.scenes.filter((s) => s.visualType !== 'image').length;
+  const imageCount = draft.scenes.length - remotionCount;
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-slate-50">
@@ -853,8 +910,9 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
                   Hasil Outline Scene ({draft.scenes.length} Scene) — {draft.title}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Otomatis terisi dari JSON Outline di atas. Anda tetap bisa menyunting cepat atau
-                  menambahkan gambar lokal per scene sebelum masuk ke produksi JSON tiap scene.
+                  <strong>{remotionCount} Auto Remotion</strong> (langsung dibuatkan motion graphics
+                  oleh app) • <strong>{imageCount} Gambar / PNG</strong> (siap Copy Prompt Gambar
+                  lalu Upload lokal).
                 </p>
               </div>
               <Button variant="outline" size="sm" onClick={addScene}>
@@ -945,33 +1003,152 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    {sc.imageSrc ? (
-                      <SceneImagePreviewChip
-                        src={sc.imageSrc}
-                        onRemove={() => updateScene(idx, { imageSrc: undefined })}
-                      />
-                    ) : null}
-                    <div className="flex items-center gap-1.5">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-7 flex-1 bg-white px-2 text-[10.5px]"
-                        disabled={uploadingIdx === idx}
-                        onClick={() => {
-                          pendingUploadSceneIdxRef.current = idx;
-                          fileRef.current?.click();
-                        }}
-                      >
-                        <Upload className="h-3 w-3 text-ubsi-600" />
-                        {uploadingIdx === idx
-                          ? 'Menyimpan...'
-                          : sc.imageSrc
-                            ? 'Ganti Gambar Lokal'
-                            : 'Upload Gambar Lokal (Browser)'}
-                      </Button>
+                  {/* Dual Visual Type Selector: Remotion (Auto App) vs Gambar / PNG (Prompt + Upload) */}
+                  <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-2.5">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                        Tipe Arahan Visual
+                      </span>
+                      <div className="grid grid-cols-2 gap-1 rounded-md bg-slate-100 p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => updateScene(idx, { visualType: 'remotion' })}
+                          className={cn(
+                            'inline-flex items-center justify-center gap-1 rounded px-2 py-0.5 text-[10.5px] font-bold transition-colors',
+                            sc.visualType !== 'image'
+                              ? 'bg-ubsi-600 text-white shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
+                          )}
+                        >
+                          <Zap className="h-3 w-3" />
+                          Remotion (Auto)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateScene(idx, {
+                              visualType: 'image',
+                              imageFormat: sc.imageFormat ?? 'illustration',
+                            })
+                          }
+                          className={cn(
+                            'inline-flex items-center justify-center gap-1 rounded px-2 py-0.5 text-[10.5px] font-bold transition-colors',
+                            sc.visualType === 'image'
+                              ? 'bg-amber-600 text-white shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
+                          )}
+                        >
+                          <ImageIcon className="h-3 w-3" />
+                          Gambar / PNG
+                        </button>
+                      </div>
                     </div>
+
+                    {sc.visualType !== 'image' ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-200 bg-emerald-50/70 px-2 py-1.5">
+                        <span className="text-[10.5px] font-semibold text-emerald-800">
+                          ⚡ Langsung dikerjakan otomatis oleh Remotion
+                        </span>
+                        <Select
+                          value={sc.remotionKind ?? 'auto'}
+                          onChange={(e) =>
+                            updateScene(idx, {
+                              remotionKind: e.target.value as RemotionVisualKind,
+                            })
+                          }
+                          className="h-6 w-36 bg-white px-1.5 text-[10.5px]"
+                        >
+                          <option value="auto">Auto Deteksi</option>
+                          <option value="diagram">Diagram Alur</option>
+                          <option value="chart">Grafik / Chart</option>
+                          <option value="code">Code / Terminal</option>
+                          <option value="typography">Kinetic Teks &amp; Ikon</option>
+                        </Select>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10.5px] font-semibold text-amber-800">
+                            Format Aset:
+                          </span>
+                          <div className="flex gap-1">
+                            {(
+                              [
+                                { id: 'illustration', label: 'Ilustrasi / Foto' },
+                                { id: 'png-cutout', label: 'PNG Transparan' },
+                              ] as const
+                            ).map((fmt) => (
+                              <button
+                                key={fmt.id}
+                                type="button"
+                                onClick={() => updateScene(idx, { imageFormat: fmt.id })}
+                                className={cn(
+                                  'rounded border px-2 py-0.5 text-[10px] font-semibold',
+                                  (sc.imageFormat ?? 'illustration') === fmt.id
+                                    ? 'border-amber-600 bg-amber-50 text-amber-900'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                                )}
+                              >
+                                {fmt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Ready-to-copy Image / PNG Generation Prompt */}
+                        <div className="space-y-1 rounded-md border border-amber-200 bg-amber-50/50 p-2">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[10px] font-bold text-amber-900">
+                              Prompt Buat {sc.imageFormat === 'png-cutout' ? 'PNG Cutout' : 'Gambar'} (Selaras {brand.shortName})
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopySceneImagePrompt(sc)}
+                              className="inline-flex items-center gap-1 rounded bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-amber-700"
+                            >
+                              {copiedImagePromptId === sc.id ? (
+                                <>
+                                  <Check className="h-3 w-3" /> Tersalin!
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" /> Copy Prompt
+                                </>
+                              )}
+                            </button>
+                          </div>
+                          <p className="line-clamp-3 font-mono text-[9.5px] leading-relaxed text-slate-700">
+                            {getEffectiveImagePrompt(sc)}
+                          </p>
+                        </div>
+
+                        {sc.imageSrc ? (
+                          <SceneImagePreviewChip
+                            src={sc.imageSrc}
+                            onRemove={() => updateScene(idx, { imageSrc: undefined })}
+                          />
+                        ) : null}
+
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={sc.imageSrc ? 'outline' : 'default'}
+                          className="h-7 w-full px-2 text-[10.5px]"
+                          disabled={uploadingIdx === idx}
+                          onClick={() => {
+                            pendingUploadSceneIdxRef.current = idx;
+                            fileRef.current?.click();
+                          }}
+                        >
+                          <Upload className="h-3 w-3" />
+                          {uploadingIdx === idx
+                            ? 'Menyimpan...'
+                            : sc.imageSrc
+                              ? 'Ganti Gambar / PNG Lokal'
+                              : `Upload ${sc.imageFormat === 'png-cutout' ? 'PNG' : 'Gambar'} Lokal (Browser)`}
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

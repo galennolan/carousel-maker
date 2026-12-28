@@ -16,6 +16,14 @@ import { Button } from '@/components/ui/primitives';
 import { cn, generateId, slugify } from '@/lib/utils';
 import type { BrandConfig } from '@/types/studio';
 import embeddingDemoRaw from '../../../../examples/embedding-demo.json';
+import {
+  buildAutoRemotionScene,
+  buildAutoSceneForDocument,
+  inferVisualTypeFromText,
+  type RemotionVisualKind,
+  type SceneImageFormat,
+  type SceneVisualType,
+} from '../core/autoSceneBuilder';
 import { compileVideoTimeline } from '../core/compiler';
 import { parseVideoJson } from '../core/parser';
 import { validateVideoDocument } from '../core/validator';
@@ -53,6 +61,10 @@ interface SceneBriefState {
   title: string;
   discussion: string;
   subtitle: string;
+  visualType: SceneVisualType;
+  remotionKind: RemotionVisualKind;
+  imageFormat: SceneImageFormat;
+  imagePrompt?: string;
   imageSrc?: string;
 }
 
@@ -134,112 +146,6 @@ function createDefaultLayer(type: VideoLayer['type']): VideoLayer {
   }
 }
 
-function buildStarterSceneFromPlan(params: {
-  id: string;
-  index: number;
-  title: string;
-  discussion: string;
-  subtitle?: string;
-  duration: number;
-  imageSrc?: string;
-  width: number;
-  height: number;
-  background: string;
-  accent: string;
-  text: string;
-}): VideoScene {
-  const {
-    id,
-    index,
-    title,
-    discussion,
-    subtitle,
-    duration,
-    imageSrc,
-    width,
-    height,
-    background,
-    accent,
-    text,
-  } = params;
-  const cx = Math.round(width / 2);
-  const layers: VideoLayer[] = [
-    {
-      id: `${id}-tag`,
-      type: 'text',
-      text: `SCENE ${String(index + 1).padStart(2, '0')}`,
-      position: { x: cx, y: Math.round(height * 0.16) },
-      style: {
-        fontSize: 26,
-        fontWeight: 800,
-        color: accent,
-        align: 'center',
-        letterSpacing: 3,
-      },
-      animation: { in: 'blur-reveal', duration: 16, delay: 0 },
-    },
-    {
-      id: `${id}-title`,
-      type: 'text',
-      text: title.trim() || `Scene ${index + 1}`,
-      position: { x: cx, y: Math.round(height * 0.28) },
-      style: {
-        fontSize: 64,
-        fontWeight: 800,
-        color: text,
-        align: 'center',
-        maxWidth: Math.round(width * 0.84),
-      },
-      animation: { in: 'mask-rise', duration: 22, delay: 6 },
-    },
-  ];
-
-  if (imageSrc?.trim()) {
-    layers.push({
-      id: `${id}-img`,
-      type: 'image',
-      mediaType: 'image',
-      src: imageSrc.trim(),
-      position: { x: cx, y: Math.round(height * 0.54) },
-      size: { width: Math.round(width * 0.72), height: Math.round(height * 0.28) },
-      style: { borderRadius: 18, objectFit: 'cover', shadow: true },
-      animation: { in: 'image-reveal', duration: 24, delay: 14 },
-    });
-  }
-
-  layers.push({
-    id: `${id}-body`,
-    type: 'text',
-    text:
-      discussion.trim() ||
-      'Salin Prompt AI di panel kiri untuk menghasilkan visual motion graphics khusus scene ini.',
-    position: { x: cx, y: Math.round(height * (imageSrc?.trim() ? 0.76 : 0.56)) },
-    style: {
-      fontSize: 34,
-      fontWeight: 500,
-      color: text,
-      align: 'center',
-      maxWidth: Math.round(width * 0.82),
-      lineHeight: 1.45,
-    },
-    animation: { in: 'spring-up', duration: 22, delay: 18 },
-  });
-
-  return {
-    id,
-    name: title.trim() || `Scene ${index + 1}`,
-    duration,
-    background,
-    subtitle:
-      subtitle?.trim() ||
-      (discussion.trim()
-        ? discussion.trim().slice(0, 140)
-        : `${title.trim() || `Scene ${index + 1}`} — siap digenerate lewat Prompt AI.`),
-    layers,
-    transition: { type: 'slide-push', duration: 15, direction: 'left' },
-  };
-}
-
 export const VideoDashboard: React.FC<VideoDashboardProps> = ({
   brand,
   onSaveBrand,
@@ -262,10 +168,14 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
   const [sceneBriefs, setSceneBriefs] = useState<Record<string, SceneBriefState>>(() => {
     const initial: Record<string, SceneBriefState> = {};
     DEFAULT_DEMO_DOC.scenes.forEach((s, idx) => {
+      const inferred = inferVisualTypeFromText(s.name || `Scene ${idx + 1}`, s.subtitle || '');
       initial[s.id] = {
         title: s.name || `Scene ${idx + 1}`,
         discussion: s.subtitle || '',
         subtitle: s.subtitle || '',
+        visualType: 'remotion',
+        remotionKind: inferred.remotionKind,
+        imageFormat: inferred.imageFormat,
       };
     });
     return initial;
@@ -327,6 +237,10 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
         discussion: sceneBriefs[sc.id]?.discussion ?? sc.subtitle ?? '',
         subtitle: sceneBriefs[sc.id]?.subtitle ?? sc.subtitle ?? '',
         duration: sc.duration,
+        visualType: sceneBriefs[sc.id]?.visualType ?? 'remotion',
+        remotionKind: sceneBriefs[sc.id]?.remotionKind ?? 'auto',
+        imageFormat: sceneBriefs[sc.id]?.imageFormat ?? 'illustration',
+        imagePrompt: sceneBriefs[sc.id]?.imagePrompt,
         imageSrc: sceneBriefs[sc.id]?.imageSrc,
       })),
     }),
@@ -336,17 +250,21 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
   const handleCompleteSetup = (draft: VideoSetupDraft) => {
     const nextBriefs: Record<string, SceneBriefState> = {};
     const existingById = new Map(validDoc.scenes.map((s) => [s.id, s]));
+    const autoDoneIds = new Set(completedSceneIds);
 
     const builtScenes: VideoScene[] = draft.scenes.map((plan, idx) => {
       nextBriefs[plan.id] = {
         title: plan.title,
         discussion: plan.discussion,
         subtitle: plan.subtitle,
+        visualType: plan.visualType ?? 'remotion',
+        remotionKind: plan.remotionKind ?? 'auto',
+        imageFormat: plan.imageFormat ?? 'illustration',
+        imagePrompt: plan.imagePrompt,
         imageSrc: plan.imageSrc,
       };
 
       const existing = existingById.get(plan.id);
-      // Preserve rich layers if scene already had JSON applied, otherwise build crisp starter scene
       if (existing && completedSceneIds.includes(plan.id)) {
         return {
           ...existing,
@@ -356,19 +274,31 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
           background: draft.background,
         };
       }
-      return buildStarterSceneFromPlan({
+
+      // Auto-build rich Remotion motion graphics directly in-app for 'remotion' scenes,
+      // and ready-to-render showcase frames for 'image' scenes!
+      if (plan.visualType !== 'image' || plan.imageSrc?.trim()) {
+        autoDoneIds.add(plan.id);
+      }
+
+      return buildAutoRemotionScene({
         id: plan.id,
         index: idx,
         title: plan.title,
         discussion: plan.discussion,
         subtitle: plan.subtitle,
         duration: plan.duration,
+        visualType: plan.visualType ?? 'remotion',
+        remotionKind: plan.remotionKind ?? 'auto',
+        imageFormat: plan.imageFormat ?? 'illustration',
         imageSrc: plan.imageSrc,
         width: draft.width,
         height: draft.height,
         background: draft.background,
+        primary: draft.primary,
         accent: draft.accent,
         text: draft.text,
+        animationStyle: draft.animationStyle,
       });
     });
 
@@ -398,6 +328,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
     };
 
     setSceneBriefs(nextBriefs);
+    setCompletedSceneIds(Array.from(autoDoneIds));
     setValidDoc(nextDoc);
     setRawJson(JSON.stringify(nextDoc, null, 2));
     setActiveSceneIndex(0);
@@ -410,8 +341,18 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
         title: activeScene.name || `Scene ${activeSceneIndex + 1}`,
         discussion: activeScene.subtitle ?? '',
         subtitle: activeScene.subtitle ?? '',
+        visualType: 'remotion',
+        remotionKind: 'auto',
+        imageFormat: 'illustration',
       }
-    : { title: '', discussion: '', subtitle: '' };
+    : {
+        title: '',
+        discussion: '',
+        subtitle: '',
+        visualType: 'remotion',
+        remotionKind: 'auto',
+        imageFormat: 'illustration',
+      };
 
   const handleUpdateDocument = useCallback(
     (updater: (doc: MotionVideoDocument) => MotionVideoDocument) => {
@@ -426,15 +367,46 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
     []
   );
 
-  const handleSceneTitleChange = (val: string) => {
+  const updateActiveBrief = (patch: Partial<SceneBriefState>) => {
     if (!activeScene) return;
     setSceneBriefs((prev) => ({
       ...prev,
       [activeScene.id]: {
-        ...(prev[activeScene.id] ?? { discussion: '', subtitle: '' }),
-        title: val,
+        ...(prev[activeScene.id] ?? activeBrief),
+        ...patch,
       },
     }));
+  };
+
+  const rebuildActiveSceneAuto = (override?: Partial<SceneBriefState>) => {
+    if (!activeScene) return;
+    const merged: SceneBriefState = { ...activeBrief, ...override };
+    const rebuilt = buildAutoSceneForDocument({
+      document: validDoc,
+      sceneIndex: activeSceneIndex,
+      title: merged.title,
+      discussion: merged.discussion,
+      subtitle: merged.subtitle || activeScene.subtitle,
+      visualType: merged.visualType,
+      remotionKind: merged.remotionKind,
+      imageFormat: merged.imageFormat,
+      imageSrc: merged.imageSrc,
+    });
+    handleUpdateDocument((prev) => ({
+      ...prev,
+      scenes: prev.scenes.map((s, i) => (i === activeSceneIndex ? rebuilt : s)),
+    }));
+    setSelectedLayerId(rebuilt.layers[0]?.id ?? null);
+    if (merged.visualType === 'remotion' || merged.imageSrc?.trim()) {
+      setCompletedSceneIds((prev) =>
+        prev.includes(activeScene.id) ? prev : [...prev, activeScene.id]
+      );
+    }
+  };
+
+  const handleSceneTitleChange = (val: string) => {
+    if (!activeScene) return;
+    updateActiveBrief({ title: val });
     handleUpdateDocument((prev) => ({
       ...prev,
       scenes: prev.scenes.map((s, i) =>
@@ -445,65 +417,38 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
 
   const handleSceneDiscussionChange = (val: string) => {
     if (!activeScene) return;
-    setSceneBriefs((prev) => ({
-      ...prev,
-      [activeScene.id]: {
-        ...(prev[activeScene.id] ?? { title: activeScene.name ?? '', subtitle: '' }),
-        discussion: val,
-      },
-    }));
+    updateActiveBrief({ discussion: val });
+  };
+
+  const handleSceneVisualTypeChange = (val: SceneVisualType) => {
+    if (!activeScene) return;
+    updateActiveBrief({ visualType: val });
+    rebuildActiveSceneAuto({ visualType: val });
+  };
+
+  const handleSceneRemotionKindChange = (val: RemotionVisualKind) => {
+    if (!activeScene) return;
+    updateActiveBrief({ remotionKind: val });
+    rebuildActiveSceneAuto({ visualType: 'remotion', remotionKind: val });
+  };
+
+  const handleSceneImageFormatChange = (val: SceneImageFormat) => {
+    if (!activeScene) return;
+    updateActiveBrief({ imageFormat: val });
+    rebuildActiveSceneAuto({ visualType: 'image', imageFormat: val });
   };
 
   const handleSceneImageSrcChange = (val: string) => {
     if (!activeScene) return;
     const trimmed = val.trim();
-    setSceneBriefs((prev) => ({
-      ...prev,
-      [activeScene.id]: {
-        ...(prev[activeScene.id] ?? { title: activeScene.name ?? '', discussion: '', subtitle: '' }),
-        imageSrc: trimmed || undefined,
-      },
-    }));
-
-    // Live-sync uploaded local image directly into active scene so it previews & renders immediately!
-    handleUpdateDocument((prev) => ({
-      ...prev,
-      scenes: prev.scenes.map((s, i) => {
-        if (i !== activeSceneIndex) return s;
-        const existingIdx = s.layers.findIndex(
-          (l) => l.type === 'image' && l.mediaType === 'image'
-        );
-        if (!trimmed) {
-          if (existingIdx >= 0 && s.layers.length > 1) {
-            return { ...s, layers: s.layers.filter((_, li) => li !== existingIdx) };
-          }
-          return s;
-        }
-        if (existingIdx >= 0) {
-          return {
-            ...s,
-            layers: s.layers.map((l, li) =>
-              li === existingIdx && l.type === 'image' ? { ...l, src: trimmed } : l
-            ),
-          };
-        }
-        const cx = Math.round(prev.config.width / 2);
-        const newImgLayer: VideoLayer = {
-          id: `${s.id}-img`,
-          type: 'image',
-          mediaType: 'image',
-          src: trimmed,
-          position: { x: cx, y: Math.round(prev.config.height * 0.54) },
-          size: {
-            width: Math.round(prev.config.width * 0.72),
-            height: Math.round(prev.config.height * 0.28),
-          },
-          style: { borderRadius: 18, objectFit: 'cover', shadow: true },
-          animation: { in: 'image-reveal', duration: 24, delay: 10 },
-        };
-        return { ...s, layers: [...s.layers, newImgLayer] };
-      }),
-    }));
+    updateActiveBrief({
+      visualType: trimmed ? 'image' : activeBrief.visualType,
+      imageSrc: trimmed || undefined,
+    });
+    rebuildActiveSceneAuto({
+      visualType: 'image',
+      imageSrc: trimmed || undefined,
+    });
   };
 
   const handleRawJsonChange = useCallback((nextRaw: string) => {
@@ -610,7 +555,14 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
     const insertIdx = activeSceneIndex + 1;
     setSceneBriefs((prev) => ({
       ...prev,
-      [newSceneId]: { title: defaultTitle, discussion: '', subtitle: '' },
+      [newSceneId]: {
+        title: defaultTitle,
+        discussion: '',
+        subtitle: '',
+        visualType: 'remotion',
+        remotionKind: 'auto',
+        imageFormat: 'illustration',
+      },
     }));
     handleUpdateDocument((prev) => {
       const next = [...prev.scenes];
@@ -832,10 +784,18 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
               sceneTitle={activeBrief.title}
               sceneDiscussion={activeBrief.discussion}
               sceneSubtitle={activeBrief.subtitle}
+              sceneVisualType={activeBrief.visualType}
+              sceneRemotionKind={activeBrief.remotionKind}
+              sceneImageFormat={activeBrief.imageFormat}
+              sceneImagePrompt={activeBrief.imagePrompt}
               sceneImageSrc={activeBrief.imageSrc}
               onSceneTitleChange={handleSceneTitleChange}
               onSceneDiscussionChange={handleSceneDiscussionChange}
+              onSceneVisualTypeChange={handleSceneVisualTypeChange}
+              onSceneRemotionKindChange={handleSceneRemotionKindChange}
+              onSceneImageFormatChange={handleSceneImageFormatChange}
               onSceneImageSrcChange={handleSceneImageSrcChange}
+              onAutoBuildScene={() => rebuildActiveSceneAuto()}
               onSelectScene={handleSelectScene}
               onApplySingleScene={handleApplySingleScene}
               onApplyFullDocument={handleApplyFullDocument}

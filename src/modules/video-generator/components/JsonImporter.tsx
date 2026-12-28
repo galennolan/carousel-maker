@@ -17,12 +17,19 @@ import {
   Trash2,
   Upload,
   X,
+  Zap,
 } from 'lucide-react';
-import { Badge, Button, Input, Label, Textarea } from '@/components/ui/primitives';
+import { Badge, Button, Input, Label, Select, Textarea } from '@/components/ui/primitives';
 import { useAssetUrl } from '@/hooks/useAssetUrl';
 import { cn } from '@/lib/utils';
 import { importImageAsset, toAssetRef } from '@/storage/assetManager';
 import type { BrandConfig } from '@/types/studio';
+import {
+  buildImageGenerationPrompt,
+  type RemotionVisualKind,
+  type SceneImageFormat,
+  type SceneVisualType,
+} from '../core/autoSceneBuilder';
 import {
   ANIMATION_STYLE_DESCRIPTIONS,
   generateSceneAiPrompt,
@@ -40,10 +47,18 @@ interface JsonImporterProps {
   sceneTitle: string;
   sceneDiscussion: string;
   sceneSubtitle?: string;
+  sceneVisualType: SceneVisualType;
+  sceneRemotionKind: RemotionVisualKind;
+  sceneImageFormat: SceneImageFormat;
+  sceneImagePrompt?: string;
   sceneImageSrc?: string;
   onSceneTitleChange: (val: string) => void;
   onSceneDiscussionChange: (val: string) => void;
+  onSceneVisualTypeChange: (val: SceneVisualType) => void;
+  onSceneRemotionKindChange: (val: RemotionVisualKind) => void;
+  onSceneImageFormatChange: (val: SceneImageFormat) => void;
   onSceneImageSrcChange: (val: string) => void;
+  onAutoBuildScene: () => void;
   onSelectScene: (idx: number, seekPlayer?: boolean) => void;
   onApplySingleScene: (scene: VideoScene, subtitleText?: string, advanceNext?: boolean) => void;
   onApplyFullDocument: (doc: MotionVideoDocument) => void;
@@ -62,10 +77,18 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
   sceneTitle,
   sceneDiscussion,
   sceneSubtitle,
+  sceneVisualType,
+  sceneRemotionKind,
+  sceneImageFormat,
+  sceneImagePrompt,
   sceneImageSrc,
   onSceneTitleChange,
   onSceneDiscussionChange,
+  onSceneVisualTypeChange,
+  onSceneRemotionKindChange,
+  onSceneImageFormatChange,
   onSceneImageSrcChange,
+  onAutoBuildScene,
   onSelectScene,
   onApplySingleScene,
   onApplyFullDocument,
@@ -79,7 +102,10 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
   const imageUploadRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<'per-scene' | 'full-json'>('per-scene');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [copiedImgPrompt, setCopiedImgPrompt] = useState(false);
+  const [autoBuiltFlash, setAutoBuiltFlash] = useState(false);
   const [showFullPrompt, setShowFullPrompt] = useState(false);
+  const [showAiJsonOverride, setShowAiJsonOverride] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [sceneJsonInput, setSceneJsonInput] = useState('');
   const [sceneResult, setSceneResult] = useState<SingleSceneParseResult | null>(null);
@@ -138,6 +164,63 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
       brand,
     ]
   );
+
+  const aspectLabel =
+    doc.config.width === doc.config.height
+      ? '1:1 Feed'
+      : doc.config.width > doc.config.height
+        ? '16:9 YouTube'
+        : '9:16 Reels/TikTok';
+
+  const generatedImagePrompt = useMemo(
+    () =>
+      buildImageGenerationPrompt({
+        sceneTitle,
+        sceneDiscussion,
+        imageFormat: sceneImageFormat,
+        aspectRatioLabel: aspectLabel,
+        animationStyle: doc.config.animationStyle ?? 'tech-dynamic',
+        customHint: sceneImagePrompt,
+        brand: {
+          institutionName: brand.institutionName,
+          shortName: brand.shortName,
+          tagline: brand.tagline,
+          primaryColor: brand.primaryColor,
+          accentColor: brand.accentColor,
+          secondaryColor: brand.secondaryColor,
+        },
+      }),
+    [
+      sceneTitle,
+      sceneDiscussion,
+      sceneImageFormat,
+      aspectLabel,
+      doc.config.animationStyle,
+      sceneImagePrompt,
+      brand,
+    ]
+  );
+
+  const handleCopyImagePrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(generatedImagePrompt);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = generatedImagePrompt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setCopiedImgPrompt(true);
+    window.setTimeout(() => setCopiedImgPrompt(false), 2000);
+  };
+
+  const handleTriggerAutoBuild = () => {
+    onAutoBuildScene();
+    setAutoBuiltFlash(true);
+    window.setTimeout(() => setAutoBuiltFlash(false), 1800);
+  };
 
   const handleUploadSceneImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -314,203 +397,354 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
             />
           </div>
 
-          <div className="space-y-1.5">
-            <input
-              ref={imageUploadRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/svg+xml"
-              className="hidden"
-              onChange={handleUploadSceneImage}
-            />
-            {sceneImageSrc ? (
-              <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 p-1.5">
-                {sceneImgPreviewUrl ? (
-                  <img
-                    src={sceneImgPreviewUrl}
-                    alt="Gambar scene"
-                    className="h-9 w-9 flex-shrink-0 rounded object-cover ring-1 ring-slate-200"
-                  />
-                ) : (
-                  <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded bg-slate-200 text-slate-500">
-                    <ImageIcon className="h-4 w-4" />
-                  </div>
+          {/* Dual Visual Type Switcher */}
+          <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2">
+            <div className="grid grid-cols-2 gap-1 rounded-md bg-slate-200/70 p-0.5">
+              <button
+                type="button"
+                onClick={() => onSceneVisualTypeChange('remotion')}
+                className={cn(
+                  'inline-flex items-center justify-center gap-1 rounded py-1 text-[10.5px] font-bold transition-colors',
+                  sceneVisualType !== 'image'
+                    ? 'bg-ubsi-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
                 )}
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[10px] font-bold text-emerald-900">
-                    {isAssetImg ? 'Gambar Lokal Browser' : sceneImageSrc}
-                  </div>
-                  <div className="truncate font-mono text-[9.5px] text-emerald-700">
-                    {sceneImageSrc}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onSceneImageSrcChange('')}
-                  title="Hapus gambar"
-                  className="rounded p-1 text-emerald-700 hover:bg-red-50 hover:text-red-600"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ) : null}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-7 w-full text-[11px]"
-              disabled={uploadingImg}
-              onClick={() => imageUploadRef.current?.click()}
-            >
-              <Upload className="h-3 w-3 text-ubsi-600" />
-              {uploadingImg
-                ? 'Menyimpan gambar lokal...'
-                : sceneImageSrc
-                  ? 'Ganti Gambar Lokal Scene'
-                  : 'Upload Gambar Lokal (Browser)'}
-            </Button>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setShowFullPrompt((v) => !v)}
-              className="text-[10.5px] font-semibold text-ubsi-700 hover:underline"
-            >
-              {showFullPrompt ? 'Sembunyikan Prompt' : 'Lihat Prompt Scene'}
-            </button>
-            <span className="text-[10px] text-slate-400">
-              {generatedScenePrompt.length} kar
-            </span>
-          </div>
-
-          {showFullPrompt ? (
-            <pre className="max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-slate-50 p-2 font-mono text-[10px] leading-relaxed text-slate-700">
-              {generatedScenePrompt}
-            </pre>
-          ) : null}
-
-          <Button size="sm" className="h-8 w-full text-xs" onClick={handleCopyScenePrompt}>
-            {copiedPrompt ? (
-              <>
-                <Check className="h-3.5 w-3.5" />
-                Prompt Scene {sceneNum} Tersalin!
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                1. Copy Prompt Scene {sceneNum}
-              </>
-            )}
-          </Button>
-
-          {/* Paste Single-Scene JSON */}
-          <div className="space-y-1.5 border-t border-slate-200 pt-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-slate-700">
-                2. Paste JSON Scene {sceneNum}
-              </span>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={handlePasteSceneJson}
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-medium text-slate-600 hover:bg-slate-100"
-                >
-                  <ClipboardPaste className="h-3 w-3" />
-                  Paste
-                </button>
-                {sceneJsonInput ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSceneJsonInput('');
-                      setSceneResult(null);
-                    }}
-                    className="rounded p-0.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                ) : null}
-              </div>
+              >
+                <Zap className="h-3 w-3" />
+                Remotion (Auto)
+              </button>
+              <button
+                type="button"
+                onClick={() => onSceneVisualTypeChange('image')}
+                className={cn(
+                  'inline-flex items-center justify-center gap-1 rounded py-1 text-[10.5px] font-bold transition-colors',
+                  sceneVisualType === 'image'
+                    ? 'bg-amber-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                )}
+              >
+                <ImageIcon className="h-3 w-3" />
+                Gambar / PNG
+              </button>
             </div>
 
-            <Textarea
-              rows={3}
-              value={sceneJsonInput}
-              onChange={(e) => {
-                setSceneJsonInput(e.target.value);
-                if (sceneResult) setSceneResult(null);
-              }}
-              placeholder={`Tempel JSON Scene ${sceneNum} dari ChatGPT/Gemini/Claude di sini...`}
-              className="min-h-[64px] font-mono text-[10.5px]"
-            />
+            {sceneVisualType !== 'image' ? (
+              /* TYPE 1: REMOTION AUTO-BUILD DIRECTLY IN APP */
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10.5px] font-semibold text-slate-600">Visual:</span>
+                  <Select
+                    value={sceneRemotionKind}
+                    onChange={(e) =>
+                      onSceneRemotionKindChange(e.target.value as RemotionVisualKind)
+                    }
+                    className="h-7 flex-1 bg-white text-[11px]"
+                  >
+                    <option value="auto">Auto Deteksi dari Pembahasan</option>
+                    <option value="diagram">Diagram Alur (Node &amp; Arrow)</option>
+                    <option value="chart">Grafik / Chart Perbandingan</option>
+                    <option value="code">Code Editor / Terminal</option>
+                    <option value="typography">Kinetic Teks + Ikon</option>
+                  </Select>
+                </div>
 
-            <div className="grid grid-cols-1 gap-1.5">
-              {hasNextScene ? (
                 <Button
+                  type="button"
                   size="sm"
-                  variant="default"
                   className="h-8 w-full text-xs"
-                  disabled={!sceneJsonInput.trim()}
-                  onClick={() => handleApplySceneJson(true)}
+                  onClick={handleTriggerAutoBuild}
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Terapkan &amp; Lanjut Scene {String(activeSceneIndex + 2).padStart(2, '0')}
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  {autoBuiltFlash ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      Scene {sceneNum} Dikerjakan oleh Remotion!
+                    </>
+                  ) : (
+                    <>
+                      <Zap className="h-3.5 w-3.5" />
+                      Kerjakan Otomatis via Remotion
+                    </>
+                  )}
                 </Button>
+                <p className="text-[10px] leading-snug text-slate-500">
+                  App langsung merakit visual motion graphics selaras brand{' '}
+                  <strong>{brand.shortName}</strong>.
+                </p>
+              </div>
+            ) : (
+              /* TYPE 2: IMAGE / PNG — READY-TO-COPY PROMPT + LOCAL BROWSER UPLOAD */
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-1">
+                  {(
+                    [
+                      { id: 'illustration', label: 'Ilustrasi / Foto' },
+                      { id: 'png-cutout', label: 'PNG Transparan' },
+                    ] as const
+                  ).map((fmt) => (
+                    <button
+                      key={fmt.id}
+                      type="button"
+                      onClick={() => onSceneImageFormatChange(fmt.id)}
+                      className={cn(
+                        'rounded border py-1 text-[10px] font-bold',
+                        sceneImageFormat === fmt.id
+                          ? 'border-amber-600 bg-amber-50 text-amber-900'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      )}
+                    >
+                      {fmt.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Ready-to-copy Image Prompt */}
+                <div className="space-y-1 rounded-md border border-amber-200 bg-amber-50/70 p-2">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] font-bold text-amber-900">
+                      1. Prompt Buat {sceneImageFormat === 'png-cutout' ? 'PNG' : 'Gambar'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyImagePrompt()}
+                      className="inline-flex items-center gap-1 rounded bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-amber-700"
+                    >
+                      {copiedImgPrompt ? (
+                        <>
+                          <Check className="h-3 w-3" /> Tersalin!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" /> Copy Prompt
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <p className="max-h-20 overflow-y-auto whitespace-pre-wrap font-mono text-[9.5px] leading-relaxed text-slate-700">
+                    {generatedImagePrompt}
+                  </p>
+                </div>
+
+                <input
+                  ref={imageUploadRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  className="hidden"
+                  onChange={handleUploadSceneImage}
+                />
+
+                {sceneImageSrc ? (
+                  <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 p-1.5">
+                    {sceneImgPreviewUrl ? (
+                      <img
+                        src={sceneImgPreviewUrl}
+                        alt="Gambar scene"
+                        className="h-9 w-9 flex-shrink-0 rounded object-cover ring-1 ring-slate-200"
+                      />
+                    ) : (
+                      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded bg-slate-200 text-slate-500">
+                        <ImageIcon className="h-4 w-4" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[10px] font-bold text-emerald-900">
+                        {isAssetImg ? 'Siap Render di Browser' : sceneImageSrc}
+                      </div>
+                      <div className="truncate font-mono text-[9.5px] text-emerald-700">
+                        {sceneImageSrc}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onSceneImageSrcChange('')}
+                      title="Hapus gambar"
+                      className="rounded p-1 text-emerald-700 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : null}
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={sceneImageSrc ? 'outline' : 'default'}
+                  className="h-8 w-full text-xs"
+                  disabled={uploadingImg}
+                  onClick={() => imageUploadRef.current?.click()}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  {uploadingImg
+                    ? 'Menyimpan gambar lokal...'
+                    : sceneImageSrc
+                      ? 'Ganti Gambar / PNG Lokal'
+                      : `2. Upload ${sceneImageFormat === 'png-cutout' ? 'PNG' : 'Gambar'} Lokal`}
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {/* Optional Advanced AI JSON Override (Collapsible so UI stays clean!) */}
+          <div className="border-t border-slate-200 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowAiJsonOverride((v) => !v)}
+              className="flex w-full items-center justify-between text-[11px] font-semibold text-ubsi-700 hover:underline"
+            >
+              <span>Opsional: Custom Scene via AI Prompt → JSON</span>
+              <span>{showAiJsonOverride ? 'Tutup' : 'Buka'}</span>
+            </button>
+          </div>
+
+          {showAiJsonOverride ? (
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/50 p-2">
+              <div className="flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setShowFullPrompt((v) => !v)}
+                  className="text-[10.5px] font-semibold text-ubsi-700 hover:underline"
+                >
+                  {showFullPrompt ? 'Sembunyikan Prompt' : 'Lihat Prompt Scene JSON'}
+                </button>
+                <span className="text-[10px] text-slate-400">
+                  {generatedScenePrompt.length} kar
+                </span>
+              </div>
+
+              {showFullPrompt ? (
+                <pre className="max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-white p-2 font-mono text-[10px] leading-relaxed text-slate-700">
+                  {generatedScenePrompt}
+                </pre>
               ) : null}
 
               <Button
                 size="sm"
-                variant={hasNextScene ? 'outline' : 'default'}
-                className="h-7 w-full text-[11px]"
-                disabled={!sceneJsonInput.trim()}
-                onClick={() => handleApplySceneJson(false)}
+                variant="outline"
+                className="h-7 w-full bg-white text-[11px]"
+                onClick={handleCopyScenePrompt}
               >
-                Terapkan ke Scene {sceneNum} Saja
+                {copiedPrompt ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    Prompt JSON Scene {sceneNum} Tersalin!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy Prompt JSON Scene {sceneNum}
+                  </>
+                )}
               </Button>
-            </div>
 
-            {/* Quick Prev / Next Scene Navigation */}
-            <div className="flex items-center justify-between pt-1">
-              <button
-                type="button"
-                disabled={activeSceneIndex <= 0}
-                onClick={() => onSelectScene(activeSceneIndex - 1, true)}
-                className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-600 hover:text-ubsi-700 disabled:opacity-35"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-                Scene Prev
-              </button>
-              <button
-                type="button"
-                disabled={!hasNextScene}
-                onClick={() => onSelectScene(activeSceneIndex + 1, true)}
-                className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-ubsi-700 hover:underline disabled:opacity-35"
-              >
-                Lanjut Scene Next
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            {sceneResult && !sceneResult.valid ? (
-              <div className="space-y-0.5 rounded-lg border border-red-200 bg-red-50 p-2 text-[10.5px] text-red-800">
-                <div className="font-bold">JSON Scene tidak valid:</div>
-                {sceneResult.errors.slice(0, 4).map((e, i) => (
-                  <div key={i}>
-                    <span className="font-mono font-semibold">[{e.path}]</span> {e.message}
+              {/* Paste Single-Scene JSON */}
+              <div className="space-y-1.5 border-t border-slate-200 pt-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] font-semibold text-slate-700">
+                    Paste JSON Scene {sceneNum}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={handlePasteSceneJson}
+                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-medium text-slate-600 hover:bg-slate-100"
+                    >
+                      <ClipboardPaste className="h-3 w-3" />
+                      Paste
+                    </button>
+                    {sceneJsonInput ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSceneJsonInput('');
+                          setSceneResult(null);
+                        }}
+                        className="rounded p-0.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    ) : null}
                   </div>
-                ))}
-              </div>
-            ) : null}
+                </div>
 
-            {sceneResult && sceneResult.valid ? (
-              <div className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-[10.5px] font-semibold text-emerald-800">
-                <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-emerald-600" />
-                {sceneResult.fullDocument
-                  ? `Seluruh video (${sceneResult.fullDocument.scenes.length} scene) diperbarui!`
-                  : `Scene ${sceneNum} diperbarui (${sceneResult.scene?.layers.length ?? 0} layer)!`}
+                <Textarea
+                  rows={3}
+                  value={sceneJsonInput}
+                  onChange={(e) => {
+                    setSceneJsonInput(e.target.value);
+                    if (sceneResult) setSceneResult(null);
+                  }}
+                  placeholder={`Tempel JSON Scene ${sceneNum} dari ChatGPT/Gemini/Claude di sini...`}
+                  className="min-h-[60px] bg-white font-mono text-[10.5px]"
+                />
+
+                <div className="grid grid-cols-1 gap-1.5">
+                  {hasNextScene ? (
+                    <Button
+                      size="sm"
+                      variant="default"
+                      className="h-7 w-full text-[11px]"
+                      disabled={!sceneJsonInput.trim()}
+                      onClick={() => handleApplySceneJson(true)}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Terapkan &amp; Lanjut Scene {String(activeSceneIndex + 2).padStart(2, '0')}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  ) : null}
+
+                  <Button
+                    size="sm"
+                    variant={hasNextScene ? 'outline' : 'default'}
+                    className="h-7 w-full text-[11px]"
+                    disabled={!sceneJsonInput.trim()}
+                    onClick={() => handleApplySceneJson(false)}
+                  >
+                    Terapkan ke Scene {sceneNum} Saja
+                  </Button>
+                </div>
+
+                {sceneResult && !sceneResult.valid ? (
+                  <div className="space-y-0.5 rounded-lg border border-red-200 bg-red-50 p-2 text-[10.5px] text-red-800">
+                    <div className="font-bold">JSON Scene tidak valid:</div>
+                    {sceneResult.errors.slice(0, 4).map((e, i) => (
+                      <div key={i}>
+                        <span className="font-mono font-semibold">[{e.path}]</span> {e.message}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                {sceneResult && sceneResult.valid ? (
+                  <div className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-[10.5px] font-semibold text-emerald-800">
+                    <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-emerald-600" />
+                    {sceneResult.fullDocument
+                      ? `Seluruh video (${sceneResult.fullDocument.scenes.length} scene) diperbarui!`
+                      : `Scene ${sceneNum} diperbarui (${sceneResult.scene?.layers.length ?? 0} layer)!`}
+                  </div>
+                ) : null}
               </div>
-            ) : null}
+            </div>
+          ) : null}
+
+          {/* Quick Prev / Next Scene Navigation */}
+          <div className="flex items-center justify-between pt-0.5">
+            <button
+              type="button"
+              disabled={activeSceneIndex <= 0}
+              onClick={() => onSelectScene(activeSceneIndex - 1, true)}
+              className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-600 hover:text-ubsi-700 disabled:opacity-35"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Scene Prev
+            </button>
+            <button
+              type="button"
+              disabled={!hasNextScene}
+              onClick={() => onSelectScene(activeSceneIndex + 1, true)}
+              className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-ubsi-700 hover:underline disabled:opacity-35"
+            >
+              Lanjut Scene Next
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       ) : (
