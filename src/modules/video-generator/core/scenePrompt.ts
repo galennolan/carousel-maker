@@ -466,7 +466,7 @@ export function generateSceneAiPrompt(params: {
     ``,
     `ATURAN WAJIB:`,
     `1. Output WAJIB HANYA 1 objek JSON scene valid (tanpa teks penjelasan di luar JSON).`,
-    `2. Jaga posisi aman Y antara 200 s/d ${doc.config.height - 300} agar tidak bertabrakan dengan karaoke subtitle di bawah!`,
+    `2. Jaga posisi aman Y antara 200 s/d ${doc.config.height > doc.config.width ? doc.config.height - 470 : doc.config.height - 230} agar tidak bertabrakan dengan header brand di atas maupun karaoke subtitle (Reels/TikTok Safe Zone) di bawah!`,
     `3. Beri variasi delay bertahap (stagger: 0, 6, 14, 24 frame) agar animasi mengalir dinamis.`,
     `4. WAJIB sertakan field "subtitle" (1 kalimat jelas 8-15 kata) yang otomatis akan tampil sebagai karaoke subtitle tersinkron pada scene ini.`,
     `5. Jangan gunakan URL eksternal (http/https). Semua ID layer harus unik.`,

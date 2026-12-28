@@ -3,7 +3,7 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import '@fontsource/inter/800.css';
-import React, { useContext, useMemo } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import {
   AbsoluteFill,
   Audio,
@@ -17,6 +17,42 @@ import { compileVideoTimeline } from '../core/compiler';
 import type { MotionVideoDocument } from '../schemas/video.schema';
 import { VideoRuntimeContext } from './assetContext';
 import { SceneRenderer } from './SceneRenderer';
+
+/**
+ * Plays either a browser-uploaded IndexedDB audio asset (`asset:<id>`) or a static public/ audio file.
+ */
+const ResolvedLocalAudio: React.FC<{
+  src: string;
+  volume?: number;
+  loop?: boolean;
+}> = ({ src, volume = 1, loop = false }) => {
+  const runtime = useContext(VideoRuntimeContext);
+  const isIndexedDb = src.startsWith('asset:');
+  const assetId = isIndexedDb ? src.slice(6) : null;
+  const overrideUrl = assetId ? runtime.assetOverrides?.[assetId] : undefined;
+  const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isIndexedDb || overrideUrl || !runtime.resolveAssetRef) {
+      setResolvedUrl(null);
+      return;
+    }
+    let alive = true;
+    void runtime.resolveAssetRef(src).then((url) => {
+      if (alive) setResolvedUrl(url);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [isIndexedDb, overrideUrl, runtime, src]);
+
+  const finalSrc = isIndexedDb
+    ? overrideUrl || resolvedUrl || ''
+    : staticFile(src);
+
+  if (!finalSrc) return null;
+  return <Audio src={finalSrc} volume={volume} loop={loop} />;
+};
 
 function isBgLightHex(hex?: string): boolean {
   if (!hex) return false;
@@ -36,7 +72,7 @@ export const MotionVideoComposition: React.FC<MotionVideoCompositionProps> = ({
   document: doc,
 }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps, durationInFrames, width, height } = useVideoConfig();
   const runtime = useContext(VideoRuntimeContext);
 
   const timeline = useMemo(() => compileVideoTimeline(doc), [doc]);
@@ -76,20 +112,20 @@ export const MotionVideoComposition: React.FC<MotionVideoCompositionProps> = ({
         fontFamily: `"${doc.theme.font}", Inter, system-ui, sans-serif`,
       }}
     >
-      {/* Optional Local Background Music */}
+      {/* Optional Local Background Music (supports both browser-uploaded MP3 & static public/ files) */}
       {doc.audio?.bgm?.src ? (
-        <Audio
-          src={staticFile(doc.audio.bgm.src)}
+        <ResolvedLocalAudio
+          src={doc.audio.bgm.src}
           volume={doc.audio.bgm.volume ?? 0.35}
           loop={doc.audio.bgm.loop ?? true}
         />
       ) : null}
 
-      {/* Optional Local Voiceover */}
+      {/* Optional Local Voiceover (supports both browser-uploaded MP3 & static public/ files) */}
       {doc.audio?.voiceover?.src ? (
         <Sequence from={voStartFrame}>
-          <Audio
-            src={staticFile(doc.audio.voiceover.src)}
+          <ResolvedLocalAudio
+            src={doc.audio.voiceover.src}
             volume={doc.audio.voiceover.volume ?? 0.9}
           />
         </Sequence>
@@ -112,14 +148,14 @@ export const MotionVideoComposition: React.FC<MotionVideoCompositionProps> = ({
         ))}
       </Series>
 
-      {/* Legacy Root Subtitles Fallback (only when scene.subtitle is not set) */}
+      {/* Legacy Root Subtitles Fallback (Reels/TikTok Safe Zone) */}
       {activeLegacySubtitle ? (
         <div
           style={{
             position: 'absolute',
-            left: 56,
-            right: 56,
-            bottom: 72,
+            left: height > width ? 52 : 56,
+            right: height > width ? 120 : 56,
+            bottom: height > width ? Math.round(height * 0.19) : 84,
             display: 'flex',
             justifyContent: 'center',
             pointerEvents: 'none',

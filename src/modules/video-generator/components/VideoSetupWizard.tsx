@@ -10,6 +10,8 @@ import {
   FileJson,
   Film,
   Image as ImageIcon,
+  Mic,
+  Music,
   Palette,
   Play,
   Plus,
@@ -23,7 +25,7 @@ import {
 import { Badge, Button, Card, Input, Label, Select, Textarea } from '@/components/ui/primitives';
 import { useAssetUrl } from '@/hooks/useAssetUrl';
 import { cn, generateId } from '@/lib/utils';
-import { importImageAsset, toAssetRef } from '@/storage/assetManager';
+import { importAudioAsset, importImageAsset, toAssetRef } from '@/storage/assetManager';
 import {
   applyBrandPreset,
   BRAND_PRESETS,
@@ -32,6 +34,7 @@ import {
 } from '@/types/studio';
 import {
   buildImageGenerationPrompt,
+  getImageSlotSpec,
   type RemotionVisualKind,
   type SceneImageFormat,
   type SceneVisualType,
@@ -42,6 +45,11 @@ import {
   parseOutlineJson,
   type VideoOutlineParseResult,
 } from '../core/scenePrompt';
+import {
+  generateVoiceoverGuidePrompt,
+  VOICEOVER_TONES,
+  type VoiceoverTone,
+} from '../core/voiceoverPrompt';
 import {
   ANIMATION_STYLES,
   type AnimationStyleId,
@@ -156,6 +164,8 @@ export interface VideoSetupDraft {
   accent: string;
   text: string;
   font: string;
+  voiceoverSrc?: string;
+  bgmSrc?: string;
   scenes: ScenePlanItem[];
 }
 
@@ -225,8 +235,13 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
   const [outlineResult, setOutlineResult] = useState<VideoOutlineParseResult | null>(null);
 
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
+  const [uploadingAudioSlot, setUploadingAudioSlot] = useState<'voiceover' | 'bgm' | null>(null);
+  const [voiceTone, setVoiceTone] = useState<VoiceoverTone>('energetic');
+  const [copiedVoMode, setCopiedVoMode] = useState<'script' | 'full' | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const audioFileRef = useRef<HTMLInputElement>(null);
   const pendingUploadSceneIdxRef = useRef<number>(0);
+  const pendingAudioSlotRef = useRef<'voiceover' | 'bgm'>('voiceover');
 
   const uploadedLogoUrl = useAssetUrl(brand.logoAssetId, 'thumbnail');
   const defaultLogo = resolveBrandDefaultLogo(brand);
@@ -333,6 +348,8 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
       sceneDiscussion: sc.discussion,
       imageFormat: sc.imageFormat ?? 'illustration',
       aspectRatioLabel: aspectLabel,
+      canvasWidth: draft.width,
+      canvasHeight: draft.height,
       animationStyle: draft.animationStyle,
       customHint: sc.imagePrompt,
       brand: {
@@ -344,6 +361,81 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
         secondaryColor: brand.secondaryColor,
       },
     });
+
+  const voGuide = useMemo(
+    () =>
+      generateVoiceoverGuidePrompt({
+        document: {
+          version: '1.0',
+          meta: { title: draft.title || 'Motion Video', category: 'education', description: '' },
+          config: {
+            width: draft.width,
+            height: draft.height,
+            fps: draft.fps,
+            background: draft.background,
+            animationStyle: draft.animationStyle,
+            subtitleStyle: draft.subtitleStyle,
+            showBrandOverlay: draft.showBrandOverlay,
+          },
+          theme: {
+            font: draft.font,
+            primary: draft.primary,
+            accent: draft.accent,
+            text: draft.text,
+          },
+          scenes: draft.scenes.map((sc) => ({
+            id: sc.id,
+            name: sc.title,
+            duration: sc.duration,
+            subtitle: sc.subtitle,
+            layers: [],
+          })),
+          output: { format: 'mp4', codec: 'h264' },
+        },
+        brand: {
+          institutionName: brand.institutionName,
+          shortName: brand.shortName,
+          tagline: brand.tagline,
+        },
+        tone: voiceTone,
+      }),
+    [draft, brand, voiceTone]
+  );
+
+  const handleCopyWizardVoiceover = async (mode: 'script' | 'full') => {
+    const text = mode === 'script' ? voGuide.cleanScript : voGuide.fullPrompt;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setCopiedVoMode(mode);
+    window.setTimeout(() => setCopiedVoMode(null), 2000);
+  };
+
+  const handleUploadWizardAudio = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const slot = pendingAudioSlotRef.current;
+    setUploadingAudioSlot(slot);
+    try {
+      const asset = await importAudioAsset(file);
+      const ref = toAssetRef(asset.id);
+      setDraft((prev) =>
+        slot === 'voiceover' ? { ...prev, voiceoverSrc: ref } : { ...prev, bgmSrc: ref }
+      );
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Gagal menyimpan file audio MP3 lokal.');
+    } finally {
+      setUploadingAudioSlot(null);
+      if (audioFileRef.current) audioFileRef.current.value = '';
+    }
+  };
 
   const handleCopySceneImagePrompt = async (sc: ScenePlanItem) => {
     const text = getEffectiveImagePrompt(sc);
@@ -1095,11 +1187,18 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
                           </div>
                         </div>
 
-                        {/* Ready-to-copy Image / PNG Generation Prompt */}
+                        {/* Ready-to-copy Image / PNG Generation Prompt (Strict Size) */}
                         <div className="space-y-1 rounded-md border border-amber-200 bg-amber-50/50 p-2">
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-[10px] font-bold text-amber-900">
-                              Prompt Buat {sc.imageFormat === 'png-cutout' ? 'PNG Cutout' : 'Gambar'} (Selaras {brand.shortName})
+                              {(() => {
+                                const slot = getImageSlotSpec(
+                                  draft.width,
+                                  draft.height,
+                                  sc.imageFormat ?? 'illustration'
+                                );
+                                return `Prompt Strict (${slot.aspectLabel} • ${slot.pixelLabel})`;
+                              })()}
                             </span>
                             <button
                               type="button"
@@ -1152,6 +1251,104 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
                   </div>
                 </div>
               ))}
+            </div>
+
+            {/* Voiceover Guide & Browser MP3 Upload Bar */}
+            <div className="space-y-3 rounded-xl border border-ubsi-200 bg-ubsi-50/40 p-3.5">
+              <input
+                ref={audioFileRef}
+                type="file"
+                accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg,.mp3,.wav,.m4a,.ogg"
+                className="hidden"
+                onChange={handleUploadWizardAudio}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-ubsi-900">
+                  <Mic className="h-4 w-4 text-ubsi-600" />
+                  Audio &amp; Acuan Voiceover MP3 ({voGuide.totalDurationSec.toFixed(0)} dtk •{' '}
+                  {voGuide.wordCount} kata)
+                </div>
+                <Select
+                  value={voiceTone}
+                  onChange={(e) => setVoiceTone(e.target.value as VoiceoverTone)}
+                  className="h-7 w-48 bg-white text-[11px]"
+                >
+                  {VOICEOVER_TONES.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      Gaya: {t.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <p className="text-[11px] text-slate-600">
+                Agar video tidak sepi, salin <strong>Naskah TTS / Acuan Voiceover</strong> untuk
+                dibuat jadi <strong>.mp3</strong> (ElevenLabs, Gemini TTS, CapCut, dll.), lalu
+                upload langsung di browser. Audio otomatis ikut ter-render ke video!
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 bg-white text-xs"
+                  onClick={() => void handleCopyWizardVoiceover('script')}
+                >
+                  {copiedVoMode === 'script' ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" /> Naskah TTS Tersalin!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" /> Copy Naskah TTS
+                    </>
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 bg-white text-xs"
+                  onClick={() => void handleCopyWizardVoiceover('full')}
+                >
+                  {copiedVoMode === 'full' ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" /> Acuan Lengkap Tersalin!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" /> Copy Acuan Lengkap + Timecode
+                    </>
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={draft.voiceoverSrc ? 'secondary' : 'default'}
+                  className="h-8 text-xs"
+                  disabled={uploadingAudioSlot === 'voiceover'}
+                  onClick={() => {
+                    pendingAudioSlotRef.current = 'voiceover';
+                    audioFileRef.current?.click();
+                  }}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  {draft.voiceoverSrc ? 'Voiceover MP3 Terpasang ✓' : 'Upload Voiceover (.mp3)'}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={draft.bgmSrc ? 'secondary' : 'outline'}
+                  className="h-8 bg-white text-xs"
+                  disabled={uploadingAudioSlot === 'bgm'}
+                  onClick={() => {
+                    pendingAudioSlotRef.current = 'bgm';
+                    audioFileRef.current?.click();
+                  }}
+                >
+                  <Music className="h-3.5 w-3.5" />
+                  {draft.bgmSrc ? 'BGM MP3 Terpasang ✓' : 'Upload BGM (.mp3)'}
+                </Button>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4">

@@ -232,6 +232,8 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
       accent: validDoc.theme.accent,
       text: validDoc.theme.text,
       font: validDoc.theme.font,
+      voiceoverSrc: validDoc.audio?.voiceover?.src,
+      bgmSrc: validDoc.audio?.bgm?.src,
       scenes: validDoc.scenes.map((sc, idx) => ({
         id: sc.id,
         title: sceneBriefs[sc.id]?.title ?? sc.name ?? `Scene ${idx + 1}`,
@@ -323,6 +325,23 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
         primary: draft.primary,
         accent: draft.accent,
         text: draft.text,
+      },
+      audio: {
+        ...(validDoc.audio ?? {}),
+        voiceover: draft.voiceoverSrc
+          ? {
+              src: draft.voiceoverSrc,
+              volume: validDoc.audio?.voiceover?.volume ?? 0.95,
+              startSec: validDoc.audio?.voiceover?.startSec ?? 0,
+            }
+          : validDoc.audio?.voiceover,
+        bgm: draft.bgmSrc
+          ? {
+              src: draft.bgmSrc,
+              volume: validDoc.audio?.bgm?.volume ?? 0.25,
+              loop: true,
+            }
+          : validDoc.audio?.bgm,
       },
       scenes: builtScenes,
     };

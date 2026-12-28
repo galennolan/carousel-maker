@@ -34,25 +34,49 @@ function nextAnimationFrame(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
 
-function pickSupportedMimeType(): { mimeType: string; ext: 'mp4' | 'webm' } {
+function pickSupportedMimeType(hasAudio: boolean): { mimeType: string; ext: 'mp4' | 'webm' } {
   if (typeof MediaRecorder === 'undefined') {
     throw new Error('Browser Anda tidak mendukung MediaRecorder API. Gunakan Chrome atau Edge terbaru.');
   }
-  const candidates: Array<{ mimeType: string; ext: 'mp4' | 'webm' }> = [
-    { mimeType: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
-    { mimeType: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
-    { mimeType: 'video/mp4', ext: 'mp4' },
-    { mimeType: 'video/webm;codecs=vp9,opus', ext: 'webm' },
-    { mimeType: 'video/webm;codecs=vp9', ext: 'webm' },
-    { mimeType: 'video/webm;codecs=vp8', ext: 'webm' },
-    { mimeType: 'video/webm', ext: 'webm' },
-  ];
+  const candidates: Array<{ mimeType: string; ext: 'mp4' | 'webm' }> = hasAudio
+    ? [
+        { mimeType: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+        { mimeType: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+        { mimeType: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+        { mimeType: 'video/mp4', ext: 'mp4' },
+        { mimeType: 'video/webm', ext: 'webm' },
+      ]
+    : [
+        { mimeType: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+        { mimeType: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
+        { mimeType: 'video/mp4', ext: 'mp4' },
+        { mimeType: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+        { mimeType: 'video/webm;codecs=vp9', ext: 'webm' },
+        { mimeType: 'video/webm;codecs=vp8', ext: 'webm' },
+        { mimeType: 'video/webm', ext: 'webm' },
+      ];
   for (const c of candidates) {
     if (MediaRecorder.isTypeSupported(c.mimeType)) {
       return c;
     }
   }
   return { mimeType: '', ext: 'webm' };
+}
+
+async function loadAudioArrayBuffer(src: string): Promise<ArrayBuffer | null> {
+  try {
+    const assetId = extractAssetId(src);
+    if (assetId) {
+      const rec = await getAsset(assetId);
+      if (!rec?.blob) return null;
+      return await rec.blob.arrayBuffer();
+    }
+    const resp = await fetch(`/${src.replace(/^\/+/, '')}`);
+    if (!resp.ok) return null;
+    return await resp.arrayBuffer();
+  } catch {
+    return null;
+  }
 }
 
 function computeExportDimensions(
@@ -140,7 +164,8 @@ export async function renderVideoInBrowser(params: {
     timeline.height,
     quality
   );
-  const { mimeType, ext } = pickSupportedMimeType();
+  const hasAudioSources = Boolean(doc.audio?.voiceover?.src || doc.audio?.bgm?.src);
+  const { mimeType, ext } = pickSupportedMimeType(hasAudioSources);
 
   const totalExportFrames = Math.max(
     1,
@@ -156,14 +181,14 @@ export async function renderVideoInBrowser(params: {
     message: `Menyiapkan gambar lokal & kanvas (${width}×${height} @ ${exportFps}fps)...`,
   });
 
-  // Pre-inline all IndexedDB local images referenced by the video + active brand logo
+  // Pre-inline all IndexedDB local assets referenced by the video (skipping audio blobs for DOM capture) + active brand logo
   const assetOverrides: Record<string, string> = {};
   const assetRefs = extractLocalAssetPaths(doc);
   for (const ref of assetRefs) {
     const id = extractAssetId(ref);
     if (!id) continue;
     const rec = await getAsset(id);
-    if (rec?.blob) {
+    if (rec?.blob && !rec.mimeType.startsWith('audio/')) {
       assetOverrides[id] = await blobToDataUrl(rec.blob);
     }
   }
@@ -297,13 +322,15 @@ export async function renderVideoInBrowser(params: {
     throw new Error('CANCELLED');
   }
 
-  // PASS 2: Clock-locked real-time encoding via HTML5 Canvas + MediaRecorder
+  // PASS 2: Clock-locked real-time encoding via HTML5 Canvas + Web Audio API + MediaRecorder
   onProgress({
     phase: 'encoding',
     progress: 0.74,
     currentFrame: 0,
     totalFrames: totalExportFrames,
-    message: `Mengemas video ${ext.toUpperCase()} di browser...`,
+    message: hasAudioSources
+      ? `Menggabungkan audio & video ${ext.toUpperCase()} di browser...`
+      : `Mengemas video ${ext.toUpperCase()} di browser...`,
   });
 
   const canvas = document.createElement('canvas');
@@ -315,11 +342,84 @@ export async function renderVideoInBrowser(params: {
   }
 
   const videoStream = canvas.captureStream(exportFps);
+  const combinedTracks: MediaStreamTrack[] = [...videoStream.getVideoTracks()];
+
+  // Optional Web Audio mixing for uploaded Voiceover + BGM MP3/WAV!
+  let audioCtx: AudioContext | null = null;
+  const scheduledSources: Array<{
+    buffer: AudioBuffer;
+    volume: number;
+    loop: boolean;
+    startOffsetSec: number;
+  }> = [];
+
+  if (hasAudioSources && typeof AudioContext !== 'undefined') {
+    try {
+      audioCtx = new AudioContext();
+      if (doc.audio?.bgm?.src) {
+        const buf = await loadAudioArrayBuffer(doc.audio.bgm.src);
+        if (buf) {
+          const decoded = await audioCtx.decodeAudioData(buf.slice(0));
+          scheduledSources.push({
+            buffer: decoded,
+            volume: doc.audio.bgm.volume ?? 0.35,
+            loop: doc.audio.bgm.loop ?? true,
+            startOffsetSec: 0,
+          });
+        }
+      }
+      if (doc.audio?.voiceover?.src) {
+        const buf = await loadAudioArrayBuffer(doc.audio.voiceover.src);
+        if (buf) {
+          const decoded = await audioCtx.decodeAudioData(buf.slice(0));
+          scheduledSources.push({
+            buffer: decoded,
+            volume: doc.audio.voiceover.volume ?? 0.9,
+            loop: false,
+            startOffsetSec: Math.max(0, doc.audio.voiceover.startSec ?? 0),
+          });
+        }
+      }
+
+      if (scheduledSources.length > 0) {
+        const dest = audioCtx.createMediaStreamDestination();
+        combinedTracks.push(...dest.stream.getAudioTracks());
+        if (audioCtx.state === 'suspended') {
+          await audioCtx.resume();
+        }
+        const t0 = audioCtx.currentTime + 0.04;
+        for (const item of scheduledSources) {
+          const srcNode = audioCtx.createBufferSource();
+          srcNode.buffer = item.buffer;
+          srcNode.loop = item.loop;
+          const gainNode = audioCtx.createGain();
+          gainNode.gain.value = Math.max(0, Math.min(1.5, item.volume));
+          srcNode.connect(gainNode);
+          gainNode.connect(dest);
+          srcNode.start(t0 + item.startOffsetSec);
+          srcNode.stop(t0 + timeline.totalDurationSec + 0.3);
+        }
+      }
+    } catch {
+      // Fallback cleanly to video-only if audio decode fails
+      if (audioCtx) {
+        void audioCtx.close();
+        audioCtx = null;
+      }
+    }
+  }
+
+  const outputStream = new MediaStream(combinedTracks);
   const chunks: Blob[] = [];
   const recorder = new MediaRecorder(
-    videoStream,
+    outputStream,
     mimeType
-      ? { mimeType, videoBitsPerSecond: quality === '1080p' ? 5_500_000 : quality === '720p' ? 3_200_000 : 1_800_000 }
+      ? {
+          mimeType,
+          videoBitsPerSecond:
+            quality === '1080p' ? 5_500_000 : quality === '720p' ? 3_200_000 : 1_800_000,
+          ...(scheduledSources.length > 0 ? { audioBitsPerSecond: 128_000 } : {}),
+        }
       : undefined
   );
 
@@ -343,38 +443,45 @@ export async function renderVideoInBrowser(params: {
   const frameIntervalMs = 1000 / exportFps;
   const startTime = performance.now();
 
-  for (let i = 1; i < frameBlobs.length; i++) {
-    if (signal?.aborted) {
-      recorder.stop();
-      throw new Error('CANCELLED');
+  try {
+    for (let i = 1; i < frameBlobs.length; i++) {
+      if (signal?.aborted) {
+        recorder.stop();
+        throw new Error('CANCELLED');
+      }
+
+      const bmp = await createImageBitmap(frameBlobs[i]);
+      const targetTime = startTime + i * frameIntervalMs;
+      const waitMs = targetTime - performance.now();
+      if (waitMs > 2) {
+        await new Promise((r) => setTimeout(r, waitMs));
+      }
+      ctx.drawImage(bmp, 0, 0, width, height);
+      bmp.close();
+
+      if (i % 6 === 0 || i === frameBlobs.length - 1) {
+        onProgress({
+          phase: 'encoding',
+          progress: 0.74 + ((i + 1) / frameBlobs.length) * 0.25,
+          currentFrame: i + 1,
+          totalFrames: frameBlobs.length,
+          message: `Mengemas video ${ext.toUpperCase()} (${Math.round(((i + 1) / frameBlobs.length) * 100)}%)...`,
+        });
+      }
     }
 
-    const bmp = await createImageBitmap(frameBlobs[i]);
-    const targetTime = startTime + i * frameIntervalMs;
-    const waitMs = targetTime - performance.now();
-    if (waitMs > 2) {
-      await new Promise((r) => setTimeout(r, waitMs));
-    }
-    ctx.drawImage(bmp, 0, 0, width, height);
-    bmp.close();
-
-    if (i % 6 === 0 || i === frameBlobs.length - 1) {
-      onProgress({
-        phase: 'encoding',
-        progress: 0.74 + ((i + 1) / frameBlobs.length) * 0.25,
-        currentFrame: i + 1,
-        totalFrames: frameBlobs.length,
-        message: `Mengemas video ${ext.toUpperCase()} (${Math.round(((i + 1) / frameBlobs.length) * 100)}%)...`,
-      });
+    // Hold final frame briefly so MediaRecorder flushes cleanly
+    await new Promise((r) => setTimeout(r, Math.ceil(frameIntervalMs * 2)));
+    recorder.stop();
+  } finally {
+    if (audioCtx) {
+      void audioCtx.close();
     }
   }
 
-  // Hold final frame briefly so MediaRecorder flushes cleanly
-  await new Promise((r) => setTimeout(r, Math.ceil(frameIntervalMs * 2)));
-  recorder.stop();
-
   const videoBlob = await recordingDone;
   videoStream.getTracks().forEach((t) => t.stop());
+  outputStream.getTracks().forEach((t) => t.stop());
 
   const finalExt = videoBlob.type.includes('mp4') ? 'mp4' : ext;
   const filename = `${slugifyName(doc.meta.title)}-${quality}.${finalExt}`;

@@ -408,14 +408,68 @@ function extractHighlightWords(title: string): string[] {
   return words.slice(-2);
 }
 
+export interface ImageSlotSpec {
+  width: number;
+  height: number;
+  aspectLabel: string;
+  pixelLabel: string;
+}
+
 /**
- * Builds a ready-to-copy AI Image / PNG Generation Prompt aligned with the active Brand Strategy.
+ * Computes the EXACT canvas slot size & strict aspect ratio for an uploaded image/PNG
+ * so the AI image prompt and Remotion layout match 1:1 with zero cropping or overflow.
+ */
+export function getImageSlotSpec(
+  canvasWidth: number,
+  canvasHeight: number,
+  imageFormat: SceneImageFormat
+): ImageSlotSpec {
+  const isLandscape = canvasWidth > canvasHeight;
+  const isSquare = canvasWidth === canvasHeight;
+
+  if (imageFormat === 'png-cutout') {
+    const side = isLandscape
+      ? Math.round(canvasHeight * 0.48)
+      : isSquare
+        ? Math.round(canvasWidth * 0.48)
+        : Math.round(canvasWidth * 0.64);
+    return {
+      width: side,
+      height: side,
+      aspectLabel: '1:1 Square',
+      pixelLabel: `${side}×${side} px`,
+    };
+  }
+
+  if (isLandscape) {
+    const w = Math.round(canvasWidth * 0.46);
+    const h = Math.round((w * 9) / 16);
+    return { width: w, height: h, aspectLabel: '16:9 Landscape', pixelLabel: `${w}×${h} px` };
+  }
+
+  if (isSquare) {
+    const w = Math.round(canvasWidth * 0.72);
+    const h = Math.round((w * 9) / 16);
+    return { width: w, height: h, aspectLabel: '16:9 Card', pixelLabel: `${w}×${h} px` };
+  }
+
+  // 9:16 Reels / TikTok: strict 4:3 card fits cleanly between Title and Reels/TikTok Subtitle Safe Zone!
+  const w = Math.round(canvasWidth * 0.8);
+  const h = Math.round((w * 3) / 4);
+  return { width: w, height: h, aspectLabel: '4:3 Landscape', pixelLabel: `${w}×${h} px` };
+}
+
+/**
+ * Builds a concise, STRICT-SIZE AI Image / PNG Generation Prompt aligned with the active Brand Strategy
+ * and the exact canvas slot dimensions so generated visuals fit cleanly without oversized cropping.
  */
 export function buildImageGenerationPrompt(params: {
   sceneTitle: string;
   sceneDiscussion: string;
   imageFormat: SceneImageFormat;
   aspectRatioLabel: string;
+  canvasWidth?: number;
+  canvasHeight?: number;
   animationStyle: AnimationStyleId;
   customHint?: string;
   brand?: BrandVisualCorridor;
@@ -424,51 +478,50 @@ export function buildImageGenerationPrompt(params: {
     sceneTitle,
     sceneDiscussion,
     imageFormat,
-    aspectRatioLabel,
+    canvasWidth = 1080,
+    canvasHeight = 1920,
     animationStyle,
     customHint,
     brand,
   } = params;
 
+  const slot = getImageSlotSpec(canvasWidth, canvasHeight, imageFormat);
   const subject = (
     customHint?.trim() ||
-    sceneDiscussion.trim() ||
+    stripDirectorPrefix(sceneDiscussion.trim()) ||
     sceneTitle.trim() ||
     'Modern educational technology visual'
-  ).trim();
+  )
+    .replace(/\s+/g, ' ')
+    .slice(0, 180);
 
-  const styleMoodMap: Record<AnimationStyleId, string> = {
-    'tech-dynamic':
-      'sleek modern tech editorial, soft studio rim light, subtle glassmorphism depth, ultra-clean commercial quality',
-    'kinetic-energetic':
-      'vibrant modern social media editorial, bold dynamic angle, crisp high-contrast lighting, energetic contemporary look',
-    'minimalist-editorial':
-      'Apple Keynote minimalist aesthetic, ultra-clean composition, soft diffused gallery lighting, refined premium materials',
-    'dark-glitch':
-      'futuristic cyber-tech aesthetic, sleek obsidian tones, crisp neon rim highlights, high-precision digital art',
+  const styleShortMap: Record<AnimationStyleId, string> = {
+    'tech-dynamic': 'clean modern tech editorial, soft studio rim light',
+    'kinetic-energetic': 'vibrant crisp contemporary editorial, clean lighting',
+    'minimalist-editorial': 'minimalist Apple Keynote aesthetic, soft diffused light',
+    'dark-glitch': 'sleek dark futuristic tech style, crisp neon rim accent',
   };
 
-  const brandLines = brand
-    ? `Brand visual corridor: ${brand.institutionName} (${brand.shortName} — "${brand.tagline}"). Harmonize lighting, wardrobe/material accents, and color grading with Primary ${brand.primaryColor}, Accent ${brand.accentColor}, Secondary ${brand.secondaryColor}.`
-    : 'Harmonize colors with a clean modern navy, cyan accent, and crisp neutral contrast.';
+  const brandTone = brand
+    ? `Brand palette (${brand.shortName}): Primary ${brand.primaryColor}, Accent ${brand.accentColor}, Secondary ${brand.secondaryColor}.`
+    : 'Palette: clean deep navy, cyan accent, crisp neutral contrast.';
 
   if (imageFormat === 'png-cutout') {
     return [
-      `Create a high-resolution isolated PNG cutout visual for: "${sceneTitle || 'Scene Visual'}".`,
-      `Subject & Details: ${subject}.`,
-      `Visual Style: ${styleMoodMap[animationStyle]}.`,
-      brandLines,
-      `PNG Cutout Requirements: Single clean hero subject centered with generous margin, isolated on a pure solid white or transparent background (ready for instant PNG background removal / sticker cutout), razor-sharp edges, soft grounded contact shadow only, NO background clutter, NO text, NO letters, NO watermark, NO logo.`,
-      `Composition: Vertical/square friendly centered framing for ${aspectRatioLabel} motion video overlay.`,
+      `STRICT SIZE & RATIO: ${slot.aspectLabel} (target slot ${slot.pixelLabel}).`,
+      `SUBJECT (PNG Cutout): ${subject}.`,
+      `STRICT FRAMING: Single hero subject centered, occupying ONLY 65% of canvas height with >=18% empty white margin on all 4 sides. Never zoom too close, never crop any part of the object.`,
+      `STYLE: ${styleShortMap[animationStyle]}. ${brandTone}`,
+      `RULES: Isolated on pure solid white/transparent background for clean PNG cutout, sharp edges, NO background scene, NO text, NO letters, NO logo, NO watermark.`,
     ].join('\n');
   }
 
   return [
-    `Create a high-resolution modern editorial illustration / photo visual for: "${sceneTitle || 'Scene Visual'}".`,
-    `Scene Concept & Details: ${subject}.`,
-    `Visual Style: ${styleMoodMap[animationStyle]}.`,
-    brandLines,
-    `Composition & Framing: Clean focal point in the center with uncluttered negative space around edges so motion graphics & subtitles remain readable, aspect ratio tailored for ${aspectRatioLabel} video card (4:3 or 1:1 clean frame), crisp lighting, NO text, NO typography, NO watermark, NO distorted hands or artifacts.`,
+    `STRICT SIZE & RATIO: ${slot.aspectLabel} (target slot ${slot.pixelLabel}).`,
+    `SUBJECT: ${subject}.`,
+    `STRICT FRAMING: Balanced medium shot centered in frame; main focal point fits comfortably inside the inner 70% area with clean uncluttered margins on all sides — never oversized close-up, never cut off at edges.`,
+    `STYLE: ${styleShortMap[animationStyle]}. ${brandTone}`,
+    `RULES: Clean modern composition ready for video card overlay, NO text, NO typography, NO watermark, NO extra borders.`,
   ].join('\n');
 }
 
@@ -524,11 +577,11 @@ export function buildAutoRemotionScene(params: {
   const cleanDiscussion = discussion.trim();
   const cleanSubtitle = subtitle?.trim() || cleanTitle;
 
-  // Safe-zone Y coordinates respecting Brand Header (top) & Karaoke Subtitle (bottom)
-  const tagY = isLandscape ? 168 : isSquare ? 175 : 245;
-  const titleY = isLandscape ? 268 : isSquare ? 285 : 400;
-  const visualCenterY = isLandscape ? 610 : isSquare ? 640 : 1060;
-  const contentWidth = Math.round(width * (isLandscape ? 0.78 : 0.86));
+  // Safe-zone Y coordinates respecting Brand Header (top) & IG Reels/TikTok Subtitle Safe Zone (bottom)
+  const tagY = isLandscape ? 162 : isSquare ? 168 : 215;
+  const titleY = isLandscape ? 256 : isSquare ? 268 : 345;
+  const visualCenterY = isLandscape ? 585 : isSquare ? 595 : 890;
+  const contentWidth = Math.round(width * (isLandscape ? 0.78 : 0.84));
 
   const layers: VideoLayer[] = [
     {
@@ -564,11 +617,12 @@ export function buildAutoRemotionScene(params: {
     },
   ];
 
-  // CASE A: IMAGE / PNG SCENE — Clean Hero Image/PNG Showcase (NO director discussion text printed!)
+  // CASE A: IMAGE / PNG SCENE — Exact Slot Dimensions matching getImageSlotSpec()!
   if (visualType === 'image') {
     const isPng = imageFormat === 'png-cutout';
-    const imgW = Math.round(width * (isLandscape ? 0.48 : isPng ? 0.74 : 0.84));
-    const imgH = Math.round(height * (isLandscape ? 0.54 : isPng ? 0.44 : 0.42));
+    const slot = getImageSlotSpec(width, height, imageFormat);
+    const imgW = slot.width;
+    const imgH = slot.height;
 
     if (imageSrc?.trim()) {
       if (!isPng) {
@@ -716,10 +770,10 @@ export function buildAutoRemotionScene(params: {
     // Vertical flowchart fits 9:16 portrait cleanly; horizontal process fits 16:9 landscape cleanly
     const diagVariant = isLandscape ? 'process' : 'flowchart';
     const diagHeight = isLandscape
-      ? 320
+      ? 310
       : isSquare
-        ? 460
-        : Math.min(780, Math.max(520, nodes.length * 185));
+        ? 420
+        : Math.min(640, Math.max(460, nodes.length * 165));
     layers.push({
       id: `${id}-diagram`,
       type: 'diagram',
@@ -746,8 +800,8 @@ export function buildAutoRemotionScene(params: {
           type: 'image',
           mediaType: 'icon',
           iconName,
-          position: { x: cx, y: isLandscape ? 400 : isSquare ? 430 : 610 },
-          size: { width: 96, height: 96 },
+          position: { x: cx, y: isLandscape ? 385 : isSquare ? 400 : 515 },
+          size: { width: 88, height: 88 },
           style: { color: accent },
           animation: { in: 'pop-bounce', duration: 18, delay: 8 },
         },
@@ -764,10 +818,10 @@ export function buildAutoRemotionScene(params: {
               highlight: idx === 0,
             };
           }),
-          position: { x: cx, y: isLandscape ? 680 : isSquare ? 720 : 1140 },
+          position: { x: cx, y: isLandscape ? 660 : isSquare ? 670 : 940 },
           size: {
             width: contentWidth,
-            height: isLandscape ? 280 : isSquare ? 380 : 580,
+            height: isLandscape ? 270 : isSquare ? 340 : 520,
           },
           style: { accentColor: accent, textColor: text, lineColor: accent },
           animation: { in: presets.visualAnim, duration: 22, delay: 12 },

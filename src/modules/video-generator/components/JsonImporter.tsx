@@ -26,6 +26,7 @@ import { importImageAsset, toAssetRef } from '@/storage/assetManager';
 import type { BrandConfig } from '@/types/studio';
 import {
   buildImageGenerationPrompt,
+  getImageSlotSpec,
   type RemotionVisualKind,
   type SceneImageFormat,
   type SceneVisualType,
@@ -172,6 +173,11 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
         ? '16:9 YouTube'
         : '9:16 Reels/TikTok';
 
+  const imageSlot = useMemo(
+    () => getImageSlotSpec(doc.config.width, doc.config.height, sceneImageFormat),
+    [doc.config.width, doc.config.height, sceneImageFormat]
+  );
+
   const generatedImagePrompt = useMemo(
     () =>
       buildImageGenerationPrompt({
@@ -179,6 +185,8 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
         sceneDiscussion,
         imageFormat: sceneImageFormat,
         aspectRatioLabel: aspectLabel,
+        canvasWidth: doc.config.width,
+        canvasHeight: doc.config.height,
         animationStyle: doc.config.animationStyle ?? 'tech-dynamic',
         customHint: sceneImagePrompt,
         brand: {
@@ -195,6 +203,8 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
       sceneDiscussion,
       sceneImageFormat,
       aspectLabel,
+      doc.config.width,
+      doc.config.height,
       doc.config.animationStyle,
       sceneImagePrompt,
       brand,
@@ -501,7 +511,7 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
                 <div className="space-y-1 rounded-md border border-amber-200 bg-amber-50/70 p-2">
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[10px] font-bold text-amber-900">
-                      1. Prompt Buat {sceneImageFormat === 'png-cutout' ? 'PNG' : 'Gambar'}
+                      1. Prompt ({imageSlot.aspectLabel} • {imageSlot.pixelLabel})
                     </span>
                     <button
                       type="button"

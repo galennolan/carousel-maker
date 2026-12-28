@@ -150,6 +150,26 @@ export async function importImageAsset(file: File): Promise<AssetRecord> {
   }
 }
 
+/**
+ * Stores an uploaded local audio file (MP3, WAV, M4A, OGG) directly into IndexedDB
+ * for zero-server browser preview & video render muxing.
+ */
+export async function importAudioAsset(file: File): Promise<AssetRecord> {
+  const record: AssetRecord = {
+    id: generateId('asset'),
+    name: file.name,
+    mimeType: file.type || 'audio/mpeg',
+    size: file.size,
+    width: 0,
+    height: 0,
+    blob: file,
+    thumbnailBlob: file,
+    createdAt: Date.now(),
+  };
+  await saveAsset(record);
+  return record;
+}
+
 export async function importRawBlobAsset(
   id: string,
   name: string,

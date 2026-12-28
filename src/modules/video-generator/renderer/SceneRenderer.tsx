@@ -187,8 +187,22 @@ const SceneSubtitleOverlay: React.FC<{
   frame: number;
   fps: number;
   durationInFrames: number;
-}> = ({ text, subtitleStyle, accent, frame, fps, durationInFrames }) => {
+  width: number;
+  height: number;
+}> = ({ text, subtitleStyle, accent, frame, fps, durationInFrames, width, height }) => {
   if (subtitleStyle === 'off' || !text.trim()) return null;
+
+  const isPortrait = height > width;
+  const isSquare = height === width;
+  // Safe-zone vertical lift so subtitles stay cleanly above Instagram Reels & TikTok bottom caption/UI!
+  const bottomPx = isPortrait
+    ? Math.round(height * 0.19)
+    : isSquare
+      ? 112
+      : 84;
+  // Extra right margin on 9:16 portrait avoids TikTok / IG Reels right-side Like/Comment icons
+  const leftPx = isPortrait ? 52 : 56;
+  const rightPx = isPortrait ? 120 : 56;
 
   const padFrames = Math.min(10, Math.floor(durationInFrames * 0.08));
   const activeStart = padFrames;
@@ -211,9 +225,9 @@ const SceneSubtitleOverlay: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: 48,
-          right: 48,
-          bottom: 72,
+          left: leftPx,
+          right: rightPx,
+          bottom: bottomPx,
           display: 'flex',
           justifyContent: 'center',
           pointerEvents: 'none',
@@ -226,13 +240,13 @@ const SceneSubtitleOverlay: React.FC<{
             backgroundColor: 'rgba(9, 10, 11, 0.86)',
             border: '1.5px solid rgba(255, 255, 255, 0.16)',
             borderRadius: 14,
-            padding: '14px 26px',
+            padding: '14px 24px',
             color: '#F3F4F6',
-            fontSize: 30,
+            fontSize: isPortrait ? 28 : 30,
             fontWeight: 600,
             lineHeight: 1.35,
             textAlign: 'center',
-            maxWidth: '94%',
+            maxWidth: '100%',
             boxShadow: '0 10px 28px rgba(0, 0, 0, 0.45)',
           }}
         >
@@ -275,9 +289,9 @@ const SceneSubtitleOverlay: React.FC<{
     <div
       style={{
         position: 'absolute',
-        left: 44,
-        right: 44,
-        bottom: 68,
+        left: leftPx,
+        right: rightPx,
+        bottom: bottomPx,
         display: 'flex',
         justifyContent: 'center',
         pointerEvents: 'none',
@@ -292,13 +306,13 @@ const SceneSubtitleOverlay: React.FC<{
           alignItems: 'center',
           justifyContent: 'center',
           gap: '8px 10px',
-          padding: '14px 24px',
+          padding: '13px 22px',
           borderRadius: 18,
-          backgroundColor: 'rgba(9, 10, 11, 0.82)',
+          backgroundColor: 'rgba(9, 10, 11, 0.84)',
           border: '1.5px solid rgba(255, 255, 255, 0.14)',
           boxShadow: '0 14px 36px rgba(0, 0, 0, 0.5)',
           transform: `scale(${popScale.toFixed(3)})`,
-          maxWidth: '94%',
+          maxWidth: '100%',
         }}
       >
         {currentChunk.map((word, idx) => {
@@ -309,7 +323,7 @@ const SceneSubtitleOverlay: React.FC<{
               key={`${chunkIdx}_${idx}`}
               style={{
                 fontFamily: 'Inter, system-ui, sans-serif',
-                fontSize: isCurrent ? 38 : 34,
+                fontSize: isCurrent ? (isPortrait ? 36 : 38) : (isPortrait ? 32 : 34),
                 fontWeight: isCurrent ? 900 : 700,
                 lineHeight: 1.2,
                 padding: isCurrent ? '3px 12px' : '3px 4px',
@@ -458,6 +472,8 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           frame={frame}
           fps={fps}
           durationInFrames={scene.durationInFrames}
+          width={width}
+          height={height}
         />
       ) : null}
     </AbsoluteFill>

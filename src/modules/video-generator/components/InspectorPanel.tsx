@@ -1,11 +1,16 @@
-import React, { useRef, useState } from 'react';
-import { Music, Plus, Sliders, Sparkles, Subtitles, Trash2, Upload } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Check, Copy, Mic, Music, Plus, Sliders, Sparkles, Subtitles, Trash2, Upload } from 'lucide-react';
 import { Button, Input, Label, Select, Separator, Textarea } from '@/components/ui/primitives';
 import { useAssetUrl } from '@/hooks/useAssetUrl';
 import { cn } from '@/lib/utils';
-import { importImageAsset, toAssetRef } from '@/storage/assetManager';
+import { importAudioAsset, importImageAsset, toAssetRef } from '@/storage/assetManager';
 import type { BrandConfig } from '@/types/studio';
 import { ANIMATION_STYLE_DESCRIPTIONS } from '../core/scenePrompt';
+import {
+  generateVoiceoverGuidePrompt,
+  VOICEOVER_TONES,
+  type VoiceoverTone,
+} from '../core/voiceoverPrompt';
 import { uploadLocalVideoAsset, type LocalRendererHealth } from '../renderer/render';
 import { deriveVideoThemeFromBrand } from './VideoSetupWizard';
 import {
@@ -44,9 +49,61 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 }) => {
   const [tab, setTab] = useState<'scene' | 'audio' | 'project'>('scene');
   const [uploadingAsset, setUploadingAsset] = useState(false);
+  const [voiceTone, setVoiceTone] = useState<VoiceoverTone>('energetic');
+  const [showVoPrompt, setShowVoPrompt] = useState(false);
+  const [copiedVoMode, setCopiedVoMode] = useState<'script' | 'full' | null>(null);
   const mediaInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
   const pendingAudioSlotRef = useRef<'bgm' | 'voiceover'>('bgm');
+
+  const voGuide = useMemo(
+    () =>
+      generateVoiceoverGuidePrompt({
+        document: doc,
+        brand: {
+          institutionName: brand.institutionName,
+          shortName: brand.shortName,
+          tagline: brand.tagline,
+        },
+        tone: voiceTone,
+      }),
+    [doc, brand, voiceTone]
+  );
+
+  const voAssetUrl = useAssetUrl(
+    doc.audio?.voiceover?.src?.startsWith('asset:') ? doc.audio.voiceover.src : null,
+    'original'
+  );
+  const bgmAssetUrl = useAssetUrl(
+    doc.audio?.bgm?.src?.startsWith('asset:') ? doc.audio.bgm.src : null,
+    'original'
+  );
+  const voPlayableUrl = doc.audio?.voiceover?.src
+    ? doc.audio.voiceover.src.startsWith('asset:')
+      ? voAssetUrl
+      : `/${doc.audio.voiceover.src.replace(/^\/+/, '')}`
+    : null;
+  const bgmPlayableUrl = doc.audio?.bgm?.src
+    ? doc.audio.bgm.src.startsWith('asset:')
+      ? bgmAssetUrl
+      : `/${doc.audio.bgm.src.replace(/^\/+/, '')}`
+    : null;
+
+  const handleCopyVoiceover = async (mode: 'script' | 'full') => {
+    const text = mode === 'script' ? voGuide.cleanScript : voGuide.fullPrompt;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setCopiedVoMode(mode);
+    window.setTimeout(() => setCopiedVoMode(null), 2000);
+  };
 
   const scene: VideoScene | undefined = doc.scenes[activeSceneIndex];
   const selectedLayer: VideoLayer | undefined = scene?.layers.find(
@@ -115,19 +172,23 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     const slot = pendingAudioSlotRef.current;
     setUploadingAsset(true);
     try {
-      const saved = await uploadLocalVideoAsset(file);
+      // Save MP3/WAV directly in local browser IndexedDB — works 100% offline & muxes into browser video render!
+      const asset = await importAudioAsset(file);
       onUpdateDocument((prev) => ({
         ...prev,
         audio: {
           ...(prev.audio ?? {}),
           [slot]: {
-            ...(prev.audio?.[slot] ?? { volume: slot === 'bgm' ? 0.35 : 0.9 }),
-            src: saved.path,
+            ...(prev.audio?.[slot] ?? {
+              volume: slot === 'bgm' ? 0.3 : 0.95,
+              ...(slot === 'bgm' ? { loop: true } : { startSec: 0 }),
+            }),
+            src: toAssetRef(asset.id),
           },
         },
       }));
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Gagal mengunggah audio lokal.');
+      alert(err instanceof Error ? err.message : 'Gagal menyimpan file audio lokal di browser.');
     } finally {
       setUploadingAsset(false);
       if (audioInputRef.current) audioInputRef.current.value = '';
@@ -767,85 +828,88 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               onChange={handleUploadAudio}
             />
 
-            {/* Background Music */}
-            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-              <div className="flex items-center justify-between">
-                <Label>Background Music (Lokal)</Label>
-                {doc.audio?.bgm?.src ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdateDocument((prev) => ({
-                        ...prev,
-                        audio: { ...(prev.audio ?? {}), bgm: undefined },
-                      }))
-                    }
-                    className="text-[10.5px] font-semibold text-red-600 hover:underline"
-                  >
-                    Hapus
-                  </button>
-                ) : null}
+            {/* Voiceover Guide & TTS Prompt Generator */}
+            <div className="space-y-2 rounded-xl border border-ubsi-200 bg-ubsi-50/50 p-3">
+              <div className="flex items-center justify-between gap-1">
+                <Label className="flex items-center gap-1.5 text-ubsi-800">
+                  <Mic className="h-3.5 w-3.5 text-ubsi-600" />
+                  Acuan &amp; Prompt Voiceover (MP3)
+                </Label>
+                <span className="font-mono text-[10px] font-semibold text-ubsi-700">
+                  {voGuide.totalDurationSec.toFixed(0)}s • {voGuide.wordCount} kata
+                </span>
               </div>
-              <Input
-                value={doc.audio?.bgm?.src ?? ''}
-                onChange={(e) => {
-                  const val = e.target.value.trim();
-                  onUpdateDocument((prev) => ({
-                    ...prev,
-                    audio: {
-                      ...(prev.audio ?? {}),
-                      bgm: val ? { src: val, volume: prev.audio?.bgm?.volume ?? 0.35, loop: true } : undefined,
-                    },
-                  }));
-                }}
-                placeholder="video-assets/bgm.mp3"
-                className="h-8 bg-white font-mono text-[11px]"
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                className="w-full bg-white text-xs"
-                disabled={!health.available || uploadingAsset}
-                onClick={() => {
-                  pendingAudioSlotRef.current = 'bgm';
-                  audioInputRef.current?.click();
-                }}
+              <p className="text-[10.5px] leading-snug text-slate-600">
+                Salin acuan/naskah di bawah ke ElevenLabs, Gemini TTS, CapCut, atau rekam suara
+                → export <strong>.mp3</strong> → upload di kotak Voiceover di bawah.
+              </p>
+
+              <Select
+                value={voiceTone}
+                onChange={(e) => setVoiceTone(e.target.value as VoiceoverTone)}
+                className="h-7 bg-white text-[11px]"
               >
-                <Upload className="h-3.5 w-3.5" />
-                Upload BGM Lokal (.mp3 / .wav)
-              </Button>
-              {doc.audio?.bgm?.src ? (
-                <div className="space-y-0.5">
-                  <div className="flex justify-between text-[10.5px] text-slate-600">
-                    <span>Volume BGM</span>
-                    <span className="font-mono">{Math.round((doc.audio.bgm.volume ?? 0.35) * 100)}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={Math.round((doc.audio.bgm.volume ?? 0.35) * 100)}
-                    onChange={(e) =>
-                      onUpdateDocument((prev) => ({
-                        ...prev,
-                        audio: {
-                          ...(prev.audio ?? {}),
-                          bgm: prev.audio?.bgm
-                            ? { ...prev.audio.bgm, volume: Number(e.target.value) / 100 }
-                            : undefined,
-                        },
-                      }))
-                    }
-                    className="w-full accent-ubsi-600"
-                  />
-                </div>
+                {VOICEOVER_TONES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    Gaya Suara: {t.label}
+                  </option>
+                ))}
+              </Select>
+
+              <div className="grid grid-cols-2 gap-1.5">
+                <Button
+                  size="sm"
+                  variant="default"
+                  className="h-7 px-2 text-[10.5px]"
+                  onClick={() => void handleCopyVoiceover('script')}
+                >
+                  {copiedVoMode === 'script' ? (
+                    <>
+                      <Check className="h-3 w-3" /> Tersalin!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" /> Copy Naskah TTS
+                    </>
+                  )}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 bg-white px-2 text-[10.5px]"
+                  onClick={() => void handleCopyVoiceover('full')}
+                >
+                  {copiedVoMode === 'full' ? (
+                    <>
+                      <Check className="h-3 w-3" /> Tersalin!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" /> Copy Acuan Lengkap
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowVoPrompt((v) => !v)}
+                className="text-[10.5px] font-semibold text-ubsi-700 hover:underline"
+              >
+                {showVoPrompt ? 'Sembunyikan Acuan Voiceover' : 'Lihat Timecode & Naskah Voiceover'}
+              </button>
+
+              {showVoPrompt ? (
+                <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-white p-2 font-mono text-[9.5px] leading-relaxed text-slate-700">
+                  {voGuide.fullPrompt}
+                </pre>
               ) : null}
             </div>
 
-            {/* Voiceover */}
+            {/* Voiceover Upload (Browser Local MP3!) */}
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
               <div className="flex items-center justify-between">
-                <Label>Voiceover (Lokal)</Label>
+                <Label>Voiceover MP3 (Browser Lokal)</Label>
                 {doc.audio?.voiceover?.src ? (
                   <button
                     type="button"
@@ -861,36 +925,119 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   </button>
                 ) : null}
               </div>
-              <Input
-                value={doc.audio?.voiceover?.src ?? ''}
-                onChange={(e) => {
-                  const val = e.target.value.trim();
-                  onUpdateDocument((prev) => ({
-                    ...prev,
-                    audio: {
-                      ...(prev.audio ?? {}),
-                      voiceover: val
-                        ? { src: val, volume: prev.audio?.voiceover?.volume ?? 0.9 }
-                        : undefined,
-                    },
-                  }));
-                }}
-                placeholder="video-assets/voiceover.mp3"
-                className="h-8 bg-white font-mono text-[11px]"
-              />
               <Button
                 size="sm"
-                variant="outline"
-                className="w-full bg-white text-xs"
-                disabled={!health.available || uploadingAsset}
+                variant={doc.audio?.voiceover?.src ? 'outline' : 'default'}
+                className="w-full text-xs"
+                disabled={uploadingAsset}
                 onClick={() => {
                   pendingAudioSlotRef.current = 'voiceover';
                   audioInputRef.current?.click();
                 }}
               >
                 <Upload className="h-3.5 w-3.5" />
-                Upload Voiceover Lokal
+                {uploadingAsset
+                  ? 'Menyimpan audio...'
+                  : doc.audio?.voiceover?.src
+                    ? 'Ganti File Voiceover (.mp3 / .wav)'
+                    : 'Upload Voiceover MP3 (Browser)'}
               </Button>
+              {voPlayableUrl ? (
+                <audio controls src={voPlayableUrl} className="h-8 w-full" />
+              ) : null}
+              {doc.audio?.voiceover?.src ? (
+                <div className="space-y-0.5">
+                  <div className="flex justify-between text-[10.5px] text-slate-600">
+                    <span>Volume Voiceover</span>
+                    <span className="font-mono">
+                      {Math.round((doc.audio.voiceover.volume ?? 0.95) * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round((doc.audio.voiceover.volume ?? 0.95) * 100)}
+                    onChange={(e) =>
+                      onUpdateDocument((prev) => ({
+                        ...prev,
+                        audio: {
+                          ...(prev.audio ?? {}),
+                          voiceover: prev.audio?.voiceover
+                            ? { ...prev.audio.voiceover, volume: Number(e.target.value) / 100 }
+                            : undefined,
+                        },
+                      }))
+                    }
+                    className="w-full accent-ubsi-600"
+                  />
+                </div>
+              ) : null}
+            </div>
+
+            {/* Background Music Upload (Browser Local MP3!) */}
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+              <div className="flex items-center justify-between">
+                <Label>Background Music / BGM (Browser Lokal)</Label>
+                {doc.audio?.bgm?.src ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateDocument((prev) => ({
+                        ...prev,
+                        audio: { ...(prev.audio ?? {}), bgm: undefined },
+                      }))
+                    }
+                    className="text-[10.5px] font-semibold text-red-600 hover:underline"
+                  >
+                    Hapus
+                  </button>
+                ) : null}
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="w-full bg-white text-xs"
+                disabled={uploadingAsset}
+                onClick={() => {
+                  pendingAudioSlotRef.current = 'bgm';
+                  audioInputRef.current?.click();
+                }}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {doc.audio?.bgm?.src
+                  ? 'Ganti BGM Lokal (.mp3 / .wav)'
+                  : 'Upload BGM MP3 (Browser)'}
+              </Button>
+              {bgmPlayableUrl ? (
+                <audio controls src={bgmPlayableUrl} className="h-8 w-full" />
+              ) : null}
+              {doc.audio?.bgm?.src ? (
+                <div className="space-y-0.5">
+                  <div className="flex justify-between text-[10.5px] text-slate-600">
+                    <span>Volume BGM (Saran: 15–30% jika ada Voiceover)</span>
+                    <span className="font-mono">{Math.round((doc.audio.bgm.volume ?? 0.3) * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round((doc.audio.bgm.volume ?? 0.3) * 100)}
+                    onChange={(e) =>
+                      onUpdateDocument((prev) => ({
+                        ...prev,
+                        audio: {
+                          ...(prev.audio ?? {}),
+                          bgm: prev.audio?.bgm
+                            ? { ...prev.audio.bgm, volume: Number(e.target.value) / 100 }
+                            : undefined,
+                        },
+                      }))
+                    }
+                    className="w-full accent-ubsi-600"
+                  />
+                </div>
+              ) : null}
             </div>
 
             <Separator />
