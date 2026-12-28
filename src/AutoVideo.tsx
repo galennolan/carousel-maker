@@ -1,5 +1,3 @@
-import { NewsArticleHighlight as NewsArticleHighlight2 } from './news-article-highlight-copy.element';
-import { NewsArticleHighlight } from './news-article-highlight.element';
 import React from 'react';
 import {
   AbsoluteFill,
@@ -95,18 +93,6 @@ export const AutoVideo: React.FC<VideoProjectConfig> = (props) => {
           </div>
         ) : null}
       </AbsoluteFill>
-      <NewsArticleHighlight
-        durationInFrames={150}
-        name="News Article Highlight"
-        from={37}
-        style={{ position: 'absolute' }}
-      />
-      <NewsArticleHighlight2
-        durationInFrames={150}
-        name="News Article Highlight"
-        from={37}
-        style={{ position: 'absolute' }}
-      />
     </>
   );
 };

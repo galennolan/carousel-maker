@@ -1,4 +1,4 @@
-const CACHE_NAME = 'campus-content-studio-v13';
+const CACHE_NAME = 'campus-content-studio-v14';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -34,6 +34,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/__local-render/')) return;
 
   event.respondWith(
     fetch(event.request)

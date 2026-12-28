@@ -1,8 +1,12 @@
-import { NewComposition } from './NewComposition';
 import React from 'react';
 import { Composition } from 'remotion';
 import { AutoVideo } from './AutoVideo';
+import { NewComposition } from './NewComposition';
+import { MotionVideoComposition, type MotionVideoCompositionProps } from './modules/video-generator/renderer/Composition';
+import { compileVideoTimeline } from './modules/video-generator/core/compiler';
+import type { MotionVideoDocument } from './modules/video-generator/schemas/video.schema';
 import demoConfig from '../projects/demo.json';
+import embeddingDemoRaw from '../examples/embedding-demo.json';
 import {
   calculateTotalFrames,
   getDimensions,
@@ -10,10 +14,30 @@ import {
 } from './types';
 
 const defaultProps = demoConfig as VideoProjectConfig;
+const defaultMotionDoc = embeddingDemoRaw as MotionVideoDocument;
+const defaultMotionTimeline = compileVideoTimeline(defaultMotionDoc);
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition<MotionVideoCompositionProps>
+        id="MotionVideo"
+        component={MotionVideoComposition}
+        defaultProps={{ document: defaultMotionDoc }}
+        fps={defaultMotionTimeline.fps}
+        width={defaultMotionTimeline.width}
+        height={defaultMotionTimeline.height}
+        durationInFrames={defaultMotionTimeline.totalFrames}
+        calculateMetadata={({ props }) => {
+          const timeline = compileVideoTimeline(props.document);
+          return {
+            fps: timeline.fps,
+            width: timeline.width,
+            height: timeline.height,
+            durationInFrames: timeline.totalFrames,
+          };
+        }}
+      />
       <Composition
         id="AutoVideo"
         component={AutoVideo}

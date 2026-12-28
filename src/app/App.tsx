@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
+  Film,
   FolderKanban,
   LayoutGrid,
   Palette,
@@ -32,7 +33,13 @@ import {
   type TemplateConfig,
 } from '@/types/studio';
 
-type AppView = 'dashboard' | 'gallery' | 'brand' | 'editor';
+type AppView = 'dashboard' | 'gallery' | 'brand' | 'video-generator' | 'editor';
+
+const LazyVideoDashboard = lazy(() =>
+  import('../modules/video-generator/components/VideoDashboard').then((m) => ({
+    default: m.VideoDashboard,
+  }))
+);
 
 export const App: React.FC = () => {
   const [view, setView] = useState<AppView>('dashboard');
@@ -201,6 +208,7 @@ export const App: React.FC = () => {
   const navItems: Array<{ id: Exclude<AppView, 'editor'>; label: string; icon: React.ReactNode }> = [
     { id: 'dashboard', label: 'Dashboard', icon: <FolderKanban className="h-4 w-4" /> },
     { id: 'gallery', label: 'Template Gallery', icon: <LayoutGrid className="h-4 w-4" /> },
+    { id: 'video-generator', label: 'Motion Video', icon: <Film className="h-4 w-4" /> },
     { id: 'brand', label: 'Brand Settings', icon: <Palette className="h-4 w-4" /> },
   ];
 
@@ -297,7 +305,12 @@ export const App: React.FC = () => {
       </aside>
 
       {/* Main Content Area */}
-      <div className="min-h-0 flex-1 overflow-y-auto pb-16 md:pb-0">
+      <div
+        className={cn(
+          'min-h-0 flex-1 pb-16 md:pb-0',
+          view === 'video-generator' ? 'overflow-hidden' : 'overflow-y-auto'
+        )}
+      >
         {view === 'dashboard' ? (
           <DashboardPage
             projects={projects}
@@ -319,13 +332,25 @@ export const App: React.FC = () => {
           />
         ) : null}
 
+        {view === 'video-generator' ? (
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center text-sm text-slate-500">
+                Memuat Motion Video Generator...
+              </div>
+            }
+          >
+            <LazyVideoDashboard />
+          </Suspense>
+        ) : null}
+
         {view === 'brand' ? (
           <BrandSettingsPage brand={brand} onSaveBrand={handleSaveBrand} />
         ) : null}
       </div>
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid h-14 grid-cols-3 border-t border-slate-200 bg-white md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid h-14 grid-cols-4 border-t border-slate-200 bg-white md:hidden">
         {navItems.map((item) => {
           const active = view === item.id;
           return (

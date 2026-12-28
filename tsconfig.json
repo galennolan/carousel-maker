@@ -15,5 +15,5 @@
       "@/*": ["src/app/*"]
     }
   },
-  "include": ["src/app", "vite.config.ts"]
+  "include": ["src/app", "src/modules", "vite.config.ts"]
 }

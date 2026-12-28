@@ -1,0 +1,452 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Mengenal Embedding dalam NLP",
+    "category": "education",
+    "description": "Pengantar visual 5 scene tentang bagaimana teks diubah menjadi vektor numerik (embedding) dalam Natural Language Processing.",
+    "author": "Campus Content Studio — UBSI"
+  },
+  "config": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "background": "#090A0B"
+  },
+  "theme": {
+    "font": "Inter",
+    "primary": "#0B023E",
+    "accent": "#4CC9D8",
+    "text": "#F3F4F6",
+    "muted": "#94A3B8",
+    "surface": "#121417"
+  },
+  "subtitles": [
+    {
+      "id": "sub-01",
+      "startSec": 0.4,
+      "endSec": 4.6,
+      "text": "Bagaimana komputer bisa memahami makna sebuah kalimat? Jawabannya adalah Embedding."
+    },
+    {
+      "id": "sub-02",
+      "startSec": 5.4,
+      "endSec": 10.6,
+      "text": "Langkah pertama adalah Tokenisasi: memecah kalimat menjadi unit kata atau sub-kata."
+    },
+    {
+      "id": "sub-03",
+      "startSec": 11.4,
+      "endSec": 16.6,
+      "text": "Setiap token kemudian dipetakan menjadi vektor angka yang merepresentasikan maknanya."
+    },
+    {
+      "id": "sub-04",
+      "startSec": 17.4,
+      "endSec": 22.6,
+      "text": "Kata dengan makna mirip berada berdekatan di ruang vektor dengan skor kemiripan tinggi."
+    },
+    {
+      "id": "sub-05",
+      "startSec": 23.4,
+      "endSec": 27.6,
+      "text": "Embedding menjadi fondasi pencarian semantik, rekomendasi, hingga Large Language Models."
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-01",
+      "name": "Opening Kinetic Typography",
+      "duration": 5,
+      "background": "#090A0B",
+      "layers": [
+        {
+          "id": "s1-frame",
+          "type": "shape",
+          "shape": "rectangle",
+          "position": { "x": 540, "y": 960 },
+          "size": { "width": 980, "height": 1760 },
+          "style": {
+            "fill": "transparent",
+            "stroke": "#262B30",
+            "strokeWidth": 3,
+            "borderRadius": 24
+          },
+          "animation": { "in": "animated-border", "duration": 26, "delay": 0 },
+          "zIndex": 2
+        },
+        {
+          "id": "s1-icon",
+          "type": "image",
+          "mediaType": "icon",
+          "iconName": "brain",
+          "position": { "x": 540, "y": 540 },
+          "size": { "width": 164, "height": 164 },
+          "style": {
+            "color": "#4CC9D8",
+            "borderColor": "#262B30",
+            "borderRadius": 32
+          },
+          "animation": { "in": "scale-in", "duration": 22, "delay": 4 },
+          "zIndex": 12
+        },
+        {
+          "id": "s1-badge",
+          "type": "text",
+          "text": "AI & NLP FUNDAMENTALS",
+          "position": { "x": 540, "y": 720 },
+          "style": {
+            "fontSize": 26,
+            "fontWeight": 800,
+            "color": "#4CC9D8",
+            "align": "center",
+            "letterSpacing": 4,
+            "backgroundColor": "#121417",
+            "padding": 14,
+            "borderRadius": 99
+          },
+          "animation": { "in": "fade-in", "duration": 18, "delay": 8 },
+          "zIndex": 15
+        },
+        {
+          "id": "s1-title",
+          "type": "text",
+          "text": "Mengenal Embedding dalam NLP",
+          "position": { "x": 540, "y": 940 },
+          "style": {
+            "fontSize": 84,
+            "fontWeight": 800,
+            "color": "#F3F4F6",
+            "align": "center",
+            "maxWidth": 880,
+            "highlightWords": ["Embedding", "NLP"],
+            "highlightColor": "#4CC9D8"
+          },
+          "animation": { "in": "kinetic-typography", "duration": 28, "delay": 14 },
+          "zIndex": 20
+        },
+        {
+          "id": "s1-divider",
+          "type": "shape",
+          "shape": "line",
+          "position": { "x": 540, "y": 1140 },
+          "size": { "width": 320, "height": 8 },
+          "style": { "stroke": "#F497A6", "strokeWidth": 6 },
+          "animation": { "in": "shape-reveal", "duration": 20, "delay": 24 },
+          "zIndex": 15
+        },
+        {
+          "id": "s1-sub",
+          "type": "text",
+          "text": "Bagaimana AI mengubah teks manusia menjadi angka yang bermakna",
+          "position": { "x": 540, "y": 1255 },
+          "style": {
+            "fontSize": 36,
+            "fontWeight": 500,
+            "color": "#CBD5E1",
+            "align": "center",
+            "maxWidth": 820,
+            "lineHeight": 1.4
+          },
+          "animation": { "in": "spring-up", "duration": 22, "delay": 32 },
+          "zIndex": 20
+        }
+      ],
+      "transition": { "type": "fade", "duration": 15 }
+    },
+    {
+      "id": "scene-02",
+      "name": "Penjelasan Tokenisasi",
+      "duration": 6,
+      "background": "#090A0B",
+      "layers": [
+        {
+          "id": "s2-tag",
+          "type": "text",
+          "text": "TAHAP 01 // TOKENISASI",
+          "position": { "x": 540, "y": 240 },
+          "style": {
+            "fontSize": 26,
+            "fontWeight": 800,
+            "color": "#4CC9D8",
+            "align": "center",
+            "letterSpacing": 3
+          },
+          "animation": { "in": "slide-down", "duration": 16, "delay": 0 }
+        },
+        {
+          "id": "s2-heading",
+          "type": "text",
+          "text": "Memecah Kalimat Menjadi Token",
+          "position": { "x": 540, "y": 380 },
+          "style": {
+            "fontSize": 62,
+            "fontWeight": 800,
+            "color": "#F3F4F6",
+            "align": "center",
+            "maxWidth": 900
+          },
+          "animation": { "in": "spring-up", "duration": 20, "delay": 6 }
+        },
+        {
+          "id": "s2-diagram",
+          "type": "diagram",
+          "variant": "process",
+          "position": { "x": 540, "y": 730 },
+          "size": { "width": 940, "height": 260 },
+          "nodes": [
+            { "id": "n1", "label": "\"Belajar\"", "sublabel": "ID: 1042" },
+            { "id": "n2", "label": "\"AI\"", "sublabel": "ID: 2819", "highlight": true },
+            { "id": "n3", "label": "\"Modern\"", "sublabel": "ID: 4410" }
+          ],
+          "style": {
+            "nodeColor": "#121417",
+            "accentColor": "#4CC9D8",
+            "textColor": "#F3F4F6",
+            "lineColor": "#8CB4F5",
+            "fontSize": 28
+          },
+          "animation": { "in": "fade-in", "duration": 24, "delay": 16 }
+        },
+        {
+          "id": "s2-code",
+          "type": "code",
+          "variant": "editor",
+          "language": "python",
+          "filename": "tokenizer.py",
+          "typing": true,
+          "highlightLines": [3, 4],
+          "code": "text = \"Belajar AI Modern\"\ntokens = text.lower().split()\n# ['belajar', 'ai', 'modern']\ntoken_ids = [1042, 2819, 4410]\nprint(token_ids)",
+          "position": { "x": 540, "y": 1220 },
+          "size": { "width": 920, "height": 420 },
+          "style": { "theme": "dark", "fontSize": 26, "accentColor": "#4CC9D8" },
+          "animation": { "in": "slide-up", "duration": 24, "delay": 24 }
+        }
+      ],
+      "transition": { "type": "slide", "duration": 15, "direction": "left" }
+    },
+    {
+      "id": "scene-03",
+      "name": "Transformasi Token ke Vektor",
+      "duration": 6,
+      "background": "#0B1020",
+      "layers": [
+        {
+          "id": "s3-tag",
+          "type": "text",
+          "text": "TAHAP 02 // VEKTOR EMBEDDING",
+          "position": { "x": 540, "y": 230 },
+          "style": {
+            "fontSize": 26,
+            "fontWeight": 800,
+            "color": "#F497A6",
+            "align": "center",
+            "letterSpacing": 3
+          },
+          "animation": { "in": "fade-in", "duration": 16, "delay": 0 }
+        },
+        {
+          "id": "s3-heading",
+          "type": "text",
+          "text": "Token Diubah Menjadi Vektor Numerik",
+          "position": { "x": 540, "y": 370 },
+          "style": {
+            "fontSize": 58,
+            "fontWeight": 800,
+            "color": "#F3F4F6",
+            "align": "center",
+            "maxWidth": 920
+          },
+          "animation": { "in": "spring-up", "duration": 20, "delay": 5 }
+        },
+        {
+          "id": "s3-flow",
+          "type": "diagram",
+          "variant": "flowchart",
+          "position": { "x": 540, "y": 760 },
+          "size": { "width": 860, "height": 470 },
+          "nodes": [
+            { "id": "f1", "label": "Token: \"AI\" (ID: 2819)", "sublabel": "Input diskrit" },
+            { "id": "f2", "label": "Embedding Matrix Layer", "sublabel": "Lookup bobot terlatih", "highlight": true },
+            { "id": "f3", "label": "[0.88, 0.72, 0.19, 0.94]", "sublabel": "Vektor dimensi-N" }
+          ],
+          "style": {
+            "nodeColor": "#121417",
+            "accentColor": "#F497A6",
+            "textColor": "#F3F4F6",
+            "lineColor": "#4CC9D8",
+            "fontSize": 26
+          },
+          "animation": { "in": "fade-in", "duration": 22, "delay": 14 }
+        },
+        {
+          "id": "s3-chart",
+          "type": "chart",
+          "variant": "bar",
+          "title": "Contoh Bobot Dimensi Vektor \"AI\"",
+          "position": { "x": 540, "y": 1340 },
+          "size": { "width": 900, "height": 460 },
+          "maxValue": 1,
+          "data": [
+            { "label": "Teknologi", "value": 0.94, "color": "#4CC9D8" },
+            { "label": "Komputasi", "value": 0.88, "color": "#8CB4F5" },
+            { "label": "Otomasi", "value": 0.72, "color": "#F497A6" },
+            { "label": "Kuliner", "value": 0.14, "color": "#64748B" }
+          ],
+          "animation": { "in": "slide-up", "duration": 30, "delay": 28 }
+        }
+      ],
+      "transition": { "type": "zoom", "duration": 15 }
+    },
+    {
+      "id": "scene-04",
+      "name": "Visualisasi Hubungan Antarvektor",
+      "duration": 6,
+      "background": "#090A0B",
+      "layers": [
+        {
+          "id": "s4-tag",
+          "type": "text",
+          "text": "TAHAP 03 // RUANG SEMANTIK",
+          "position": { "x": 540, "y": 230 },
+          "style": {
+            "fontSize": 26,
+            "fontWeight": 800,
+            "color": "#8CB4F5",
+            "align": "center",
+            "letterSpacing": 3
+          },
+          "animation": { "in": "fade-in", "duration": 16, "delay": 0 }
+        },
+        {
+          "id": "s4-heading",
+          "type": "text",
+          "text": "Makna Mirip = Jarak Berdekatan",
+          "position": { "x": 540, "y": 370 },
+          "style": {
+            "fontSize": 58,
+            "fontWeight": 800,
+            "color": "#F3F4F6",
+            "align": "center",
+            "maxWidth": 900
+          },
+          "animation": { "in": "spring-up", "duration": 20, "delay": 6 }
+        },
+        {
+          "id": "s4-nodes",
+          "type": "diagram",
+          "variant": "node",
+          "position": { "x": 540, "y": 820 },
+          "size": { "width": 880, "height": 580 },
+          "nodes": [
+            { "id": "k1", "label": "Dosen", "x": 220, "y": 170, "highlight": true },
+            { "id": "k2", "label": "Kampus", "x": 580, "y": 140, "highlight": true },
+            { "id": "k3", "label": "Kuliah", "x": 390, "y": 350, "highlight": true },
+            { "id": "k4", "label": "Sepatu", "x": 740, "y": 460 }
+          ],
+          "edges": [
+            { "from": "k1", "to": "k2", "label": "0.91" },
+            { "from": "k1", "to": "k3", "label": "0.88" },
+            { "from": "k2", "to": "k3", "label": "0.86" },
+            { "from": "k3", "to": "k4", "label": "0.18", "dashed": true }
+          ],
+          "style": {
+            "nodeColor": "#1E293B",
+            "accentColor": "#4CC9D8",
+            "textColor": "#F3F4F6",
+            "lineColor": "#8CB4F5",
+            "fontSize": 24
+          },
+          "animation": { "in": "scale-in", "duration": 24, "delay": 14 }
+        },
+        {
+          "id": "s4-sim",
+          "type": "chart",
+          "variant": "progress",
+          "title": "Cosine Similarity Antar Kata",
+          "position": { "x": 540, "y": 1390 },
+          "size": { "width": 900, "height": 370 },
+          "maxValue": 100,
+          "data": [
+            { "label": "Dosen ↔ Kampus", "value": 91, "suffix": "%", "color": "#4CC9D8" },
+            { "label": "Dosen ↔ Kuliah", "value": 88, "suffix": "%", "color": "#8CB4F5" },
+            { "label": "Kuliah ↔ Sepatu", "value": 18, "suffix": "%", "color": "#F497A6" }
+          ],
+          "animation": { "in": "slide-up", "duration": 28, "delay": 26 }
+        }
+      ],
+      "transition": { "type": "wipe", "duration": 15, "direction": "left" }
+    },
+    {
+      "id": "scene-05",
+      "name": "Closing & Kesimpulan",
+      "duration": 5,
+      "background": "#0B023E",
+      "layers": [
+        {
+          "id": "s5-icon",
+          "type": "image",
+          "mediaType": "icon",
+          "iconName": "sparkles",
+          "position": { "x": 540, "y": 480 },
+          "size": { "width": 148, "height": 148 },
+          "style": {
+            "color": "#FAD900",
+            "borderColor": "rgba(250,217,0,0.45)",
+            "borderRadius": 99
+          },
+          "animation": { "in": "scale-in", "duration": 20, "delay": 0 }
+        },
+        {
+          "id": "s5-title",
+          "type": "text",
+          "text": "Embedding = Jembatan Bahasa & Mesin",
+          "position": { "x": 540, "y": 760 },
+          "style": {
+            "fontSize": 66,
+            "fontWeight": 800,
+            "color": "#FFFFFF",
+            "align": "center",
+            "maxWidth": 900,
+            "highlightWords": ["Embedding", "Jembatan"],
+            "highlightColor": "#4CC9D8"
+          },
+          "animation": { "in": "word-highlight", "duration": 24, "delay": 10 }
+        },
+        {
+          "id": "s5-stats",
+          "type": "chart",
+          "variant": "counter",
+          "position": { "x": 540, "y": 1110 },
+          "size": { "width": 900, "height": 270 },
+          "data": [
+            { "label": "Tahap Pipeline", "value": 3, "color": "#4CC9D8" },
+            { "label": "Dimensi Umum", "value": 1536, "color": "#F497A6" },
+            { "label": "Skor Maksimal", "value": 100, "suffix": "%", "color": "#FAD900" }
+          ],
+          "animation": { "in": "spring-up", "duration": 28, "delay": 18 }
+        },
+        {
+          "id": "s5-cta",
+          "type": "text",
+          "text": "Simpan & Ikuti Seri Edukasi AI Berikutnya!",
+          "position": { "x": 540, "y": 1420 },
+          "style": {
+            "fontSize": 34,
+            "fontWeight": 800,
+            "color": "#090A0B",
+            "align": "center",
+            "backgroundColor": "#4CC9D8",
+            "padding": 22,
+            "borderRadius": 99
+          },
+          "animation": { "in": "spring-up", "duration": 22, "delay": 28 }
+        }
+      ],
+      "transition": { "type": "none", "duration": 0 }
+    }
+  ],
+  "output": {
+    "format": "mp4",
+    "codec": "h264"
+  }
+}
