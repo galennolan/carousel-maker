@@ -60,6 +60,188 @@ function stripCodeFences(raw: string): string {
   return trimmed;
 }
 
+export interface VideoOutlineScenePlan {
+  title: string;
+  discussion: string;
+  subtitle: string;
+  duration: number;
+}
+
+export interface VideoOutlineParseResult {
+  valid: boolean;
+  videoTitle?: string;
+  scenes?: VideoOutlineScenePlan[];
+  errors: VideoValidationIssue[];
+}
+
+/**
+ * Generates an AI Prompt that produces a complete video storyboard outline JSON:
+ * videoTitle + N scenes (each with title, discussion, synced subtitle, and duration).
+ */
+export function generateOutlineAiPrompt(params: {
+  topic: string;
+  sceneCount: number;
+  animationStyle: AnimationStyleId;
+  aspectRatioLabel: string;
+}): string {
+  const { topic, sceneCount, animationStyle, aspectRatioLabel } = params;
+  const safeCount = Math.max(2, Math.min(12, Math.round(sceneCount)));
+  const topicText = topic.trim()
+    ? topic.trim()
+    : '[TULIS TOPIK / IDE VIDEO ANDA DI SINI]';
+  const styleInfo = ANIMATION_STYLE_DESCRIPTIONS[animationStyle];
+
+  const example = {
+    videoTitle: 'Judul Video yang Menarik & Jelas',
+    scenes: [
+      {
+        title: 'Hook: Kenapa Topik Ini Penting?',
+        discussion: 'Tampilkan pertanyaan pemantik besar dengan kinetic typography dan ikon utama.',
+        subtitle: 'Tahukah kamu bagaimana AI memahami setiap kata yang kita ketik?',
+        duration: 5,
+      },
+      {
+        title: 'Konsep Dasar & Alur Kerja',
+        discussion: 'Jelaskan 3 langkah inti menggunakan diagram process agar mudah dipahami.',
+        subtitle: 'Semuanya dimulai dari memecah kalimat menjadi potongan kecil bernama token.',
+        duration: 6,
+      },
+    ],
+  };
+
+  return [
+    `Kamu adalah Creative Director & Scriptwriter video edukasi pendek (${aspectRatioLabel}).`,
+    `Buatkan rancangan outline lengkap sebanyak ${safeCount} scene dalam format JSON valid untuk video berikut:`,
+    ``,
+    `TOPIK / IDE VIDEO:`,
+    topicText,
+    ``,
+    `GAYA VISUAL YANG DIPILIH: ${styleInfo.label} (${styleInfo.tagline})`,
+    ``,
+    `ATURAN WAJIB:`,
+    `1. Buat tepat ${safeCount} scene dengan alur cerita runtut: Scene 1 (Hook/Opening) → Scene tengah (Penjelasan, Contoh Kode/Diagram/Data) → Scene terakhir (Kesimpulan & CTA).`,
+    `2. Setiap scene WAJIB memiliki:`,
+    `   - "title": Judul singkat scene (maks 45 karakter).`,
+    `   - "discussion": Arahan visual & poin pembahasan untuk scene tersebut (misal: pakai diagram flowchart, chart perbandingan, atau snippet kode Python).`,
+    `   - "subtitle": 1 kalimat narasi spoken-style (8–15 kata) yang akan langsung tampil sebagai karaoke subtitle di scene tersebut.`,
+    `   - "duration": Durasi scene dalam detik (angka 4–8 detik).`,
+    `3. Gunakan bahasa Indonesia yang mengalir, menarik, dan mudah dicerna penonton Reels/TikTok/Shorts.`,
+    `4. Output WAJIB HANYA JSON valid tanpa teks pengantar atau penjelasan di luar JSON.`,
+    ``,
+    `CONTOH FORMAT OUTPUT JSON:`,
+    '```json',
+    JSON.stringify(example, null, 2),
+    '```',
+  ].join('\n');
+}
+
+/**
+ * Parses and validates AI-generated outline JSON into VideoOutlineScenePlan[].
+ */
+export function parseOutlineJson(rawJson: string): VideoOutlineParseResult {
+  const cleaned = stripCodeFences(rawJson);
+  if (!cleaned) {
+    return {
+      valid: false,
+      errors: [{ path: 'root', message: 'Kotak JSON Outline masih kosong.' }],
+    };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch (err) {
+    return {
+      valid: false,
+      errors: [
+        {
+          path: 'syntax',
+          message: `JSON Outline tidak valid (${err instanceof Error ? err.message : 'kesalahan sintaks'}).`,
+        },
+      ],
+    };
+  }
+
+  if (!parsed || typeof parsed !== 'object') {
+    return {
+      valid: false,
+      errors: [{ path: 'root', message: 'Format JSON harus berupa objek { "videoTitle", "scenes": [...] }.' }],
+    };
+  }
+
+  const root = parsed as Record<string, unknown>;
+  const rawScenes = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray(root.scenes)
+      ? root.scenes
+      : null;
+
+  if (!rawScenes || rawScenes.length === 0) {
+    return {
+      valid: false,
+      errors: [
+        {
+          path: 'scenes',
+          message: 'JSON wajib memiliki array "scenes" minimal 1 scene.',
+        },
+      ],
+    };
+  }
+
+  const errors: VideoValidationIssue[] = [];
+  const scenes: VideoOutlineScenePlan[] = [];
+
+  rawScenes.slice(0, 15).forEach((item, idx) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      errors.push({ path: `scenes[${idx}]`, message: 'Setiap scene harus berupa objek.' });
+      return;
+    }
+    const rec = item as Record<string, unknown>;
+    const title = String(rec.title ?? rec.judul ?? rec.name ?? '').trim();
+    const subtitle = String(rec.subtitle ?? rec.narasi ?? rec.caption ?? '').trim();
+    const discussion = String(
+      rec.discussion ?? rec.pembahasan ?? rec.description ?? subtitle ?? ''
+    ).trim();
+    const durNum = Number(rec.duration ?? rec.durasi);
+    const duration = Number.isFinite(durNum)
+      ? Math.max(2, Math.min(30, Math.round(durNum * 2) / 2))
+      : 5;
+
+    if (!title) {
+      errors.push({
+        path: `scenes[${idx}].title`,
+        message: 'Setiap scene wajib memiliki "title" (judul scene).',
+      });
+      return;
+    }
+
+    scenes.push({
+      title,
+      discussion: discussion || title,
+      subtitle: subtitle || title,
+      duration,
+    });
+  });
+
+  if (errors.length > 0 || scenes.length === 0) {
+    return { valid: false, errors };
+  }
+
+  const videoTitle =
+    typeof root.videoTitle === 'string' && root.videoTitle.trim()
+      ? root.videoTitle.trim()
+      : typeof root.title === 'string' && root.title.trim()
+        ? root.title.trim()
+        : undefined;
+
+  return {
+    valid: true,
+    videoTitle,
+    scenes,
+    errors: [],
+  };
+}
+
 /**
  * Generates a laser-focused AI Prompt for a SINGLE scene based on the user's
  * initial project settings (gaya animasi, warna, gambar opsional) + Scene Title & Discussion.
@@ -69,6 +251,7 @@ export function generateSceneAiPrompt(params: {
   sceneIndex: number;
   sceneTitle: string;
   sceneDiscussion: string;
+  sceneSubtitle?: string;
   sceneImageSrc?: string;
   prevSceneTitle?: string;
   nextSceneTitle?: string;
@@ -79,6 +262,7 @@ export function generateSceneAiPrompt(params: {
     sceneIndex,
     sceneTitle,
     sceneDiscussion,
+    sceneSubtitle,
     sceneImageSrc,
     prevSceneTitle,
     nextSceneTitle,
@@ -99,6 +283,9 @@ export function generateSceneAiPrompt(params: {
     '[TULIS POIN PEMBAHASAN, CONTOH KODE, DATA, ATAU ALUR DIAGRAM UNTUK SCENE INI]';
 
   const continuityLines: string[] = [];
+  if (sceneSubtitle?.trim()) {
+    continuityLines.push(`- SUBTITLE TARGET SCENE INI (pakai langsung di field "subtitle"): "${sceneSubtitle.trim()}"`);
+  }
   if (prevSceneTitle) continuityLines.push(`- Scene sebelumnya: "${prevSceneTitle}"`);
   if (nextSceneTitle) continuityLines.push(`- Scene berikutnya: "${nextSceneTitle}"`);
   if (sceneImageSrc?.trim()) {
@@ -112,7 +299,8 @@ export function generateSceneAiPrompt(params: {
     name: titleText,
     duration: dur,
     background: bg,
-    subtitle: 'Narasi ringkas 8-14 kata untuk karaoke subtitle scene ini.',
+    subtitle:
+      sceneSubtitle?.trim() || 'Narasi ringkas 8-14 kata untuk karaoke subtitle scene ini.',
     layers: [
       {
         id: `${sceneId}-tag`,

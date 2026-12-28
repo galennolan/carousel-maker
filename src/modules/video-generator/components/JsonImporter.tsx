@@ -34,6 +34,7 @@ interface JsonImporterProps {
   completedSceneIds: string[];
   sceneTitle: string;
   sceneDiscussion: string;
+  sceneSubtitle?: string;
   sceneImageSrc?: string;
   onSceneTitleChange: (val: string) => void;
   onSceneDiscussionChange: (val: string) => void;
@@ -54,6 +55,7 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
   completedSceneIds,
   sceneTitle,
   sceneDiscussion,
+  sceneSubtitle,
   sceneImageSrc,
   onSceneTitleChange,
   onSceneDiscussionChange,
@@ -94,11 +96,12 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
         sceneIndex: activeSceneIndex,
         sceneTitle,
         sceneDiscussion,
+        sceneSubtitle,
         sceneImageSrc,
         prevSceneTitle: activeSceneIndex > 0 ? doc.scenes[activeSceneIndex - 1]?.name : undefined,
         nextSceneTitle: hasNextScene ? doc.scenes[activeSceneIndex + 1]?.name : undefined,
       }),
-    [doc, activeSceneIndex, sceneTitle, sceneDiscussion, sceneImageSrc, hasNextScene]
+    [doc, activeSceneIndex, sceneTitle, sceneDiscussion, sceneSubtitle, sceneImageSrc, hasNextScene]
   );
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

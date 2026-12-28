@@ -49,6 +49,7 @@ interface VideoDashboardProps {
 interface SceneBriefState {
   title: string;
   discussion: string;
+  subtitle: string;
   imageSrc?: string;
 }
 
@@ -135,6 +136,7 @@ function buildStarterSceneFromPlan(params: {
   index: number;
   title: string;
   discussion: string;
+  subtitle?: string;
   duration: number;
   imageSrc?: string;
   width: number;
@@ -143,8 +145,20 @@ function buildStarterSceneFromPlan(params: {
   accent: string;
   text: string;
 }): VideoScene {
-  const { id, index, title, discussion, duration, imageSrc, width, height, background, accent, text } =
-    params;
+  const {
+    id,
+    index,
+    title,
+    discussion,
+    subtitle,
+    duration,
+    imageSrc,
+    width,
+    height,
+    background,
+    accent,
+    text,
+  } = params;
   const cx = Math.round(width / 2);
   const layers: VideoLayer[] = [
     {
@@ -213,9 +227,11 @@ function buildStarterSceneFromPlan(params: {
     name: title.trim() || `Scene ${index + 1}`,
     duration,
     background,
-    subtitle: discussion.trim()
-      ? discussion.trim().slice(0, 140)
-      : `${title.trim() || `Scene ${index + 1}`} — siap digenerate lewat Prompt AI.`,
+    subtitle:
+      subtitle?.trim() ||
+      (discussion.trim()
+        ? discussion.trim().slice(0, 140)
+        : `${title.trim() || `Scene ${index + 1}`} — siap digenerate lewat Prompt AI.`),
     layers,
     transition: { type: 'slide-push', duration: 15, direction: 'left' },
   };
@@ -244,6 +260,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
       initial[s.id] = {
         title: s.name || `Scene ${idx + 1}`,
         discussion: s.subtitle || '',
+        subtitle: s.subtitle || '',
       };
     });
     return initial;
@@ -302,6 +319,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
         id: sc.id,
         title: sceneBriefs[sc.id]?.title ?? sc.name ?? `Scene ${idx + 1}`,
         discussion: sceneBriefs[sc.id]?.discussion ?? sc.subtitle ?? '',
+        subtitle: sceneBriefs[sc.id]?.subtitle ?? sc.subtitle ?? '',
         duration: sc.duration,
         imageSrc: sceneBriefs[sc.id]?.imageSrc,
       })),
@@ -317,6 +335,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
       nextBriefs[plan.id] = {
         title: plan.title,
         discussion: plan.discussion,
+        subtitle: plan.subtitle,
         imageSrc: plan.imageSrc,
       };
 
@@ -326,6 +345,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
         return {
           ...existing,
           name: plan.title || existing.name,
+          subtitle: plan.subtitle || existing.subtitle,
           duration: plan.duration,
           background: draft.background,
         };
@@ -335,6 +355,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
         index: idx,
         title: plan.title,
         discussion: plan.discussion,
+        subtitle: plan.subtitle,
         duration: plan.duration,
         imageSrc: plan.imageSrc,
         width: draft.width,
@@ -381,8 +402,9 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
     ? sceneBriefs[activeScene.id] ?? {
         title: activeScene.name || `Scene ${activeSceneIndex + 1}`,
         discussion: activeScene.subtitle ?? '',
+        subtitle: activeScene.subtitle ?? '',
       }
-    : { title: '', discussion: '' };
+    : { title: '', discussion: '', subtitle: '' };
 
   const handleUpdateDocument = useCallback(
     (updater: (doc: MotionVideoDocument) => MotionVideoDocument) => {
@@ -402,7 +424,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
     setSceneBriefs((prev) => ({
       ...prev,
       [activeScene.id]: {
-        ...(prev[activeScene.id] ?? { discussion: '' }),
+        ...(prev[activeScene.id] ?? { discussion: '', subtitle: '' }),
         title: val,
       },
     }));
@@ -419,7 +441,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
     setSceneBriefs((prev) => ({
       ...prev,
       [activeScene.id]: {
-        ...(prev[activeScene.id] ?? { title: activeScene.name ?? '' }),
+        ...(prev[activeScene.id] ?? { title: activeScene.name ?? '', subtitle: '' }),
         discussion: val,
       },
     }));
@@ -430,7 +452,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
     setSceneBriefs((prev) => ({
       ...prev,
       [activeScene.id]: {
-        ...(prev[activeScene.id] ?? { title: activeScene.name ?? '', discussion: '' }),
+        ...(prev[activeScene.id] ?? { title: activeScene.name ?? '', discussion: '', subtitle: '' }),
         imageSrc: val || undefined,
       },
     }));
@@ -540,7 +562,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
     const insertIdx = activeSceneIndex + 1;
     setSceneBriefs((prev) => ({
       ...prev,
-      [newSceneId]: { title: defaultTitle, discussion: '' },
+      [newSceneId]: { title: defaultTitle, discussion: '', subtitle: '' },
     }));
     handleUpdateDocument((prev) => {
       const next = [...prev.scenes];
@@ -758,6 +780,7 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
               completedSceneIds={completedSceneIds}
               sceneTitle={activeBrief.title}
               sceneDiscussion={activeBrief.discussion}
+              sceneSubtitle={activeBrief.subtitle}
               sceneImageSrc={activeBrief.imageSrc}
               onSceneTitleChange={handleSceneTitleChange}
               onSceneDiscussionChange={handleSceneDiscussionChange}

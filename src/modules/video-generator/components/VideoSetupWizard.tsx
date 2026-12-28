@@ -1,7 +1,13 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Check,
+  CheckCircle2,
+  ClipboardPaste,
+  Copy,
+  FileJson,
   Film,
   Image as ImageIcon,
   Palette,
@@ -14,7 +20,12 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Card, Input, Label, Select, Textarea } from '@/components/ui/primitives';
 import { cn, generateId } from '@/lib/utils';
-import { ANIMATION_STYLE_DESCRIPTIONS } from '../core/scenePrompt';
+import {
+  ANIMATION_STYLE_DESCRIPTIONS,
+  generateOutlineAiPrompt,
+  parseOutlineJson,
+  type VideoOutlineParseResult,
+} from '../core/scenePrompt';
 import { uploadLocalVideoAsset, type LocalRendererHealth } from '../renderer/render';
 import {
   ANIMATION_STYLES,
@@ -26,6 +37,7 @@ export interface ScenePlanItem {
   id: string;
   title: string;
   discussion: string;
+  subtitle: string;
   duration: number;
   imageSrc?: string;
 }
@@ -88,6 +100,8 @@ const COLOR_PRESETS = [
   },
 ];
 
+const SCENE_COUNT_OPTIONS = [3, 4, 5, 6, 7] as const;
+
 export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
   initialDraft,
   health,
@@ -96,9 +110,83 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
   onCompleteSetup,
 }) => {
   const [draft, setDraft] = useState<VideoSetupDraft>(initialDraft);
+  const [topicInput, setTopicInput] = useState(initialDraft.title);
+  const [targetSceneCount, setTargetSceneCount] = useState<number>(
+    Math.max(3, Math.min(7, initialDraft.scenes.length || 5))
+  );
+  const [copiedOutlinePrompt, setCopiedOutlinePrompt] = useState(false);
+  const [showOutlinePrompt, setShowOutlinePrompt] = useState(false);
+  const [outlineJsonInput, setOutlineJsonInput] = useState('');
+  const [outlineResult, setOutlineResult] = useState<VideoOutlineParseResult | null>(null);
+
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const pendingUploadSceneIdxRef = useRef<number>(0);
+
+  const aspectLabel =
+    draft.width === draft.height
+      ? '1:1 Feed'
+      : draft.width > draft.height
+        ? '16:9 YouTube'
+        : '9:16 Reels/TikTok';
+
+  const generatedOutlinePrompt = useMemo(
+    () =>
+      generateOutlineAiPrompt({
+        topic: topicInput,
+        sceneCount: targetSceneCount,
+        animationStyle: draft.animationStyle,
+        aspectRatioLabel: aspectLabel,
+      }),
+    [topicInput, targetSceneCount, draft.animationStyle, aspectLabel]
+  );
+
+  const handleCopyOutlinePrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(generatedOutlinePrompt);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = generatedOutlinePrompt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setCopiedOutlinePrompt(true);
+    window.setTimeout(() => setCopiedOutlinePrompt(false), 2200);
+  };
+
+  const handlePasteOutlineJson = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        setOutlineJsonInput(text);
+        setOutlineResult(null);
+      }
+    } catch {
+      alert('Gunakan Ctrl+V langsung pada kotak JSON Outline di bawah.');
+    }
+  };
+
+  const handleApplyOutlineJson = () => {
+    const res = parseOutlineJson(outlineJsonInput);
+    setOutlineResult(res);
+    if (!res.valid || !res.scenes) return;
+
+    const mappedScenes: ScenePlanItem[] = res.scenes.map((sc, idx) => ({
+      id: `scene-${String(idx + 1).padStart(2, '0')}`,
+      title: sc.title,
+      discussion: sc.discussion,
+      subtitle: sc.subtitle,
+      duration: sc.duration,
+    }));
+
+    setDraft((prev) => ({
+      ...prev,
+      title: res.videoTitle || topicInput.trim() || prev.title,
+      scenes: mappedScenes,
+    }));
+  };
 
   const updateScene = (idx: number, patch: Partial<ScenePlanItem>) => {
     setDraft((prev) => ({
@@ -116,6 +204,7 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
           id: generateId('scene'),
           title: `Scene ${String(prev.scenes.length + 1).padStart(2, '0')}`,
           discussion: '',
+          subtitle: '',
           duration: 5,
         },
       ],
@@ -186,41 +275,10 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
       {/* Main Scrollable Setup Content */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6">
         <div className="mx-auto max-w-5xl space-y-6">
-          {/* Intro Banner */}
-          <div className="rounded-2xl border border-ubsi-200 bg-gradient-to-r from-ubsi-50 to-white p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-1.5 text-sm font-bold text-ubsi-800">
-                  <Sparkles className="h-4 w-4 text-ubsi-600" />
-                  Rencanakan Video &amp; Pembahasan Tiap Scene
-                </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Atur judul, <strong>gaya animasi</strong>, <strong>palet warna</strong>, dan{' '}
-                  <strong>pembahasan Scene 1 sampai akhir</strong> di sini. Setelah klik{' '}
-                  <strong>Lanjut Produksi Scene</strong>, setiap scene otomatis memiliki prompt AI
-                  terarah untuk menghasilkan JSON-nya satu per satu.
-                </p>
-              </div>
-              <Badge variant="outline">
-                {draft.scenes.length} Scene • Est. {totalSec} detik
-              </Badge>
-            </div>
-          </div>
-
           {/* Section 1: Global Settings + Animation Style + Color Palette */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            {/* Left: Title, Format, Subtitle, Animation Style */}
+            {/* Left: Animation Style, Format, Subtitle */}
             <Card className="space-y-4 p-4 sm:p-5 lg:col-span-7">
-              <div className="space-y-1.5">
-                <Label>Judul Utama Video</Label>
-                <Input
-                  value={draft.title}
-                  onChange={(e) => setDraft((p) => ({ ...p, title: e.target.value }))}
-                  placeholder="Contoh: Mengenal Embedding dalam NLP"
-                />
-              </div>
-
-              {/* Animation Style Selector */}
               <div className="space-y-2">
                 <Label className="flex items-center gap-1.5">
                   <Wand2 className="h-3.5 w-3.5 text-ubsi-600" />
@@ -259,7 +317,6 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
                 </div>
               </div>
 
-              {/* Resolution & Subtitle Style */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Format &amp; Rasio Video</Label>
@@ -389,44 +446,208 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
                 ))}
               </div>
 
-              <div className="space-y-1">
-                <span className="text-[11px] font-medium text-slate-600">Font &amp; FPS</span>
-                <div className="grid grid-cols-2 gap-2">
-                  <Select
-                    value={draft.font}
-                    onChange={(e) => setDraft((p) => ({ ...p, font: e.target.value }))}
-                    className="h-8 text-xs"
-                  >
-                    <option value="Inter">Inter (Offline)</option>
-                    <option value="Segoe UI">Segoe UI</option>
-                    <option value="Georgia">Georgia</option>
-                    <option value="Consolas">Consolas</option>
-                  </Select>
-                  <Select
-                    value={String(draft.fps)}
-                    onChange={(e) =>
-                      setDraft((p) => ({ ...p, fps: Number(e.target.value) || 30 }))
-                    }
-                    className="h-8 text-xs"
-                  >
-                    <option value="24">24 FPS</option>
-                    <option value="30">30 FPS (Default)</option>
-                  </Select>
-                </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Select
+                  value={draft.font}
+                  onChange={(e) => setDraft((p) => ({ ...p, font: e.target.value }))}
+                  className="h-8 text-xs"
+                >
+                  <option value="Inter">Inter (Offline)</option>
+                  <option value="Segoe UI">Segoe UI</option>
+                  <option value="Georgia">Georgia</option>
+                  <option value="Consolas">Consolas</option>
+                </Select>
+                <Select
+                  value={String(draft.fps)}
+                  onChange={(e) =>
+                    setDraft((p) => ({ ...p, fps: Number(e.target.value) || 30 }))
+                  }
+                  className="h-8 text-xs"
+                >
+                  <option value="24">24 FPS</option>
+                  <option value="30">30 FPS (Default)</option>
+                </Select>
               </div>
             </Card>
           </div>
 
-          {/* Section 2: Scene-by-Scene Storyboard Planner (Scene 1, 2, 3, 4...) */}
+          {/* Section 2: AI OUTLINE GENERATOR (Prompt -> Paste JSON -> Auto-fill Judul, Pembahasan & Subtitle!) */}
+          <Card className="space-y-4 border-ubsi-200 bg-gradient-to-br from-ubsi-50/50 via-white to-white p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-1.5 text-sm font-bold text-ubsi-800">
+                  <Sparkles className="h-4 w-4 text-ubsi-600" />
+                  Generate Outline Scene Otomatis via AI → JSON (Tidak Perlu Ketik Manual)
+                </div>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  Tulis topik video → <strong>Copy Prompt Outline</strong> → jalankan di
+                  ChatGPT/Gemini/Claude → <strong>Paste JSON</strong> di bawah agar seluruh{' '}
+                  <strong>Judul Scene, Pembahasan, dan Subtitle</strong> langsung terisi otomatis!
+                </p>
+              </div>
+              <Badge variant="default">
+                {draft.scenes.length} Scene • Est. {totalSec} dtk
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {/* Step 1: Topic + Scene Count + Copy Prompt */}
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
+                <div className="flex items-center justify-between">
+                  <Label>1. Topik Video &amp; Prompt Outline AI</Label>
+                  <div className="flex items-center gap-1">
+                    {SCENE_COUNT_OPTIONS.map((cnt) => (
+                      <button
+                        key={cnt}
+                        type="button"
+                        onClick={() => setTargetSceneCount(cnt)}
+                        className={cn(
+                          'rounded-md border px-2 py-0.5 text-[11px] font-bold',
+                          targetSceneCount === cnt
+                            ? 'border-ubsi-600 bg-ubsi-600 text-white'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        )}
+                      >
+                        {cnt}
+                      </button>
+                    ))}
+                    <span className="ml-0.5 text-[10.5px] text-slate-500">scene</span>
+                  </div>
+                </div>
+
+                <Textarea
+                  rows={3}
+                  value={topicInput}
+                  onChange={(e) => {
+                    setTopicInput(e.target.value);
+                    setDraft((p) => ({ ...p, title: e.target.value }));
+                  }}
+                  placeholder="Contoh: Mengenal Embedding dalam NLP untuk mahasiswa pemula, sertakan contoh Python dan analogi sederhana..."
+                  className="min-h-[76px] text-xs"
+                />
+
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setShowOutlinePrompt((v) => !v)}
+                    className="text-[11px] font-semibold text-ubsi-700 hover:underline"
+                  >
+                    {showOutlinePrompt ? 'Sembunyikan Prompt' : 'Lihat Prompt Outline'}
+                  </button>
+                  <span className="text-[10.5px] text-slate-400">
+                    {generatedOutlinePrompt.length} karakter
+                  </span>
+                </div>
+
+                {showOutlinePrompt ? (
+                  <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-slate-50 p-2.5 font-mono text-[10px] leading-relaxed text-slate-700">
+                    {generatedOutlinePrompt}
+                  </pre>
+                ) : null}
+
+                <Button className="w-full" size="sm" onClick={handleCopyOutlinePrompt}>
+                  {copiedOutlinePrompt ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      Prompt Outline ({targetSceneCount} Scene) Tersalin!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      Copy Prompt Outline AI ({targetSceneCount} Scene)
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              {/* Step 2: Paste Outline JSON & Auto-Fill */}
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
+                <div className="flex items-center justify-between">
+                  <Label className="flex items-center gap-1.5">
+                    <FileJson className="h-3.5 w-3.5 text-ubsi-600" />
+                    2. Paste JSON Outline dari AI
+                  </Label>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={handlePasteOutlineJson}
+                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
+                    >
+                      <ClipboardPaste className="h-3 w-3" />
+                      Paste
+                    </button>
+                    {outlineJsonInput ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOutlineJsonInput('');
+                          setOutlineResult(null);
+                        }}
+                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+
+                <Textarea
+                  rows={4}
+                  value={outlineJsonInput}
+                  onChange={(e) => {
+                    setOutlineJsonInput(e.target.value);
+                    if (outlineResult) setOutlineResult(null);
+                  }}
+                  placeholder={'Tempel JSON Outline hasil AI di sini...\n{\n  "videoTitle": "...",\n  "scenes": [{ "title": "...", "discussion": "...", "subtitle": "...", "duration": 5 }]\n}'}
+                  className="min-h-[104px] font-mono text-[10.5px]"
+                />
+
+                <Button
+                  className="w-full"
+                  size="sm"
+                  variant="default"
+                  disabled={!outlineJsonInput.trim()}
+                  onClick={handleApplyOutlineJson}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Terapkan JSON ke Outline Scene
+                </Button>
+
+                {outlineResult && !outlineResult.valid ? (
+                  <div className="space-y-0.5 rounded-lg border border-red-200 bg-red-50 p-2 text-[11px] text-red-800">
+                    <div className="flex items-center gap-1 font-bold">
+                      <AlertCircle className="h-3.5 w-3.5 text-red-600" />
+                      JSON Outline Tidak Valid:
+                    </div>
+                    {outlineResult.errors.slice(0, 4).map((e, i) => (
+                      <div key={i}>
+                        <span className="font-mono font-semibold">[{e.path}]</span> {e.message}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                {outlineResult && outlineResult.valid ? (
+                  <div className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-[11px] font-semibold text-emerald-800">
+                    <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-600" />
+                    Outline berhasil diisi ({outlineResult.scenes?.length ?? 0} scene beserta judul
+                    &amp; subtitle)! Cek ringkasan di bawah lalu klik Lanjut Produksi Scene.
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </Card>
+
+          {/* Section 3: Auto-Filled Scene Outline Preview (Still Lightly Editable + Optional Image) */}
           <Card className="space-y-4 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold text-slate-900">
-                  Outline Pembahasan per Scene ({draft.scenes.length} Scene)
+                  Hasil Outline Scene ({draft.scenes.length} Scene) — {draft.title}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Isi judul &amp; topik pembahasan setiap scene (plus gambar lokal opsional). Setiap
-                  scene akan langsung punya prompt AI khusus di tahap berikutnya.
+                  Otomatis terisi dari JSON Outline di atas. Anda tetap bisa menyunting cepat atau
+                  menambahkan gambar lokal per scene sebelum masuk ke produksi JSON tiap scene.
                 </p>
               </div>
               <Button variant="outline" size="sm" onClick={addScene}>
@@ -447,16 +668,14 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
               {draft.scenes.map((sc, idx) => (
                 <div
                   key={sc.id}
-                  className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5"
+                  className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ubsi-600 text-[11px] font-bold text-white">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <span className="text-xs font-bold text-slate-800">
-                        Scene {idx + 1}
-                      </span>
+                      <span className="text-xs font-bold text-slate-800">Scene {idx + 1}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="flex items-center gap-1">
@@ -490,17 +709,34 @@ export const VideoSetupWizard: React.FC<VideoSetupWizardProps> = ({
                   <Input
                     value={sc.title}
                     onChange={(e) => updateScene(idx, { title: e.target.value })}
-                    placeholder={`Judul Scene ${idx + 1} (mis: Hook Pembuka / Penjelasan Token)`}
+                    placeholder={`Judul Scene ${idx + 1}`}
                     className="h-8 bg-white text-xs font-semibold"
                   />
 
-                  <Textarea
-                    rows={2}
-                    value={sc.discussion}
-                    onChange={(e) => updateScene(idx, { discussion: e.target.value })}
-                    placeholder="Tulis pembahasan / poin utama / contoh kode / chart yang diinginkan untuk scene ini..."
-                    className="min-h-[60px] bg-white text-xs"
-                  />
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-ubsi-700">
+                      Subtitle Karaoke
+                    </span>
+                    <Input
+                      value={sc.subtitle}
+                      onChange={(e) => updateScene(idx, { subtitle: e.target.value })}
+                      placeholder="Kalimat subtitle untuk scene ini..."
+                      className="h-8 bg-white text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Arahan Pembahasan / Visual
+                    </span>
+                    <Textarea
+                      rows={2}
+                      value={sc.discussion}
+                      onChange={(e) => updateScene(idx, { discussion: e.target.value })}
+                      placeholder="Poin pembahasan / jenis visual..."
+                      className="min-h-[52px] bg-white text-xs"
+                    />
+                  </div>
 
                   <div className="flex items-center gap-1.5">
                     <ImageIcon className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" />

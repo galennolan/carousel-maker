@@ -1,4 +1,4 @@
-const CACHE_NAME = 'campus-content-studio-v16';
+const CACHE_NAME = 'campus-content-studio-v17';
 const CORE_ASSETS = [
   '/',
   '/index.html',
