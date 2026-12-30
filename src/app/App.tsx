@@ -5,12 +5,11 @@ import {
   FolderKanban,
   LayoutGrid,
   Palette,
-  WifiOff,
-  CheckCircle2,
 } from 'lucide-react';
+import { AppShell, Toast, type ShellNavItem } from '@/components/layout/AppShell';
 import { importProjectZip } from '@/export/projectZip';
 import { createStarterDynamicSlide } from '@/lib/dynamicLayoutJson';
-import { cn, generateId } from '@/lib/utils';
+import { generateId } from '@/lib/utils';
 import { BrandSettingsPage } from '@/pages/BrandSettingsPage';
 import { CarouselEditorPage } from '@/pages/CarouselEditorPage';
 import { DashboardPage } from '@/pages/DashboardPage';
@@ -208,12 +207,7 @@ export const App: React.FC = () => {
             onBackDashboard={() => setView('dashboard')}
           />
         </Suspense>
-        {toast ? (
-          <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-            {toast}
-          </div>
-        ) : null}
+        <Toast message={toast} />
       </>
     );
   }
@@ -235,12 +229,7 @@ export const App: React.FC = () => {
             onBackDashboard={() => setView('dashboard')}
           />
         </Suspense>
-        {toast ? (
-          <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-            {toast}
-          </div>
-        ) : null}
+        <Toast message={toast} />
       </>
     );
   }
@@ -262,120 +251,32 @@ export const App: React.FC = () => {
             onBackDashboard={() => setView('dashboard')}
             onOpenBrandSettings={() => setView('brand')}
           />
-          {toast ? (
-            <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-              {toast}
-            </div>
-          ) : null}
+          <Toast message={toast} />
         </>
       );
     }
   }
 
-  const navItems: Array<{ id: Exclude<AppView, 'editor'>; label: string; icon: React.ReactNode }> = [
-    { id: 'dashboard', label: 'Dashboard', icon: <FolderKanban className="h-4 w-4" /> },
-    { id: 'gallery', label: 'Template Gallery', icon: <LayoutGrid className="h-4 w-4" /> },
-    { id: 'certificate-generator', label: 'Sertifikat', icon: <Award className="h-4 w-4" /> },
-    { id: 'video-generator', label: 'Motion Video', icon: <Film className="h-4 w-4" /> },
-    { id: 'brand', label: 'Brand Settings', icon: <Palette className="h-4 w-4" /> },
+  const navItems: ShellNavItem<Exclude<AppView, 'editor'>>[] = [
+    { id: 'dashboard', label: 'Dashboard', shortLabel: 'Beranda', description: 'Proyek carousel Anda', icon: FolderKanban, group: 'create' },
+    { id: 'gallery', label: 'Template Gallery', shortLabel: 'Template', description: 'Mulai dari template', icon: LayoutGrid, group: 'create' },
+    { id: 'certificate-generator', label: 'Sertifikat', shortLabel: 'Sertifikat', description: 'Bulk PDF otomatis', icon: Award, group: 'create' },
+    { id: 'video-generator', label: 'Motion Video', shortLabel: 'Video', description: 'JSON ke MP4', icon: Film, group: 'create' },
+    { id: 'brand', label: 'Brand Settings', shortLabel: 'Brand', description: 'Logo, warna & kontak', icon: Palette, group: 'settings' },
   ];
 
+  const shellView: Exclude<AppView, 'editor'> = view === 'editor' ? 'dashboard' : view;
+
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-slate-50 md:flex-row">
-      {/* Mobile Top Header */}
-      <header className="flex h-13 flex-shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-2.5 md:hidden">
-        <div className="flex items-center gap-2.5">
-          <div
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[11px] font-extrabold text-white shadow-sm"
-            style={{ backgroundColor: brand.primaryColor }}
-          >
-            {(brand.shortName || 'UBSI').slice(0, 4).toUpperCase()}
-          </div>
-          <div>
-            <div className="text-sm font-bold leading-tight text-slate-900">Campus Studio</div>
-            <div className="text-[10px] text-slate-500">Carousel Editor</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-medium text-slate-600">
-          {isOffline ? (
-            <>
-              <WifiOff className="h-3 w-3 text-amber-600" /> Offline
-            </>
-          ) : (
-            <>
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Lokal
-            </>
-          )}
-        </div>
-      </header>
-
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden w-60 flex-shrink-0 flex-col justify-between border-r border-slate-200 bg-white md:flex">
-        <div>
-          <div className="flex items-center gap-2.5 border-b border-slate-200 px-4 py-4">
-            <div
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-xs font-extrabold text-white shadow-sm"
-              style={{ backgroundColor: brand.primaryColor }}
-            >
-              {(brand.shortName || 'UBSI').slice(0, 4).toUpperCase()}
-            </div>
-            <div className="min-w-0">
-              <div className="truncate text-sm font-bold text-slate-900">
-                Campus Studio
-              </div>
-              <div className="truncate text-[11px] text-slate-500">
-                Carousel Editor
-              </div>
-            </div>
-          </div>
-
-          <nav className="space-y-1 p-3">
-            {navItems.map((item) => {
-              const active = view === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setView(item.id)}
-                  className={cn(
-                    'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                    active
-                      ? 'bg-ubsi-50 text-ubsi-700 font-semibold'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  )}
-                >
-                  {item.icon}
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="border-t border-slate-200 p-3.5 text-[11px] text-slate-500">
-          <div className="flex items-center gap-1.5 font-medium text-slate-700">
-            {isOffline ? (
-              <>
-                <WifiOff className="h-3.5 w-3.5 text-amber-600" />
-                <span>Mode Offline Aktif</span>
-              </>
-            ) : (
-              <>
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span>Penyimpanan Lokal (IndexedDB)</span>
-              </>
-            )}
-          </div>
-          <p className="mt-1 leading-relaxed text-slate-400">
-            Semua proyek & gambar disimpan lokal di perangkat Anda.
-          </p>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="min-h-0 flex-1 overflow-y-auto pb-16 md:pb-0">
-        {view === 'dashboard' ? (
+    <>
+      <AppShell
+        brand={brand}
+        navItems={navItems}
+        activeId={shellView}
+        onNavigate={setView}
+        isOffline={isOffline}
+      >
+        {shellView === 'dashboard' ? (
           <DashboardPage
             projects={projects}
             brand={brand}
@@ -389,45 +290,15 @@ export const App: React.FC = () => {
           />
         ) : null}
 
-        {view === 'gallery' ? (
-          <TemplateGalleryPage
-            brand={brand}
-            onSelectTemplate={handleCreateFromTemplate}
-          />
+        {shellView === 'gallery' ? (
+          <TemplateGalleryPage brand={brand} onSelectTemplate={handleCreateFromTemplate} />
         ) : null}
 
-        {view === 'brand' ? (
+        {shellView === 'brand' ? (
           <BrandSettingsPage brand={brand} onSaveBrand={handleSaveBrand} />
         ) : null}
-      </div>
-
-      {/* Mobile Bottom Navigation Bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid h-14 grid-cols-5 border-t border-slate-200 bg-white md:hidden">
-        {navItems.map((item) => {
-          const active = view === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setView(item.id)}
-              className={cn(
-                'flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors',
-                active ? 'text-ubsi-600' : 'text-slate-500'
-              )}
-            >
-              {item.icon}
-              <span>{item.label.replace(' Settings', '').replace(' Gallery', '')}</span>
-            </button>
-          );
-        })}
-      </nav>
-
-      {toast ? (
-        <div className="fixed bottom-16 right-4 z-50 flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg md:bottom-4">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-          {toast}
-        </div>
-      ) : null}
-    </div>
+      </AppShell>
+      <Toast message={toast} aboveBottomNav />
+    </>
   );
 };
