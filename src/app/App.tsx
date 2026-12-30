@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
+  Award,
   Film,
   FolderKanban,
   LayoutGrid,
@@ -33,12 +34,26 @@ import {
   type TemplateConfig,
 } from '@/types/studio';
 
-type AppView = 'dashboard' | 'gallery' | 'brand' | 'video-generator' | 'editor';
+type AppView =
+  | 'dashboard'
+  | 'gallery'
+  | 'brand'
+  | 'video-generator'
+  | 'certificate-generator'
+  | 'editor';
 
 const LazyVideoDashboard = lazy(() =>
   import('../modules/video-generator/components/VideoDashboard').then((m) => ({
     default: m.VideoDashboard,
   }))
+);
+
+const LazyCertificateDashboard = lazy(() =>
+  import('../modules/certificate-generator/components/CertificateDashboard').then(
+    (m) => ({
+      default: m.CertificateDashboard,
+    })
+  )
 );
 
 export const App: React.FC = () => {
@@ -177,6 +192,32 @@ export const App: React.FC = () => {
     );
   }
 
+  // Dedicated full-screen Certificate Generator workspace
+  if (view === 'certificate-generator') {
+    return (
+      <>
+        <Suspense
+          fallback={
+            <div className="flex h-[100dvh] items-center justify-center bg-slate-50 text-sm text-slate-500">
+              Memuat Pembuat Sertifikat Otomatis...
+            </div>
+          }
+        >
+          <LazyCertificateDashboard
+            brand={brand}
+            onBackDashboard={() => setView('dashboard')}
+          />
+        </Suspense>
+        {toast ? (
+          <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
+            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            {toast}
+          </div>
+        ) : null}
+      </>
+    );
+  }
+
   // Dedicated full-screen Motion Video Generator workspace (auto-hides main App sidebar!)
   if (view === 'video-generator') {
     return (
@@ -235,6 +276,7 @@ export const App: React.FC = () => {
   const navItems: Array<{ id: Exclude<AppView, 'editor'>; label: string; icon: React.ReactNode }> = [
     { id: 'dashboard', label: 'Dashboard', icon: <FolderKanban className="h-4 w-4" /> },
     { id: 'gallery', label: 'Template Gallery', icon: <LayoutGrid className="h-4 w-4" /> },
+    { id: 'certificate-generator', label: 'Sertifikat', icon: <Award className="h-4 w-4" /> },
     { id: 'video-generator', label: 'Motion Video', icon: <Film className="h-4 w-4" /> },
     { id: 'brand', label: 'Brand Settings', icon: <Palette className="h-4 w-4" /> },
   ];
@@ -360,7 +402,7 @@ export const App: React.FC = () => {
       </div>
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid h-14 grid-cols-4 border-t border-slate-200 bg-white md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid h-14 grid-cols-5 border-t border-slate-200 bg-white md:hidden">
         {navItems.map((item) => {
           const active = view === item.id;
           return (
