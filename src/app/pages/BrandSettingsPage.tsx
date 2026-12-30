@@ -881,9 +881,9 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
               ) : null}
             </div>
 
-            {/* Built-in UBSI 2026 Backgrounds (Solid & Gradasi) */}
+            {/* Built-in UBSI 2026 Backgrounds */}
             <div className="space-y-2">
-              <Label>Pilihan Background Resmi UBSI 2026 (Solid &amp; Gradasi)</Label>
+              <Label>Pilihan Background Brand (Solid, Gradasi &amp; Gambar)</Label>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {BUILTIN_BRAND_BACKGROUNDS.map((bg) => {
                   const selected = draft.defaultBackgroundId === bg.id;
@@ -925,9 +925,25 @@ export const BrandSettingsPage: React.FC<BrandSettingsPageProps> = ({
                       )}
                     >
                       <div
-                        className="relative h-12 w-full"
-                        style={{ backgroundColor: bg.color, ...gradientCss, ...patternCss }}
+                        className="relative h-12 w-full overflow-hidden"
+                        style={{ backgroundColor: bg.color ?? '#0B023E', ...gradientCss, ...patternCss }}
                       >
+                        {bg.imageSrc ? (
+                          <>
+                            <img
+                              src={bg.imageSrc}
+                              alt=""
+                              className="absolute inset-0 h-full w-full object-cover"
+                            />
+                            <div
+                              className="absolute inset-0"
+                              style={{
+                                backgroundColor: bg.overlayColor ?? '#0B023E',
+                                opacity: bg.overlayOpacity ?? 0.35,
+                              }}
+                            />
+                          </>
+                        ) : null}
                         {bg.pattern === 'corner-frame' ? (
                           <div className="absolute inset-1.5 border border-white/35" />
                         ) : null}

@@ -292,15 +292,16 @@ const BrandBgQuickButton: React.FC<{
   onSelect: () => void;
 }> = ({ item, onSelect }) => {
   const thumbUrl = useAssetUrl(item.assetId, 'thumbnail');
+  const previewSrc = thumbUrl ?? item.imageSrc ?? null;
   return (
     <button
       type="button"
       onClick={onSelect}
       className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-left text-[11px] font-medium text-slate-700 transition-colors hover:border-ubsi-600 hover:bg-ubsi-50/40"
     >
-      {item.kind === 'uploaded' && thumbUrl ? (
+      {previewSrc ? (
         <img
-          src={thumbUrl}
+          src={previewSrc}
           alt={item.name}
           className="h-5 w-5 flex-shrink-0 rounded object-cover"
         />

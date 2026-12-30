@@ -94,6 +94,8 @@ export interface SlideBackgroundOverride {
   textTone?: 'auto' | 'light' | 'dark';
   pattern?: BackgroundPattern;
   imageAssetRef?: string;
+  /** Static public image path (e.g. /BG.png) */
+  imageSrc?: string;
   overlayColor?: string;
   overlayOpacity?: number;
 }
@@ -313,7 +315,7 @@ export interface BrandBackgroundItem {
   id: string;
   name: string;
   kind: 'builtin' | 'uploaded';
-  fillType?: 'solid' | 'gradient';
+  fillType?: 'solid' | 'gradient' | 'image';
   color?: string;
   gradientFrom?: string;
   gradientTo?: string;
@@ -321,11 +323,24 @@ export interface BrandBackgroundItem {
   pattern?: BackgroundPattern;
   textTone?: 'auto' | 'light' | 'dark';
   assetId?: string;
+  /** Static public image path (e.g. /BG.png) for builtin image backgrounds */
+  imageSrc?: string;
   overlayColor?: string;
   overlayOpacity?: number;
 }
 
 export const BUILTIN_BRAND_BACKGROUNDS: BrandBackgroundItem[] = [
+  {
+    id: 'brand-bg-ubsi-campus',
+    name: 'UBSI Background (Kampus)',
+    kind: 'builtin',
+    fillType: 'image',
+    imageSrc: '/BG.png',
+    overlayColor: '#0B023E',
+    overlayOpacity: 0.35,
+    pattern: 'none',
+    textTone: 'light',
+  },
   {
     id: 'brand-bg-navy-solid',
     name: 'Visionary Navy (Solid)',
@@ -658,10 +673,11 @@ export function findBrandBackground(
 export function brandBackgroundToOverride(
   item: BrandBackgroundItem
 ): SlideBackgroundOverride {
-  if (item.kind === 'uploaded' && item.assetId) {
+  if ((item.kind === 'uploaded' && item.assetId) || (item.fillType === 'image' && (item.imageSrc || item.assetId))) {
     return {
       mode: 'image',
-      imageAssetRef: `asset:${item.assetId}`,
+      ...(item.assetId ? { imageAssetRef: `asset:${item.assetId}` } : {}),
+      ...(item.imageSrc ? { imageSrc: item.imageSrc } : {}),
       overlayColor: item.overlayColor ?? '#0B023E',
       overlayOpacity: item.overlayOpacity ?? 0.45,
       textTone: item.textTone ?? 'auto',

@@ -87,11 +87,14 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = React.memo(
     const useDarkTechCanvasBg =
       isDarkTech && (!slide.backgroundOverride || slide.backgroundOverride.mode === 'preset');
     const effectiveIsDark = useDarkTechCanvasBg ? true : palette.isDark;
-    const bgImageUrl = useAssetUrl(
+    const bgImageAssetUrl = useAssetUrl(
       bgOverride?.mode === 'image' ? bgOverride.imageAssetRef : null,
       imageQuality,
       assetOverrides
     );
+    const bgImageUrl =
+      bgImageAssetUrl ??
+      (bgOverride?.mode === 'image' ? bgOverride.imageSrc ?? null : null);
 
     const patternStyle = getPatternStyle(bgOverride?.pattern, palette.isDark);
     const v = slide.values;
