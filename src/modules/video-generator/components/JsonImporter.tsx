@@ -390,7 +390,7 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
               value={sceneTitle}
               onChange={(e) => onSceneTitleChange(e.target.value)}
               placeholder={`Judul Scene ${activeSceneIndex + 1}...`}
-              className="h-8 text-xs font-medium"
+              className="h-10 text-base font-medium md:h-8 md:text-xs"
             />
           </div>
 
@@ -403,7 +403,7 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
               value={sceneDiscussion}
               onChange={(e) => onSceneDiscussionChange(e.target.value)}
               placeholder="Poin pembahasan, contoh kode, chart, atau diagram untuk scene ini..."
-              className="min-h-[60px] text-[11.5px] leading-snug"
+              className="min-h-[72px] text-base leading-snug md:min-h-[60px] md:text-[11.5px]"
             />
           </div>
 
@@ -448,7 +448,7 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
                     onChange={(e) =>
                       onSceneRemotionKindChange(e.target.value as RemotionVisualKind)
                     }
-                    className="h-7 flex-1 bg-white text-[11px]"
+                    className="h-10 flex-1 bg-white text-base md:h-7 md:text-[11px]"
                   >
                     <option value="auto">Auto Deteksi dari Pembahasan</option>
                     <option value="diagram">Diagram Alur (Node &amp; Arrow)</option>
@@ -461,7 +461,7 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
                 <Button
                   type="button"
                   size="sm"
-                  className="h-8 w-full text-xs"
+                  className="h-10 w-full text-base md:h-8 md:text-xs"
                   onClick={handleTriggerAutoBuild}
                 >
                   {autoBuiltFlash ? (
@@ -578,7 +578,7 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
                   type="button"
                   size="sm"
                   variant={sceneImageSrc ? 'outline' : 'default'}
-                  className="h-8 w-full text-xs"
+                  className="h-10 w-full text-base md:h-8 md:text-xs"
                   disabled={uploadingImg}
                   onClick={() => imageUploadRef.current?.click()}
                 >
@@ -629,7 +629,7 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
               <Button
                 size="sm"
                 variant="outline"
-                className="h-7 w-full bg-white text-[11px]"
+                className="h-10 w-full bg-white text-base md:h-7 md:text-[11px]"
                 onClick={handleCopyScenePrompt}
               >
                 {copiedPrompt ? (
@@ -683,7 +683,7 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
                     if (sceneResult) setSceneResult(null);
                   }}
                   placeholder={`Tempel JSON Scene ${sceneNum} dari ChatGPT/Gemini/Claude di sini...`}
-                  className="min-h-[60px] bg-white font-mono text-[10.5px]"
+                  className="min-h-[120px] bg-white font-mono text-base md:min-h-[60px] md:text-[10.5px]"
                 />
 
                 <div className="grid grid-cols-1 gap-1.5">
@@ -808,7 +808,7 @@ export const JsonImporter: React.FC<JsonImporterProps> = ({
             value={rawJson}
             onChange={(e) => onRawJsonChange(e.target.value)}
             placeholder="Tempel Full JSON Video Schema v1.0 di sini..."
-            className="min-h-[160px] font-mono text-[10.5px] leading-relaxed"
+            className="min-h-[220px] font-mono text-base leading-relaxed md:min-h-[160px] md:text-[10.5px]"
           />
         </div>
       )}
