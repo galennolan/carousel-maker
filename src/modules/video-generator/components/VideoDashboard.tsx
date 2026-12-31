@@ -20,6 +20,8 @@ import {
   buildAutoRemotionScene,
   buildAutoSceneForDocument,
   inferVisualTypeFromText,
+  safeHexColor,
+  sanitizeNaturalCopy,
   type RemotionVisualKind,
   type SceneImageFormat,
   type SceneVisualType,
@@ -296,25 +298,32 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
         imageSrc: plan.imageSrc,
         width: draft.width,
         height: draft.height,
-        background: draft.background,
-        primary: draft.primary,
-        accent: draft.accent,
-        text: draft.text,
+        fps: draft.fps,
+        background: safeHexColor(draft.background, '#0B023E'),
+        primary: safeHexColor(draft.primary, '#1A1154'),
+        accent: safeHexColor(draft.accent, '#4CC9D8'),
+        text: safeHexColor(draft.text, '#FFFFFF'),
         animationStyle: draft.animationStyle,
       });
     });
+
+    const safeBg = safeHexColor(draft.background, '#0B023E');
+    const safePrimary = safeHexColor(draft.primary, '#1A1154');
+    const safeAccent = safeHexColor(draft.accent, '#4CC9D8');
+    const safeText = safeHexColor(draft.text, '#FFFFFF');
+    const safeMetaTitle = (sanitizeNaturalCopy(draft.title) || 'Video Motion Baru').slice(0, 175);
 
     const nextDoc: MotionVideoDocument = {
       ...validDoc,
       meta: {
         ...validDoc.meta,
-        title: draft.title.trim() || 'Video Motion Baru',
+        title: safeMetaTitle,
       },
       config: {
         width: draft.width,
         height: draft.height,
         fps: draft.fps,
-        background: draft.background,
+        background: safeBg,
         animationStyle: draft.animationStyle,
         subtitleStyle: draft.subtitleStyle,
         showBrandOverlay: draft.showBrandOverlay,
@@ -322,10 +331,12 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
       theme: {
         ...validDoc.theme,
         font: draft.font,
-        primary: draft.primary,
-        accent: draft.accent,
-        text: draft.text,
+        primary: safePrimary,
+        accent: safeAccent,
+        text: safeText,
       },
+      // Clear stale legacy demo subtitles when applying a fresh setup outline
+      subtitles: undefined,
       audio: {
         ...(validDoc.audio ?? {}),
         voiceover: draft.voiceoverSrc
@@ -442,11 +453,22 @@ export const VideoDashboard: React.FC<VideoDashboardProps> = ({
   const handleSceneTitleChange = (val: string) => {
     if (!activeScene) return;
     updateActiveBrief({ title: val });
+    const cleaned = sanitizeNaturalCopy(val).slice(0, 118);
     handleUpdateDocument((prev) => ({
       ...prev,
-      scenes: prev.scenes.map((s, i) =>
-        i === activeSceneIndex ? { ...s, name: val } : s
-      ),
+      scenes: prev.scenes.map((s, i) => {
+        if (i !== activeSceneIndex) return s;
+        // Also live-update the main title TextLayer on canvas so edits reflect immediately!
+        const titleLayerId = `${s.id}-title`;
+        const hasTitleLayer = s.layers.some((l) => l.id === titleLayerId && l.type === 'text');
+        const nextLayers =
+          cleaned && hasTitleLayer
+            ? s.layers.map((l) =>
+                l.id === titleLayerId && l.type === 'text' ? { ...l, text: cleaned } : l
+              )
+            : s.layers;
+        return { ...s, name: cleaned || s.name, layers: nextLayers };
+      }),
     }));
   };
 

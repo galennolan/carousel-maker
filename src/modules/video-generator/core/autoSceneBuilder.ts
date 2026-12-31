@@ -24,10 +24,24 @@ export interface BrandVisualCorridor {
 }
 
 const IMAGE_KEYWORDS =
-  /\b(png|cutout|cut-out|transparan|transparent|foto|photo|ilustrasi|illustration|karakter|character|maskot|mascot|produk|product|mockup|potret|portrait|gambar|image|orang|manusia|mahasiswa|dokter|perawat|alat kesehatan|tensi|stetoskop|kampus|gedung|3d render|3d object)\b/i;
+  /\b(png|cutout|cut-out|transparan|transparent|foto|photo|ilustrasi|illustration|karakter|character|maskot|mascot|mockup|potret|portrait|gambar|image|3d render|3d object|upload foto|upload gambar)\b/i;
 
 const PNG_CUTOUT_KEYWORDS =
-  /\b(png|cutout|cut-out|transparan|transparent|tanpa background|no background|isolated|objek lepas|produk lepas|karakter lepas|orang berdiri)\b/i;
+  /\b(png|cutout|cut-out|transparan|transparent|tanpa background|no background|isolated|objek lepas|produk lepas|karakter lepas)\b/i;
+
+const HEX_COLOR_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+
+export function safeHexColor(val: string | undefined | null, fallback: string): string {
+  const cleaned = (val ?? '').trim();
+  if (
+    cleaned === 'transparent' ||
+    HEX_COLOR_RE.test(cleaned) ||
+    /^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*[\d.]+)?\s*\)$/.test(cleaned)
+  ) {
+    return cleaned;
+  }
+  return fallback;
+}
 
 const CODE_KEYWORDS =
   /\b(code|kode|coding|python|javascript|typescript|terminal|cli|bash|json|api|script|sql|html|css|syntax|import |def |const |function |pip |npm )\b/i;
@@ -112,7 +126,11 @@ export function inferVisualTypeFromText(
         ? 'diagram'
         : 'typography';
 
-  const visualType: SceneVisualType = wantsImage ? 'image' : 'remotion';
+  // Prioritize Remotion when explicit technical motion visuals (code/chart/diagram) are requested
+  // unless user explicitly requested a PNG cutout or photo/image upload.
+  const hasStrongRemotionSignal = wantsCode || wantsChart || wantsDiagram;
+  const visualType: SceneVisualType =
+    wantsPng || (wantsImage && !hasStrongRemotionSignal) ? 'image' : 'remotion';
   const imageFormat: SceneImageFormat = wantsPng ? 'png-cutout' : 'illustration';
 
   return { visualType, imageFormat, remotionKind };
@@ -585,6 +603,7 @@ export function buildAutoRemotionScene(params: {
   imageSrc?: string;
   width: number;
   height: number;
+  fps?: number;
   background: string;
   primary: string;
   accent: string;
@@ -604,20 +623,30 @@ export function buildAutoRemotionScene(params: {
     imageSrc,
     width,
     height,
-    background,
-    primary,
-    accent,
-    text,
+    fps = 30,
+    background: rawBackground,
+    primary: rawPrimary,
+    accent: rawAccent,
+    text: rawText,
     animationStyle,
   } = params;
+
+  const background = safeHexColor(rawBackground, '#0B023E');
+  const primary = safeHexColor(rawPrimary, '#1A1154');
+  const accent = safeHexColor(rawAccent, '#4CC9D8');
+  const text = safeHexColor(rawText, '#FFFFFF');
+  const safeDuration = Math.max(0.5, Math.min(120, Number.isFinite(duration) ? duration : 5));
+  const sceneFrames = Math.max(1, Math.round(safeDuration * Math.max(15, fps)));
+  const safeTransitionFrames = Math.min(15, Math.max(0, Math.floor((sceneFrames - 1) / 3)));
 
   const cx = Math.round(width / 2);
   const isLandscape = width > height;
   const isSquare = width === height;
   const presets = getStylePresetBundle(animationStyle);
-  const cleanTitle = sanitizeNaturalCopy(title) || `Topik ${index + 1}`;
+  const rawCleanTitle = sanitizeNaturalCopy(title) || `Topik ${index + 1}`;
+  const cleanTitle = rawCleanTitle.slice(0, 118);
   const cleanDiscussion = discussion.trim();
-  const cleanSubtitle = sanitizeNaturalCopy(subtitle ?? '') || cleanTitle;
+  const cleanSubtitle = (sanitizeNaturalCopy(subtitle ?? '') || cleanTitle).slice(0, 480);
 
   // Safe-zone Y coordinates respecting Brand Header (top) & IG Reels/TikTok Subtitle Safe Zone (bottom)
   // No unnatural "SCENE 01" label above title — the top-right badge already shows 01/05 cleanly!
@@ -746,11 +775,11 @@ export function buildAutoRemotionScene(params: {
     return {
       id,
       name: cleanTitle,
-      duration,
+      duration: safeDuration,
       background,
       subtitle: cleanSubtitle,
       layers,
-      transition: { type: presets.transition, duration: 15, direction: 'left' },
+      transition: { type: presets.transition, duration: safeTransitionFrames, direction: 'left' },
     };
   }
 
@@ -907,11 +936,11 @@ export function buildAutoRemotionScene(params: {
   return {
     id,
     name: cleanTitle,
-    duration,
+    duration: safeDuration,
     background,
     subtitle: cleanSubtitle,
     layers,
-    transition: { type: presets.transition, duration: 15, direction: 'left' },
+    transition: { type: presets.transition, duration: safeTransitionFrames, direction: 'left' },
   };
 }
 
@@ -937,6 +966,7 @@ export function buildAutoSceneForDocument(params: {
     duration: target?.duration ?? 5,
     width: doc.config.width,
     height: doc.config.height,
+    fps: doc.config.fps,
     background: target?.background ?? doc.config.background,
     primary: doc.theme.primary,
     accent: doc.theme.accent,

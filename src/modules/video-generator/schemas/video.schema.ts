@@ -335,7 +335,7 @@ export const sceneTransitionSchema = z.object({
 
 export const videoSceneSchema = z.object({
   id: z.string().trim().min(1, 'Scene ID wajib diisi.'),
-  name: z.string().trim().max(80).optional(),
+  name: z.string().trim().max(120).optional(),
   duration: z
     .number()
     .finite()
@@ -343,7 +343,7 @@ export const videoSceneSchema = z.object({
     .max(120, 'Durasi scene maksimal 120 detik.'),
   background: colorSchema.optional(),
   /** Per-scene synced subtitle text (auto-follows scene timing & word-by-word highlight!) */
-  subtitle: z.string().trim().max(400).optional(),
+  subtitle: z.string().trim().max(500).optional(),
   layers: z.array(videoLayerSchema).min(1, 'Setiap scene minimal memiliki 1 layer.').max(30),
   transition: sceneTransitionSchema.optional(),
 });
@@ -370,7 +370,7 @@ export const motionVideoSchema = z
   .object({
     version: z.literal(VIDEO_SCHEMA_VERSION),
     meta: z.object({
-      title: z.string().trim().min(1, 'Judul video wajib diisi.').max(120),
+      title: z.string().trim().min(1, 'Judul video wajib diisi.').max(180),
       category: z.string().trim().min(1).max(60).default('education'),
       description: z.string().trim().max(400).optional(),
       author: z.string().trim().max(80).optional(),
