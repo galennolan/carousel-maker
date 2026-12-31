@@ -80,6 +80,7 @@ export const RenderPanel: React.FC<RenderPanelProps> = ({
               className="h-9 w-40 text-[11px]"
               aria-label="Kualitas render"
             >
+              <option value="480p">480p Kilat (15fps)</option>
               <option value="540p">540p Cepat (20fps)</option>
               <option value="720p">720p HD (24fps)</option>
               <option value="1080p">1080p Full (30fps)</option>
@@ -159,6 +160,7 @@ export const RenderPanel: React.FC<RenderPanelProps> = ({
               className="h-10 w-full text-xs"
               aria-label="Kualitas render"
             >
+              <option value="480p">480p Kilat (15fps)</option>
               <option value="540p">540p Cepat (20fps)</option>
               <option value="720p">720p HD (24fps)</option>
               <option value="1080p">1080p Full (30fps)</option>
